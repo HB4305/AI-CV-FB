@@ -1,0 +1,17 @@
+{
+    "extends": "../tsconfig.base.json",
+    "compilerOptions": {
+        "module": "NodeNext",
+        "lib": [
+            "ES2023"
+        ],
+        "types": [
+            "node"
+        ]
+    },
+    "include": [
+        "src",
+        "test",
+        "vitest.config.ts"
+    ]
+}
