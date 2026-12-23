@@ -1,5 +1,7 @@
 # AI CV Feedback Chatbot Implementation Plan
 
+English | [Tiếng Việt](2026-12-23-cv-feedback-chatbot.vi.md)
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** A chat app that takes a PDF CV, returns a structured review, and streams answers to follow-up questions, and that stays usable when the free AI service is rate-limited.
