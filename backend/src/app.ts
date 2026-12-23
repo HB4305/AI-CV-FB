@@ -1,0 +1,14 @@
+import express, { type Express } from "express";
+
+// External services (session store, AI gateway...) are added here in later tasks.
+export type AppDeps = Record<string, never>;
+
+export function createApp(_deps: AppDeps): Express {
+  const app = express();
+
+  app.get("/api/health", (_req, res) => {
+    res.json({ status: "ok" });
+  });
+
+  return app;
+}
