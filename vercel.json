@@ -6,6 +6,7 @@
       "root": "backend/",
       "framework": "express",
       "entrypoint": "src/index.ts",
+      "buildCommand": "npm run typecheck",
       "functions": {
         "src/index.ts": { "maxDuration": 120, "supportsCancellation": true }
       }
