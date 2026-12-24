@@ -10,9 +10,11 @@
     "test:integration": "vitest run test/integration"
   },
   "dependencies": {
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "unpdf": "^3.1.0"
   },
   "devDependencies": {
+    "@cantoo/pdf-lib": "^2.11.1",
     "@types/express": "^5.0.6",
     "@types/node": "^22.20.8",
     "@types/supertest": "^7.2.1",

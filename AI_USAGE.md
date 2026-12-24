@@ -47,3 +47,29 @@ This file records how AI tools were used in each task, and what was rejected or 
 **Problems found by checks**
 
 - Vercel started the API from `dist/app.js`, which only exports `createApp`, instead of `src/index.ts`. The AI reproduced this by running Vercel's build locally and comparing several fixes. Running only the type check as the build command makes Vercel use `src/index.ts`.
+
+## Task 3: Reading text from PDFs
+
+**Tool:** Claude Code (Claude Opus 5.6)
+
+**What the AI did**
+
+- Compared the plan with the current documentation of `unpdf` and `@cantoo/pdf-lib`, and tried both libraries in a temporary folder.
+- Wrote a test helper that builds small PDFs in memory, so no real CV is used in the tests.
+- Wrote the tests first and showed them failing, then wrote `errors.ts` and `extractText.ts`.
+- Compared the 16 error codes, statuses and messages with the table in the plan using a script.
+
+**What I did**
+
+- Set the working rules: one file at a time, and no commit or push without asking me.
+- Asked for explanations of the tests that I did not understand before continuing.
+
+**What was changed from the plan**
+
+- Four tests were added: exactly 10 pages, extra bytes before the PDF header, the caller's bytes staying unchanged, and whitespace cleanup.
+- The code closes each PDF after reading it, and turns off the library's own log warnings. The plan did not mention either.
+
+**Problems found by checks**
+
+- `unpdf` empties the byte array it receives. The code now gives it a copy, and a test covers this.
+- The AI first planned to copy with `file.slice()`, but on a Node.js `Buffer` that does not make a copy. It used `new Uint8Array(file)` instead.
