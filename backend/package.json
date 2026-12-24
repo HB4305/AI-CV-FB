@@ -10,6 +10,7 @@
     "test:integration": "vitest run test/integration"
   },
   "dependencies": {
+    "@vercel/functions": "^4.0.7",
     "express": "^5.3.0"
   },
   "devDependencies": {
