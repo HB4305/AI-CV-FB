@@ -1,14 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cleanText, extractText } from "../../src/cv/extractText.js";
 import { makePdf } from "../helpers/makePdf.js";
-
-// An invented CV, longer than the 200-character minimum.
-const LONG_CV = [
-  "Alex Example - Software Engineer",
-  "Experience: built internal web tools with TypeScript, React and Node.js at Example Company.",
-  "Reduced page load time by 40 percent and wrote automated tests for the checkout flow.",
-  "Education: Bachelor of Computer Science, Example University.",
-].join("\n");
+import { LONG_CV } from "../helpers/testApp.js";
 
 describe("extractText", () => {
   it("reads text", async () => {

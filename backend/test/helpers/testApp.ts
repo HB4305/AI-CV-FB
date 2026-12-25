@@ -1,0 +1,35 @@
+import request, { type Response } from "supertest";
+import { createApp, type AppDeps } from "../../src/app.js";
+import { MemoryRateLimiter } from "../../src/rateLimit.js";
+import { MemoryStore } from "../../src/session/memoryStore.js";
+import type { SessionStore } from "../../src/session/types.js";
+
+// An agent sends requests like a browser: it keeps cookies between them.
+export type TestAgent = ReturnType<typeof request.agent>;
+
+// An invented CV, longer than the 200-character minimum.
+export const LONG_CV = [
+  "Alex Example - Software Engineer",
+  "Experience: built internal web tools with TypeScript, React and Node.js at Example Company.",
+  "Reduced page load time by 40 percent and wrote automated tests for the checkout flow.",
+  "Education: Bachelor of Computer Science, Example University.",
+].join("\n");
+
+// Builds the real app with in-memory dependencies. A test can replace any of them.
+export function testApp(options: Partial<AppDeps> = {}): { agent: TestAgent; store: SessionStore } {
+  const store = options.store ?? new MemoryStore();
+  const app = createApp({
+    store,
+    limiter: options.limiter ?? new MemoryRateLimiter(),
+    cookieSecure: options.cookieSecure ?? false,
+  });
+  return { agent: request.agent(app), store };
+}
+
+export async function upload(
+  agent: TestAgent,
+  pdf: Uint8Array,
+  fileName = "cv.pdf",
+): Promise<Response> {
+  return agent.post("/api/cv").attach("cv", Buffer.from(pdf), fileName);
+}
