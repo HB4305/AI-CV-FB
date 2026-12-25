@@ -174,3 +174,35 @@ This file records how AI tools were used in each task, and what was rejected or 
 **Not verified yet**
 
 - The timeouts have not been tried against the real Gemini or Groq.
+
+## Task 7: Structured review and prompt injection defence
+
+**Tool:** Claude Code (Claude Sonnet 5.6)
+
+**What the AI did**
+
+- Read the review and prompt injection parts of the plan and the design, and the hand-over notes of Tasks 5 and 6.
+- Wrote the tests first and showed 53 of them failing against empty functions, then wrote `reviewSchema.ts`, `prompts.ts` and `routes/review.ts`, and connected the real providers in `index.ts`.
+- Broke the code on purpose 14 times to check that the tests catch it.
+- Ran lint, type checks, unit tests, integration tests and the build, and called `/api/review` on a local server without API keys.
+
+**What I did**
+
+- Nothing for this task beyond my earlier instruction to do the remaining tasks without asking me. I will review this code after all tasks are done.
+
+**What was changed from the plan**
+
+- The AI keys are not required to start. Without them the app still runs and `/api/review` answers 503. A required variable would have stopped the whole deployed app until the keys were added.
+- The models can be changed with the optional `GEMINI_MODEL` and `GROQ_MODEL`.
+- The task and the JSON shape are in a third message, so the system prompt is the same for the review and the chat.
+- A saved review is returned without counting towards the hourly limit.
+- A review is not cancelled when the browser leaves, so it is saved and a reload shows it.
+
+**Problems found**
+
+- With no provider set up, the gateway reported "the free AI service is busy" (`AI_RATE_LIMITED`). It now reports `AI_UNAVAILABLE`, and a test covers this.
+- One deliberate change (skipping a large old turn with `continue` instead of `break`) failed no test. It gives the same result, because the token budget only goes down.
+
+**Not verified yet**
+
+- No request has been sent to the real Gemini or Groq, because there are no API keys yet. So it is not known whether Gemini accepts the generated JSON Schema, or how well a real model resists the injection text.
