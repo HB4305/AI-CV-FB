@@ -9,6 +9,31 @@
 @layer components {
   /* At least 44 px in both directions, so it is easy to tap. */
   .button {
-    @apply min-h-11 min-w-11 cursor-pointer rounded-lg border border-slate-500 px-4 font-medium hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700;
+    @apply min-h-11 min-w-11 cursor-pointer rounded-lg border border-slate-500 px-4 font-medium hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-default disabled:opacity-60;
+  }
+
+  /* Tailwind removes the browser's styles, so an answer's Markdown gets them back here. */
+  .markdown {
+    @apply space-y-3;
+
+    h1, h2, h3, h4, h5, h6 {
+      @apply font-semibold;
+    }
+    ul {
+      @apply list-disc pl-5;
+    }
+    ol {
+      @apply list-decimal pl-5;
+    }
+    /* Only a[href]: a link that was refused stays plain text. */
+    a[href] {
+      @apply text-blue-800 underline;
+    }
+    pre {
+      @apply whitespace-pre-wrap;
+    }
+    blockquote {
+      @apply border-l-4 border-slate-300 pl-3;
+    }
   }
 }

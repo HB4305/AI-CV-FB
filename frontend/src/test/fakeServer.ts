@@ -1,6 +1,6 @@
 // Stand-ins for the network, so tests run the real client code without a server.
 import { vi } from "vitest";
-import type { Review } from "../api/types";
+import type { ChatEvent, Review } from "../api/types";
 
 export const REVIEW: Review = {
   verdict: "A clear CV that needs more numbers.",
@@ -35,7 +35,7 @@ export function apiError(code: string, status: number, retryable = false): Respo
   return json({ code, message: `message for ${code}`, retryable }, status);
 }
 
-type Route = () => Response | Promise<Response>;
+type Route = (init?: RequestInit) => Response | Promise<Response>;
 
 // Replaces fetch. `routes` is keyed like "POST /api/review".
 export function stubFetch(routes: Record<string, Route>) {
@@ -43,13 +43,50 @@ export function stubFetch(routes: Record<string, Route>) {
     const key = `${init?.method ?? "GET"} ${path}`;
     const route = routes[key];
     if (!route) throw new Error(`No fake route for ${key}`);
-    return route();
+    return route(init);
   });
   vi.stubGlobal("fetch", fetchStub);
   const count = (key: string) =>
     fetchStub.mock.calls.filter(([path, init]) => `${init?.method ?? "GET"} ${path}` === key)
       .length;
   return { fetchStub, count };
+}
+
+// An answer to POST /api/chat that the test sends piece by piece.
+export function fakeStream() {
+  let controller!: ReadableStreamDefaultController<Uint8Array>;
+  const body = new ReadableStream<Uint8Array>({
+    start: (given) => {
+      controller = given;
+    },
+  });
+  const encoder = new TextEncoder();
+
+  return {
+    signal: undefined as AbortSignal | null | undefined,
+    // Used as a route. As with a real fetch, aborting the request breaks the body.
+    open(init?: RequestInit) {
+      this.signal = init?.signal;
+      init?.signal?.addEventListener("abort", () =>
+        controller.error(new DOMException("Aborted", "AbortError")),
+      );
+      return new Response(body, { headers: { "Content-Type": "text/event-stream" } });
+    },
+    send(...events: ChatEvent[]) {
+      for (const event of events) {
+        controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
+      }
+    },
+    bytes(chunk: Uint8Array) {
+      controller.enqueue(chunk);
+    },
+    close() {
+      controller.close();
+    },
+    breakConnection() {
+      controller.error(new TypeError("network error"));
+    },
+  };
 }
 
 // Replaces XMLHttpRequest, which only the upload uses. The test decides what happens next.
