@@ -1,4 +1,8 @@
+type ModelAccess = { apiKey: string; model: string } | null; // null: no key, do not use it
+
 export type Config = {
+  gemini: ModelAccess;
+  groq: ModelAccess;
   port: number;
   production: boolean;
   redis: { url: string; token: string } | null; // null: keep data in memory
@@ -8,17 +12,30 @@ export type Config = {
 export function loadConfig(env: NodeJS.ProcessEnv): Config {
   const production = env.NODE_ENV === "production" || env.VERCEL !== undefined;
   const port = Number(env.PORT ?? 3001);
+  // Not required: without them only the AI features fail, and the rest of the app keeps working.
+  const gemini = modelAccess(env.GEMINI_API_KEY, env.GEMINI_MODEL, "gemini-3.5-flash-lite");
+  const groq = modelAccess(env.GROQ_API_KEY, env.GROQ_MODEL, "openai/gpt-oss-120b");
+  const settings = { port, production, gemini, groq };
 
   const url = env.UPSTASH_REDIS_REST_URL?.trim();
   const token = env.UPSTASH_REDIS_REST_TOKEN?.trim();
-  if (url && token) return { port, production, redis: { url, token } };
+  if (url && token) return { ...settings, redis: { url, token } };
 
   // On a developer's machine Redis is optional, but half a setup is always a mistake.
-  if (!production && !url && !token) return { port, production, redis: null };
+  if (!production && !url && !token) return { ...settings, redis: null };
 
   const missing = [
     ...(url ? [] : ["UPSTASH_REDIS_REST_URL"]),
     ...(token ? [] : ["UPSTASH_REDIS_REST_TOKEN"]),
   ];
   throw new Error(`Missing environment variables: ${missing.join(", ")}`);
+}
+
+function modelAccess(
+  key: string | undefined,
+  model: string | undefined,
+  defaultModel: string,
+): ModelAccess {
+  const apiKey = key?.trim();
+  return apiKey ? { apiKey, model: model?.trim() || defaultModel } : null;
 }

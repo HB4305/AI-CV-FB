@@ -1,5 +1,4 @@
-// The real shape of a review is defined together with its Zod schema in a later task.
-export type Review = unknown;
+import type { Review } from "../ai/reviewSchema.js";
 
 export type Turn = { id: string; question: string; answer: string; stopped: boolean };
 

@@ -51,6 +51,10 @@ afterEach(() => {
 });
 
 describe("streamText: choosing a provider", () => {
+  it("reports AI_UNAVAILABLE when no provider is set up", async () => {
+    expect((await answer([])).result).toMatchObject({ code: "AI_UNAVAILABLE" });
+  });
+
   it("uses the first provider when it works", async () => {
     const a = fakeProvider("a", [OK]);
     const b = unused();
