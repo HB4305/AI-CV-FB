@@ -21,6 +21,7 @@ export function ChatScreen({ review, savedTurns, truncated, onUploadAgain }: Pro
   const { containerRef, atBottom, jumpToLatest } = useAutoScroll(turns);
   // The CV is gone from the server, so no more questions. The chat stays readable.
   const expired = turns.some((turn) => turn.error?.code === "SESSION_EXPIRED");
+  const answered = turns.at(-1)?.status === "done";
 
   // After a reload, opens at the newest answer and not at the top of the review.
   useEffect(() => {
@@ -30,6 +31,11 @@ export function ChatScreen({ review, savedTurns, truncated, onUploadAgain }: Pro
   function ask(question: string) {
     jumpToLatest(); // a new question is always brought into view
     send(question);
+  }
+
+  function showLatest() {
+    jumpToLatest();
+    containerRef.current?.focus(); // the button goes away, so the focus needs a place
   }
 
   return (
@@ -42,7 +48,7 @@ export function ChatScreen({ review, savedTurns, truncated, onUploadAgain }: Pro
           tabIndex={0} // so that the keyboard can scroll it
           // relative: the hidden "You:" labels are positioned, and without it they would
           // escape this box and make the whole page scroll.
-          className="relative h-full space-y-4 overflow-y-auto p-4"
+          className="relative h-full space-y-4 overflow-y-auto p-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-700"
         >
           <ReviewCards review={review} truncated={truncated} />
           <PrivacyNotice />
@@ -60,11 +66,16 @@ export function ChatScreen({ review, savedTurns, truncated, onUploadAgain }: Pro
           <button
             type="button"
             className="button absolute bottom-2 left-1/2 -translate-x-1/2 bg-white shadow"
-            onClick={jumpToLatest}
+            onClick={showLatest}
           >
             Jump to latest
           </button>
         )}
+        {/* Tells a screen reader that the answer is complete. Reading it word by word as it
+            streams would be too much. */}
+        <p role="status" className="sr-only">
+          {answered && "Answer ready."}
+        </p>
       </div>
 
       <div className="space-y-2 border-t border-slate-300 p-3">

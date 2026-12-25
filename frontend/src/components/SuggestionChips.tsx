@@ -15,11 +15,12 @@ export function SuggestionChips({ disabled, onPick }: Props) {
     <ul className="flex gap-2 overflow-x-auto p-1 sm:flex-wrap">
       {SUGGESTIONS.map((suggestion) => (
         <li key={suggestion} className="shrink-0">
+          {/* aria-disabled, not disabled: a disabled button loses the keyboard focus. */}
           <button
             type="button"
             className="button bg-white text-sm"
-            disabled={disabled}
-            onClick={() => onPick(suggestion)}
+            aria-disabled={disabled}
+            onClick={() => !disabled && onPick(suggestion)}
           >
             {suggestion}
           </button>

@@ -7,9 +7,16 @@
 }
 
 @layer components {
+  /* The page draws under a phone's notch and home bar (viewport-fit=cover in index.html),
+     so it keeps clear of them itself. */
+  .safe-area {
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+      env(safe-area-inset-left);
+  }
+
   /* At least 44 px in both directions, so it is easy to tap. */
   .button {
-    @apply min-h-11 min-w-11 cursor-pointer rounded-lg border border-slate-500 px-4 font-medium hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-default disabled:opacity-60;
+    @apply min-h-11 min-w-11 cursor-pointer rounded-lg border border-slate-500 px-4 font-medium hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-default disabled:opacity-60 aria-disabled:cursor-default aria-disabled:opacity-60;
   }
 
   /* Tailwind removes the browser's styles, so an answer's Markdown gets them back here. */

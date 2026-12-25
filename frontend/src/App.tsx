@@ -29,7 +29,7 @@ export function App() {
 
   return (
     // As tall as the screen: the header stays, and only the part below it scrolls.
-    <main className="mx-auto flex h-dvh max-w-3xl flex-col">
+    <main className="safe-area mx-auto flex h-dvh max-w-3xl flex-col">
       <header className="flex min-h-11 flex-wrap items-center justify-between gap-2 border-b border-slate-300 px-4 py-3">
         <h1 className="text-2xl font-semibold">CV Feedback</h1>
         {hasCv && (
