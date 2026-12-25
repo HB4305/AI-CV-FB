@@ -143,3 +143,34 @@ This file records how AI tools were used in each task, and what was rejected or 
 
 - No request has been sent to the real Gemini or Groq, because there are no API keys yet.
 - Whether Groq streams in `json_object` mode. Its documentation does not say.
+
+## Task 6: Gateway with timeouts, retry and fallback
+
+**Tool:** Claude Code (Claude Sonnet 5.6)
+
+**What the AI did**
+
+- Read the failure rules in the plan and the design, and the provider written in Task 5.
+- Wrote a fake provider that follows a script, and the tests with fake timers. Showed all 29 tests failing against an empty gateway, then wrote `gateway.ts`.
+- Broke the code on purpose 11 times to check that the tests catch it.
+- Ran lint, type checks, unit tests, integration tests and the build.
+
+**What I did**
+
+- Asked the AI to do the remaining tasks in new sessions without asking me. I will review this code after all tasks are done.
+
+**What was changed from the plan**
+
+- `generate` can still retry or switch after text has arrived, because nothing is shown to the user until the whole answer is checked. Only `streamText` is tied to one provider after the first chunk.
+- An answer that cannot be parsed is treated like a rejected request, so there is no new error kind.
+- The idle timer stops while the caller handles a chunk, so a slow reader is not counted as a slow provider.
+- `AI_RATE_LIMITED` is reported only when every provider ended with a rate limit. Otherwise it is `AI_UNAVAILABLE`.
+- In the fake provider, `delayMs` is a pause after each chunk, so one field covers silence, slow answers and stalls.
+
+**Problems found by checks**
+
+- Removing the Stop check did not fail any test, because the fake provider throws `AbortError` itself. A test was added where the provider fails just as the user presses Stop. Without the check, the gateway would call the provider again.
+
+**Not verified yet**
+
+- The timeouts have not been tried against the real Gemini or Groq.
