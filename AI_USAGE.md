@@ -206,3 +206,31 @@ This file records how AI tools were used in each task, and what was rejected or 
 **Not verified yet**
 
 - No request has been sent to the real Gemini or Groq, because there are no API keys yet. So it is not known whether Gemini accepts the generated JSON Schema, or how well a real model resists the injection text.
+
+## Task 8: Streaming chat API
+
+**Tool:** Claude Code (Claude Sonnet 5.6)
+
+**What the AI did**
+
+- Read the chat parts of the plan and the design, the hand-over notes of Tasks 5 to 7, and Vercel's documentation on request cancellation and `waitUntil`.
+- Wrote the tests first and showed all 21 new tests failing without the route, then wrote `routes/chat.ts`, and added `keepAlive` to `app.ts` and `index.ts`.
+- Broke the code on purpose 25 times. The tests caught every change.
+- Ran lint, type checks, unit tests, integration tests and the build, and called `/api/chat` on a local server without API keys.
+
+**What I did**
+
+- Nothing for this task beyond my earlier instruction to do the remaining tasks without asking me. I will review this code after all tasks are done.
+
+**What was changed from the plan**
+
+- Only a fully answered turn is sent again from the session. A stopped turn with the same `turnId` is answered again and replaced. A lost connection also saves a stopped turn, so replaying it would leave Retry showing half an answer for ever.
+- `keepAlive` gets the work when the request starts, not when the browser leaves. Vercel may stop the function as soon as the connection closes.
+- A turn stopped before the first word is not saved, because an empty answer could be refused by a provider in the next question.
+- When the stream has already started, the error handler in `app.ts` sends the error as the last event, so errors are logged in one place.
+- A request body that cannot be read answers `INVALID_REQUEST`, not `INTERNAL`.
+
+**Not verified yet**
+
+- Stop and a lost connection are tested on a real local server, not on Vercel. It is not known yet that Vercel reports the disconnect to Express and keeps the function running until the turn is saved.
+- No request has been sent to the real Gemini or Groq, because there are no API keys yet.
