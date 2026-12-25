@@ -396,6 +396,10 @@ The tool was Claude Code (Claude Opus 5.6 and Claude Sonnet 5.6). It was used fo
 - Followed the README from a fresh clone, and searched the git history for keys.
 - Ran lint, type checks, unit tests, integration tests, the build and the browser tests.
 
+**Problems found by checks**
+
+- CI on `main` had failed after the Task 12 merge, although the pull request was green. One test of the restored chat read the screen before React had run its effects, and failed in about 1 run in 100. The test now waits for the effects. It then passed 1,000 runs in a row, as did the two tests near it with the same race.
+
 **What I did**
 
 - Asked it to finish the remaining tasks without asking me, then to guide me through the source and to ask me questions about it, which I answer myself.
