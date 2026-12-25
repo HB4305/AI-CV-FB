@@ -1,3 +1,4 @@
+import type { Express } from "express";
 import request, { type Response } from "supertest";
 import { createGateway } from "../../src/ai/gateway.js";
 import type { AiProvider } from "../../src/ai/types.js";
@@ -21,15 +22,20 @@ type Options = Partial<AppDeps> & { providers?: AiProvider[] };
 
 // Builds the real app with in-memory dependencies. A test can replace any of them.
 // Only the AI providers are fake: the gateway around them is the real one.
-export function testApp(options: Options = {}): { agent: TestAgent; store: SessionStore } {
+export function testApp(options: Options = {}): {
+  app: Express;
+  agent: TestAgent;
+  store: SessionStore;
+} {
   const store = options.store ?? new MemoryStore();
   const app = createApp({
     store,
     limiter: options.limiter ?? new MemoryRateLimiter(),
     cookieSecure: options.cookieSecure ?? false,
     ai: options.ai ?? createGateway({ providers: options.providers ?? [] }),
+    keepAlive: options.keepAlive ?? (() => {}),
   });
-  return { agent: request.agent(app), store };
+  return { app, agent: request.agent(app), store };
 }
 
 export async function upload(

@@ -1,4 +1,5 @@
 import { Redis } from "@upstash/redis";
+import { waitUntil } from "@vercel/functions";
 import { createGateway } from "./ai/gateway.js";
 import { createOpenAiProvider } from "./ai/openAiProvider.js";
 import { createApp } from "./app.js";
@@ -44,6 +45,7 @@ const app = createApp({
   // The log gets the provider, the outcome and the time only.
   ai: createGateway({ providers, log: (event) => console.log(event) }),
   cookieSecure: config.production,
+  keepAlive: waitUntil, // does nothing outside Vercel
 });
 
 app.listen(config.port);

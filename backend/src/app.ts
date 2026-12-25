@@ -2,6 +2,7 @@ import express, { type ErrorRequestHandler, type Express } from "express";
 import type { AiGateway } from "./ai/gateway.js";
 import { toApiError } from "./errors.js";
 import type { RateLimiter } from "./rateLimit.js";
+import { chatRoutes, toSseEvent } from "./routes/chat.js";
 import { cvRoutes } from "./routes/cv.js";
 import { reviewRoutes } from "./routes/review.js";
 import { sessionRoutes } from "./routes/session.js";
@@ -13,6 +14,8 @@ export type AppDeps = {
   limiter: RateLimiter;
   ai: AiGateway;
   cookieSecure: boolean;
+  // Keeps the server running until `work` is done, even after the response has gone.
+  keepAlive: (work: Promise<unknown>) => void;
 };
 
 export function createApp(deps: AppDeps): Express {
@@ -31,6 +34,7 @@ export function createApp(deps: AppDeps): Express {
   app.use("/api", cvRoutes(deps));
   app.use("/api", sessionRoutes(deps));
   app.use("/api", reviewRoutes(deps));
+  app.use("/api", chatRoutes(deps));
 
   app.use(handleError);
   return app;
@@ -42,5 +46,7 @@ const handleError: ErrorRequestHandler = (error, req, res, _next) => {
   // Never log the error itself: it may contain text from the CV.
   const ms = Date.now() - res.locals.startedAt;
   console.error({ code: body.code, method: req.method, path: req.path, ms });
-  res.status(status).json(body);
+  // A chat answer may have started already. Then the error is the last event of the stream.
+  if (res.headersSent) res.end(toSseEvent({ type: "error", error: body }));
+  else res.status(status).json(body);
 };
