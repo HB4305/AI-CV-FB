@@ -112,3 +112,34 @@ This file records how AI tools were used in each task, and what was rejected or 
 
 - `SET ... XX` against the real Upstash, because no route updates a session yet.
 - That `req.ip` on Vercel is the visitor's address.
+
+## Task 5: Calling one AI provider
+
+**Tool:** Claude Code (Claude Sonnet 5.6)
+
+**What the AI did**
+
+- Compared the plan with the current Gemini and Groq documentation: model ids, `max_completion_tokens`, `reasoning_effort`, the streaming format and the rate limit headers.
+- Wrote the tests first and showed them failing against empty functions, then wrote `types.ts`, `sse.ts` and `openAiProvider.ts`.
+- Broke the code on purpose three times to check that the tests catch it.
+- Ran lint, type checks, unit tests, integration tests and the build.
+
+**What I did**
+
+- Gave the AI full authority to commit, push and merge without asking. I will review this code after all tasks are done.
+
+**What was changed from the plan**
+
+- The provider has an optional `reasoningEffort`, default `low`. `gemini-3.5-flash-lite` defaults to `minimal`, so always sending `low` would make it think more, not less.
+- A stream that ends without `[DONE]` or a finish reason is a `network` error, so a cut-off answer is not shown as complete.
+- Tests were added for this, and for split CRLF line endings, a lost connection, broken JSON and cancelling in the middle of an answer.
+
+**Found in the documentation**
+
+- Groq's free tier for `openai/gpt-oss-120b` allows 10 requests a minute, 100 a day and 8,000 tokens a minute.
+- Groq does not stream Structured Outputs (`json_schema`), so Groq uses `json_object`.
+
+**Not verified yet**
+
+- No request has been sent to the real Gemini or Groq, because there are no API keys yet.
+- Whether Groq streams in `json_object` mode. Its documentation does not say.
