@@ -4,20 +4,13 @@ This file records how AI tools were used in each task, and what was rejected or 
 
 ## Summary
 
-The tool was Claude Code (Claude Opus 5.6 and Claude Sonnet 5.6). It was used for the design, the
-plan, the code, the tests, the documents and for explaining the code to me. From Task 5 on I let it
-commit and merge without asking, to review the code after all tasks.
+The tool was Claude Code (Claude Opus 5.6 and Claude Sonnet 5.6). It was used for the design, the plan, the code, the tests, the documents and for explaining the code to me. From Task 5 on I let it commit and merge without asking, to review the code after all tasks.
 
 ## Where I rejected or corrected the AI
 
-- **Scope, at the design stage.** I said the app should have a full database, so that someone could
-  come back days later and ask again. The AI agreed and proposed PostgreSQL, keeping a list of
-  things to fix for 30 days. I then told it to go back to the must-haves of the brief. It dropped
-  long-term storage and wrote the design with Redis, where a session expires after 30 minutes.
-- **Frontend setup, Task 1.** The AI set up the frontend by hand. I asked it to run
-  `npm create vite@latest` and compare. We kept the favicon and the `preview` script.
-- **Way of working, Tasks 1 and 4.** I asked for small steps that I could review, and said that its
-  line-by-line explanations were too long.
+- **Scope, at the design stage.** I said the app should have a full database, so that someone could come back days later and ask again. The AI agreed and proposed PostgreSQL, keeping a list of things to fix for 30 days. I then told it to go back to the must-haves of the brief. It dropped long-term storage and wrote the design with Redis, where a session expires after 30 minutes.
+- **Frontend setup, Task 1.** The AI set up the frontend by hand. I asked it to run `npm create vite@latest` and compare. We kept the favicon and the `preview` script.
+- **Way of working, Tasks 1 and 4.** I asked for small steps that I could review, and said that its line-by-line explanations were too long.
 
 ## Task 1: Project scaffold and CI
 
@@ -386,3 +379,27 @@ commit and merge without asking, to review the code after all tasks.
 - **The check has not been run with real models.** `.env` had neither `GEMINI_API_KEY` nor `GROQ_API_KEY` on 2026-12-26. The table says "not run".
 - So nothing on production that needs a model was tried: a Vietnamese PDF review, or Stop and then reload. No Preview shows that a stopped answer is saved.
 - The steps that need my accounts or a phone are still to be done.
+
+**Checked on production after the merge**
+
+- With invented PDFs and requests from a script, not on a phone or in the interface: uploading a Vietnamese PDF answered 201, Start over answered 204, a review with the old cookie then answered 410, and an image-only PDF answered 422 `PDF_NO_TEXT`.
+
+## Task 13: README and this file
+
+**Tool:** Claude Code (Claude Sonnet 5.6)
+
+**What the AI did**
+
+- Rewrote `README.md` and checked its statements against the code and the rules on `main`.
+- Took the screenshot with a fake AI and an invented CV.
+- Checked the scope example above against the record of the design conversation.
+- Followed the README from a fresh clone, and searched the git history for keys.
+- Ran lint, type checks, unit tests, integration tests, the build and the browser tests.
+
+**What I did**
+
+- Asked it to finish the remaining tasks without asking me, then to guide me through the source and to ask me questions about it, which I answer myself.
+
+**Not verified yet**
+
+- Everything under "Not checked yet" in the README.
