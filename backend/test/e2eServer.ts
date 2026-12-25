@@ -1,0 +1,53 @@
+// The server for the browser tests: the real app and the built frontend, with a fake AI.
+// Nothing leaves this machine and no key is needed.
+import { fileURLToPath } from "node:url";
+import express from "express";
+import { createGateway } from "../src/ai/gateway.js";
+import { ProviderError, type AiProvider } from "../src/ai/types.js";
+import { createApp } from "../src/app.js";
+import { MemoryStore } from "../src/session/memoryStore.js";
+import { VALID_REVIEW } from "./helpers/review.js";
+
+const failedOnce = new Set<string>();
+
+// The question itself says how the fake AI behaves.
+const fakeAi: AiProvider = {
+  name: "fake",
+  async *stream(request, signal) {
+    if (request.json) {
+      yield JSON.stringify(VALID_REVIEW);
+      return;
+    }
+    const question = request.messages.at(-1)?.content ?? "";
+
+    // "rejected" is not retried by the gateway, so the user sees the error.
+    if (question.includes("[fail]") && !failedOnce.has(question)) {
+      failedOnce.add(question);
+      throw new ProviderError("rejected");
+    }
+
+    if (question.includes("[slow]")) {
+      for (let part = 1; part <= 40; part++) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        signal.throwIfAborted();
+        yield `Part ${part} of a slow answer.\n\n`;
+      }
+      return;
+    }
+
+    yield "Here is what to do:\n\n";
+    yield "- **Add numbers** to each result\n- Read [a guide](https://example.com)\n";
+  },
+};
+
+const app = createApp({
+  store: new MemoryStore(),
+  // The tests upload many times from one address, so there is no hourly limit here.
+  limiter: { hit: async () => ({ allowed: true, retryAfterSeconds: 0 }) },
+  ai: createGateway({ providers: [fakeAi] }),
+  cookieSecure: false, // plain http
+  keepAlive: () => {},
+});
+app.use(express.static(fileURLToPath(new URL("../../frontend/dist", import.meta.url))));
+
+app.listen(Number(process.env.E2E_PORT ?? 3101));

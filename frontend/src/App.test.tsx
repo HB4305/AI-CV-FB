@@ -149,14 +149,15 @@ test("sends a suggestion, shows that it is thinking, then the answer", async () 
 
   fireEvent.click(screen.getByRole("button", { name: CHIP }));
 
-  expect(screen.getByRole("status")).toHaveTextContent("Thinking…");
-  expect(screen.getByRole("button", { name: CHIP })).toBeDisabled();
+  expect(screen.getByText("Thinking…")).toHaveAttribute("role", "status");
+  expect(screen.getByRole("button", { name: CHIP })).toHaveAttribute("aria-disabled", "true");
   stream.send({ type: "delta", text: "The first one." }, { type: "done" });
 
   expect(await screen.findByText("The first one.")).toBeInTheDocument();
   expect(await button("Send")).toBeInTheDocument();
-  expect(screen.queryByRole("status")).not.toBeInTheDocument();
-  expect(screen.getByRole("button", { name: CHIP })).toBeEnabled();
+  expect(screen.queryByText("Thinking…")).not.toBeInTheDocument();
+  expect(screen.getByRole("status")).toHaveTextContent("Answer ready.");
+  expect(screen.getByRole("button", { name: CHIP })).toHaveAttribute("aria-disabled", "false");
 });
 
 test("offers the four suggestions", async () => {

@@ -304,3 +304,40 @@ This file records how AI tools were used in each task, and what was rejected or 
 
 - The plan's run with the real Gemini or Groq was not done, because there are no API keys yet.
 - Not tried on a real phone, with a Vietnamese keyboard, or in Safari or Firefox.
+
+## Task 11: Interface polish and browser tests
+
+**Tool:** Claude Code (Claude Sonnet 5.6)
+
+**What the AI did**
+
+- Read the Task 11 part of the plan, the design, the frontend code, the backend app and the hand-over notes of Tasks 8 to 10.
+- Added Playwright and axe, a test server with a fake AI, ten browser tests and an `e2e` job in CI.
+- Wrote the tests before changing the interface. Three failed: nothing kept clear of a phone's home bar, a screen reader heard nothing when an answer arrived, and a suggestion chip lost the keyboard focus. Then fixed these, and also kept the focus after Retry and Jump to latest.
+- Broke the code on purpose 20 times to check that the tests catch it.
+- Ran lint, type checks, unit tests, integration tests, the build and the browser tests, and the browser tests ten times in a row.
+- Looked at screenshots at 360 px and 1440 px.
+
+**What I did**
+
+- Nothing for this task beyond my earlier instruction to do the remaining tasks without asking me. I will review this code after all tasks are done.
+
+**What was changed from the plan**
+
+- The test server uses port 3101, not 3001, so a running development server is never what gets tested.
+- The test server has no hourly limit, because the tests upload many times from one address.
+- "Start over" is checked with the old cookie, because after it the page has no cookie left to ask with.
+- One more test walks the whole flow with the keyboard only and checks that the focus has an outline.
+- `e2e/helpers.ts` and `e2e/tsconfig.json` are extra files, and `npm run typecheck` now checks the browser tests too.
+- While an answer is running, the chips are marked `aria-disabled` instead of disabled.
+
+**Problems found by checks**
+
+- The layout tests only measured the page. Without word wrapping the chat box scrolled sideways and every test passed. The chat box is now measured too.
+- Run twice against one server, the tests failed: the fake AI remembered which questions had already failed once. Each test now asks a new question.
+
+**Not verified yet**
+
+- The keyboard walk was done by the test and screenshots, not by a person.
+- Not tried on a real phone, with a screen reader, or in Safari or Firefox. The home bar space was only checked with Chrome's emulation.
+- Still no run with the real Gemini or Groq, because there are no API keys yet.
