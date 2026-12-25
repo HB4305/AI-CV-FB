@@ -1,0 +1,111 @@
+// Which screen the app is on, and the actions that move between screens.
+import { useCallback, useEffect, useRef, useState } from "react";
+import { deleteSession, fetchReview, fetchSession, toApiError, uploadCv } from "../api/client";
+import type { ApiError, Review, Turn } from "../api/types";
+
+// One phase at a time, and each carries only what its screen needs.
+export type SessionState =
+  | { phase: "loading" }
+  | { phase: "upload"; error?: ApiError }
+  | { phase: "reading"; file: { name: string; size: number }; percent: number }
+  | { phase: "reviewing"; truncated: boolean }
+  | { phase: "reviewFailed"; error: ApiError; truncated: boolean }
+  | { phase: "ready"; review: Review; turns: Turn[]; truncated: boolean };
+
+const MAX_FILE_BYTES = 4 * 1024 * 1024;
+
+// The server checks again. This only saves an upload that would be refused.
+function checkFile(file: File): ApiError | null {
+  // Some systems give a PDF no type, so the name counts too.
+  if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+    const message = "This file is not a PDF. Please choose a PDF file.";
+    return { code: "NOT_PDF", message, retryable: false };
+  }
+  if (file.size > MAX_FILE_BYTES) {
+    const message = "This file is larger than 4 MB. Please upload a smaller PDF.";
+    return { code: "FILE_TOO_LARGE", message, retryable: false };
+  }
+  return null;
+}
+
+export function useSession() {
+  const [state, setState] = useState<SessionState>({ phase: "loading" });
+  // Cancels the upload or review that is running, so a late result changes nothing.
+  const running = useRef<AbortController | null>(null);
+
+  const start = useCallback(() => {
+    running.current?.abort();
+    running.current = new AbortController();
+    return running.current.signal;
+  }, []);
+
+  // Called from events, never from a render, so each review is asked for once.
+  const runReview = useCallback(async (truncated: boolean, signal: AbortSignal) => {
+    setState({ phase: "reviewing", truncated });
+    try {
+      const review = await fetchReview(signal);
+      if (!signal.aborted) setState({ phase: "ready", review, turns: [], truncated });
+    } catch (error) {
+      if (!signal.aborted) {
+        setState({ phase: "reviewFailed", error: toApiError(error), truncated });
+      }
+    }
+  }, []);
+
+  // After a reload, shows the saved review and chat again.
+  useEffect(() => {
+    // Strict mode runs this twice in development. Only the second run may act.
+    let left = false;
+    fetchSession().then(
+      (session) => {
+        if (left) return;
+        if (!session) setState({ phase: "upload" });
+        else if (!session.review) void runReview(false, start());
+        else {
+          const { review, turns } = session;
+          // The server does not keep "truncated", so that note is gone after a reload.
+          setState({ phase: "ready", review, turns, truncated: false });
+        }
+      },
+      (error: unknown) => {
+        if (!left) setState({ phase: "upload", error: toApiError(error) });
+      },
+    );
+    return () => {
+      left = true;
+      running.current?.abort();
+    };
+  }, [runReview, start]);
+
+  async function send(file: File, signal: AbortSignal) {
+    const reading = { phase: "reading", file: { name: file.name, size: file.size } } as const;
+    setState({ ...reading, percent: 0 });
+    try {
+      const onProgress = (percent: number) => setState({ ...reading, percent });
+      const { truncated } = await uploadCv(file, onProgress, signal);
+      if (!signal.aborted) await runReview(truncated, signal);
+    } catch (error) {
+      if (!signal.aborted) setState({ phase: "upload", error: toApiError(error) });
+    }
+  }
+
+  function upload(file: File) {
+    const problem = checkFile(file);
+    if (problem) setState({ phase: "upload", error: problem });
+    else void send(file, start());
+  }
+
+  function retryReview() {
+    if (state.phase === "reviewFailed") void runReview(state.truncated, start());
+  }
+
+  // Deletes first and clears the screen after. If deleting fails, this throws and
+  // nothing changes, because the CV is still on the server.
+  async function reset() {
+    await deleteSession();
+    running.current?.abort();
+    setState({ phase: "upload" });
+  }
+
+  return { state, upload, retryReview, reset };
+}
