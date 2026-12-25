@@ -21,6 +21,10 @@ function failed(message: string): RequestError {
   return new RequestError({ code: "INTERNAL", message, retryable: true });
 }
 
+export function unreachable(): RequestError {
+  return failed(UNREACHABLE);
+}
+
 // Anything that was caught, as an error that can be shown.
 export function toApiError(error: unknown): ApiError {
   return error instanceof RequestError ? error.error : failed(UNEXPECTED).error;
@@ -34,8 +38,8 @@ function parseJson(text: string): unknown {
   }
 }
 
-// Turns a status and a body into the data, or throws. Used by fetch and by the upload.
-function readAnswer<T>(status: number, text: string): T {
+// Turns a status and a body into the data, or throws. Used by fetch, the upload and the chat.
+export function readAnswer<T>(status: number, text: string): T {
   // Vercel refuses a very large request itself, so this answer is not our JSON.
   if (status === 413) throw new RequestError(TOO_LARGE);
   if (status === 204) return undefined as T;
@@ -59,7 +63,7 @@ async function request<T>(method: string, path: string, signal?: AbortSignal): P
     text = await response.text();
   } catch (error) {
     if (signal?.aborted) throw error;
-    throw failed(UNREACHABLE);
+    throw unreachable();
   }
   return readAnswer<T>(status, text);
 }
@@ -85,7 +89,7 @@ export function uploadCv(
         reject(error);
       }
     };
-    xhr.onerror = () => reject(failed(UNREACHABLE));
+    xhr.onerror = () => reject(unreachable());
     xhr.onabort = () => reject(signal.reason);
     signal.addEventListener("abort", () => xhr.abort(), { once: true });
 
