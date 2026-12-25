@@ -2,7 +2,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import type { Response } from "supertest";
 import { RedisStore } from "../../src/session/redisStore.js";
 import { makePdf } from "../helpers/makePdf.js";
-import { LONG_CV, testApp, upload } from "../helpers/testApp.js";
+import { VALID_REVIEW } from "../helpers/review.js";
+import { LONG_CV, sessionIdOf, testApp, upload } from "../helpers/testApp.js";
 
 const FOUR_MB = 4 * 1024 * 1024;
 
@@ -22,10 +23,6 @@ afterEach(() => {
 
 function cookieOf(res: Response): string {
   return res.get("Set-Cookie")?.[0] ?? "";
-}
-
-function sessionIdOf(res: Response): string {
-  return /^sid=([^;]+)/.exec(cookieOf(res))?.[1] ?? "";
 }
 
 describe("POST /api/cv", () => {
@@ -150,7 +147,7 @@ describe("GET /api/session", () => {
   it("returns the review and the chat, but never the CV", async () => {
     const { agent, store } = testApp();
     const id = sessionIdOf(await upload(agent, pdf));
-    const review = { summary: "Clear and short." };
+    const review = VALID_REVIEW;
     const turns = [{ id: "t1", question: "Is it good?", answer: "Yes.", stopped: false }];
     await store.update(id, (session) => ({ ...session, review, turns }));
 

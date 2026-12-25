@@ -1,12 +1,19 @@
 import express, { type ErrorRequestHandler, type Express } from "express";
+import type { AiGateway } from "./ai/gateway.js";
 import { toApiError } from "./errors.js";
 import type { RateLimiter } from "./rateLimit.js";
 import { cvRoutes } from "./routes/cv.js";
+import { reviewRoutes } from "./routes/review.js";
 import { sessionRoutes } from "./routes/session.js";
 import type { SessionStore } from "./session/types.js";
 
 // External services, passed in so that tests can replace them.
-export type AppDeps = { store: SessionStore; limiter: RateLimiter; cookieSecure: boolean };
+export type AppDeps = {
+  store: SessionStore;
+  limiter: RateLimiter;
+  ai: AiGateway;
+  cookieSecure: boolean;
+};
 
 export function createApp(deps: AppDeps): Express {
   const app = express();
@@ -23,6 +30,7 @@ export function createApp(deps: AppDeps): Express {
   });
   app.use("/api", cvRoutes(deps));
   app.use("/api", sessionRoutes(deps));
+  app.use("/api", reviewRoutes(deps));
 
   app.use(handleError);
   return app;

@@ -135,7 +135,8 @@ function retryDelay({ kind, retryAfterMs }: ProviderError): number | undefined {
 }
 
 function finalError(failures: ProviderError[]): AppError {
-  if (!failures.every((failure) => failure.kind === "rate_limit")) {
+  // No failures at all means that no provider is set up.
+  if (!failures.length || failures.some((failure) => failure.kind !== "rate_limit")) {
     return new AppError("AI_UNAVAILABLE");
   }
   const waits = failures.flatMap((failure) => failure.retryAfterMs ?? []);

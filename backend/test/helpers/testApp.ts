@@ -1,4 +1,6 @@
 import request, { type Response } from "supertest";
+import { createGateway } from "../../src/ai/gateway.js";
+import type { AiProvider } from "../../src/ai/types.js";
 import { createApp, type AppDeps } from "../../src/app.js";
 import { MemoryRateLimiter } from "../../src/rateLimit.js";
 import { MemoryStore } from "../../src/session/memoryStore.js";
@@ -15,13 +17,17 @@ export const LONG_CV = [
   "Education: Bachelor of Computer Science, Example University.",
 ].join("\n");
 
+type Options = Partial<AppDeps> & { providers?: AiProvider[] };
+
 // Builds the real app with in-memory dependencies. A test can replace any of them.
-export function testApp(options: Partial<AppDeps> = {}): { agent: TestAgent; store: SessionStore } {
+// Only the AI providers are fake: the gateway around them is the real one.
+export function testApp(options: Options = {}): { agent: TestAgent; store: SessionStore } {
   const store = options.store ?? new MemoryStore();
   const app = createApp({
     store,
     limiter: options.limiter ?? new MemoryRateLimiter(),
     cookieSecure: options.cookieSecure ?? false,
+    ai: options.ai ?? createGateway({ providers: options.providers ?? [] }),
   });
   return { agent: request.agent(app), store };
 }
@@ -32,4 +38,9 @@ export async function upload(
   fileName = "cv.pdf",
 ): Promise<Response> {
   return agent.post("/api/cv").attach("cv", Buffer.from(pdf), fileName);
+}
+
+// The session id from the cookie that an upload sets.
+export function sessionIdOf(res: Response): string {
+  return /^sid=([^;]+)/.exec(res.get("Set-Cookie")?.[0] ?? "")?.[1] ?? "";
 }
