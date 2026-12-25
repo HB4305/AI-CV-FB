@@ -234,3 +234,37 @@ This file records how AI tools were used in each task, and what was rejected or 
 
 - Stop and a lost connection are tested on a real local server, not on Vercel. It is not known yet that Vercel reports the disconnect to Express and keeps the function running until the turn is saved.
 - No request has been sent to the real Gemini or Groq, because there are no API keys yet.
+
+## Task 9: Upload and review screen
+
+**Tool:** Claude Code (Claude Sonnet 5.6)
+
+**What the AI did**
+
+- Read the screen parts of the plan and the design, the backend's response types, and the hand-over notes of Tasks 5 to 8.
+- Wrote the tests first and showed 53 of them failing against empty functions, then wrote the API client, the `useSession` hook, the components and the new `App`.
+- Broke the code on purpose 32 times to check that the tests catch it.
+- Ran lint, type checks, unit tests, integration tests and the build.
+- Looked at the screens in a browser at 360 px and desktop width, with a local server that used a fake AI and invented PDFs.
+
+**What I did**
+
+- Nothing for this task beyond my earlier instruction to do the remaining tasks without asking me. I will review this code after all tasks are done.
+
+**What was changed from the plan**
+
+- The `reviewFailed` state also carries `truncated`, so that a retry still says when the CV was cut.
+- The API client has its own tests, not only the four parts the plan lists.
+- The "Close chat" button from the design is not there yet. It is left for the chat screen (Task 10).
+- The note about a long CV is gone after a reload, because the server does not keep that fact.
+
+**Problems found by checks**
+
+- `upload` returned a promise, although the plan says it returns nothing. React's test helper treated it differently and 13 tests failed. It now returns nothing.
+- Removing the check of the file type failed no test. A test was added with a PDF whose name does not end in `.pdf`.
+
+**Not verified yet**
+
+- The screen has not been used with the real Gemini or Groq, because there are no API keys yet. The plan's run with real keys was not done.
+- A successful copy was not seen in the browser, because the test browser refused clipboard access and the button said "Copy failed". Success is covered by a test only.
+- Not tried on a real phone.
