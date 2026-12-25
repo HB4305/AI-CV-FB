@@ -134,6 +134,9 @@ async function openChat() {
   });
   render(<App />);
   await button("Close chat");
+  // The button is on screen before React has run the effects that scroll and listen for
+  // scrolling. React queues them with setImmediate, so one queued now runs after them.
+  await new Promise((resolve) => setImmediate(resolve));
   return { stream, ...server };
 }
 
