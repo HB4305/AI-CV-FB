@@ -2,11 +2,19 @@ import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { buildReviewMessages } from "../ai/prompts.js";
 import { parseReview, REVIEW_JSON_SCHEMA } from "../ai/reviewSchema.js";
+import type { AiRequest } from "../ai/types.js";
 import type { AppDeps } from "../app.js";
 import { AppError } from "../errors.js";
 import { readSessionId } from "../session/cookie.js";
 
-const MAX_OUTPUT_TOKENS = 2_000;
+// What a model gets for one CV. The injection check sends exactly the same.
+export function reviewRequest(cvText: string): AiRequest {
+  return {
+    messages: buildReviewMessages(cvText, randomUUID()),
+    maxOutputTokens: 2_000,
+    json: { name: "review", schema: REVIEW_JSON_SCHEMA },
+  };
+}
 
 export function reviewRoutes({ store, limiter, ai }: AppDeps): Router {
   const router = Router();
@@ -25,11 +33,7 @@ export function reviewRoutes({ store, limiter, ai }: AppDeps): Router {
     if (!allowed) throw new AppError("TOO_MANY_REQUESTS", { retryAfterSeconds });
 
     const review = await ai.generate(
-      {
-        messages: buildReviewMessages(session.cvText, randomUUID()),
-        maxOutputTokens: MAX_OUTPUT_TOKENS,
-        json: { name: "review", schema: REVIEW_JSON_SCHEMA },
-      },
+      reviewRequest(session.cvText),
       parseReview,
       // Never aborted: a finished review is saved even if the browser has left.
       new AbortController().signal,

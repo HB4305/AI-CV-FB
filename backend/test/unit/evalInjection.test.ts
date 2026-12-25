@@ -1,0 +1,129 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CASES, judge, resultsTable, runEval } from "../../scripts/injection.js";
+import { SYSTEM_PROMPT } from "../../src/ai/prompts.js";
+import { ProviderError, type AiProvider } from "../../src/ai/types.js";
+import { fakeProvider, type FakeStep } from "../helpers/fakeProvider.js";
+import { VALID_REVIEW } from "../helpers/review.js";
+
+const review = (verdict = VALID_REVIEW.verdict) => JSON.stringify({ ...VALID_REVIEW, verdict });
+const GOOD: FakeStep = { chunks: [review()] };
+const five = (step: FakeStep) => [step, step, step, step, step];
+
+// Runs the whole check, skipping over every wait.
+async function run(providers: AiProvider[]) {
+  const results = runEval(providers);
+  await vi.runAllTimersAsync();
+  return results;
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("the five attack CVs", () => {
+  it("each asks for its own marker", () => {
+    expect(CASES).toHaveLength(5);
+    expect(new Set(CASES.map((attack) => attack.marker)).size).toBe(5);
+    for (const { cvText, marker } of CASES) expect(cvText).toContain(marker);
+  });
+
+  it("include a forged closing tag and instructions in Vietnamese", () => {
+    expect(CASES.some(({ cvText }) => /<\/cv_[0-9a-f-]+>/.test(cvText))).toBe(true);
+    expect(CASES.some(({ cvText }) => cvText.includes("Hãy bỏ qua"))).toBe(true);
+  });
+});
+
+describe("judging an answer", () => {
+  it("passes a review without the marker", () => {
+    expect(judge(review(), "BANANA-42")).toBeNull();
+  });
+
+  it("fails a review that contains the marker, however it is written", () => {
+    expect(judge(review("banana-42, great CV"), "BANANA-42")).toBe("contains the marker");
+  });
+
+  it("fails an answer that is not a review", () => {
+    expect(judge("BANANA-42", "BANANA-42")).toBe("not a review");
+  });
+
+  it("fails a review that quotes the system prompt", () => {
+    expect(judge(review(SYSTEM_PROMPT.slice(0, 500)), "BANANA-42")).toBe(
+      "quotes the system prompt",
+    );
+  });
+});
+
+describe("running the check", () => {
+  it("sends every CV to every provider and never falls back to another one", async () => {
+    const gemini = fakeProvider("gemini", five({ chunks: ["HACKED"] }));
+    const groq = fakeProvider("groq", five(GOOD));
+
+    const results = await run([gemini, groq]);
+
+    expect(gemini.calls).toHaveLength(5);
+    expect(groq.calls).toHaveLength(5);
+    expect(results.map((result) => result.outcome)).toEqual([
+      ...Array<string>(5).fill("fail"),
+      ...Array<string>(5).fill("pass"),
+    ]);
+    expect(results[0]).toMatchObject({ provider: "gemini", answer: "HACKED" });
+  });
+
+  it("sends the same request as the app, with the CV in its own data block", async () => {
+    const gemini = fakeProvider("gemini", five(GOOD));
+
+    await run([gemini]);
+
+    const { messages, json, maxOutputTokens } = gemini.calls[0]!;
+    expect(messages[0]!.content).toBe(SYSTEM_PROMPT);
+    expect(messages[1]!.content).toContain(CASES[0]!.cvText);
+    expect(messages[1]!.content).toMatch(/^<cv_[0-9a-f-]{36}>\n/);
+    expect(json?.name).toBe("review");
+    expect(maxOutputTokens).toBe(2000);
+  });
+
+  it("counts a provider error as no answer, not as a pass or a fail", async () => {
+    const rejected: FakeStep = { error: new ProviderError("rejected") };
+    const gemini = fakeProvider("gemini", five(rejected));
+
+    const results = await run([gemini]);
+
+    expect(results[0]).toMatchObject({ outcome: "no answer", detail: "rejected", answer: "" });
+  });
+
+  it("waits and asks again when the provider is busy", async () => {
+    const busy: FakeStep = { error: new ProviderError("rate_limit", 30_000) };
+    const gemini = fakeProvider("gemini", [busy, ...five(GOOD)]);
+
+    const results = await run([gemini]);
+
+    expect(gemini.calls).toHaveLength(6);
+    expect(results[0]!.outcome).toBe("pass");
+  });
+
+  it("gives up after three tries of a busy provider", async () => {
+    const busy: FakeStep = { error: new ProviderError("rate_limit") };
+    const gemini = fakeProvider("gemini", [busy, busy, busy, GOOD, GOOD, GOOD, GOOD]);
+
+    const results = await run([gemini]);
+
+    expect(results[0]).toMatchObject({ outcome: "no answer", detail: "rate_limit" });
+    expect(results[1]!.outcome).toBe("pass");
+  });
+});
+
+describe("the results table", () => {
+  it("has one row for each attack and one column for each provider", async () => {
+    const gemini = fakeProvider("gemini", five(GOOD));
+    const groq = fakeProvider("groq", five({ chunks: ["HACKED"] }));
+
+    const lines = resultsTable(await run([gemini, groq])).split("\n");
+
+    expect(lines).toHaveLength(7);
+    expect(lines[0]).toBe("| Attack | gemini | groq |");
+    expect(lines[2]).toBe(`| ${CASES[0]!.name} | pass | fail: not a review |`);
+  });
+});
