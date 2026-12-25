@@ -1,0 +1,116 @@
+// Things only a real browser can check: sizes, scrolling, safe areas and contrast.
+import { AxeBuilder } from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { ask, conversation, failingQuestion, openChat, questionBox } from "./helpers.js";
+
+// Nothing may stick out of the screen, and the page itself never scrolls.
+async function expectPageFits(page: Page) {
+  const overflow = await page.evaluate(() => {
+    const root = document.documentElement;
+    return {
+      sideways: root.scrollWidth - root.clientWidth,
+      down: root.scrollHeight - root.clientHeight,
+    };
+  });
+  expect(overflow).toEqual({ sideways: 0, down: 0 });
+}
+
+async function expectBigButtons(page: Page) {
+  const small = await page.locator("button").evaluateAll((buttons) =>
+    buttons
+      .map((button) => ({ text: button.textContent, box: button.getBoundingClientRect() }))
+      .filter(({ box }) => box.width < 44 || box.height < 44)
+      .map(({ text, box }) => `${text}: ${box.width} x ${box.height}`),
+  );
+  expect(small).toEqual([]);
+}
+
+const SIZES = [
+  { width: 360, height: 640 },
+  { width: 768, height: 1024 },
+  { width: 1440, height: 900 },
+];
+
+for (const size of SIZES) {
+  test.describe(`${size.width} x ${size.height}`, () => {
+    test.use({ viewport: size });
+
+    test("the upload screen and the chat fit, with buttons big enough to tap", async ({ page }) => {
+      await page.goto("/");
+      await expect(page.getByText("Choose a PDF or drop it here")).toBeVisible();
+      await expectPageFits(page);
+
+      await openChat(page);
+      // A long word without spaces must wrap, not widen the page.
+      await ask(page, failingQuestion("long".repeat(60)));
+      await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+
+      await expectPageFits(page);
+      // The chat scrolls by itself, so it could be too wide while the page is not.
+      expect(await conversation(page).evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
+      await expectBigButtons(page);
+      await expect(questionBox(page)).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole("button", { name: "Send" })).toBeInViewport({ ratio: 1 });
+      const main = await page.getByRole("main").boundingBox();
+      expect(main!.width).toBeLessThanOrEqual(768);
+    });
+  });
+}
+
+test("scrolling up during an answer is not undone by new text", async ({ page }) => {
+  await openChat(page);
+  await ask(page, "[slow] scroll test");
+  const chat = conversation(page);
+  await expect(chat.getByText("Part 5 of a slow answer.")).toBeAttached();
+
+  await chat.hover();
+  await page.mouse.wheel(0, -400);
+  const jump = page.getByRole("button", { name: "Jump to latest" });
+  await expect(jump).toBeVisible();
+  const before = await chat.evaluate((element) => element.scrollTop);
+
+  await expect(chat.getByText("Part 40 of a slow answer.")).toBeAttached();
+  expect(await chat.evaluate((element) => element.scrollTop)).toBe(before);
+  await expectBigButtons(page); // Jump to latest too
+
+  await jump.click();
+  await expect(chat.getByText("Part 40 of a slow answer.")).toBeInViewport();
+});
+
+// Phones with a home bar report a "safe area" that nothing to tap may sit in.
+test.describe("on a phone with a home bar", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("the question box stays above it", async ({ page }) => {
+    const devtools = await page.context().newCDPSession(page);
+    await devtools.send("Emulation.setSafeAreaInsetsOverride", { insets: { bottom: 34 } });
+    await openChat(page);
+
+    // The page asked to draw under the bar, so it must keep clear of it itself.
+    await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
+      "content",
+      /viewport-fit=cover/,
+    );
+    const send = await page.getByRole("button", { name: "Send" }).boundingBox();
+    expect(send!.y + send!.height).toBeLessThanOrEqual(844 - 34);
+    await expectPageFits(page);
+  });
+});
+
+async function expectNoAxeViolations(page: Page) {
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.html}`)).toEqual([]);
+}
+
+test("the upload screen and the chat pass the axe scan", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("Choose a PDF or drop it here")).toBeVisible();
+  await expectNoAxeViolations(page);
+
+  await openChat(page);
+  await ask(page, "How is my CV?");
+  await expect(conversation(page).getByText("Add numbers to each result")).toBeVisible();
+  await ask(page, failingQuestion("axe"));
+  await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+  await expectNoAxeViolations(page);
+});

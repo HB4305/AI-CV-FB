@@ -1,0 +1,137 @@
+// The whole flow, with a mouse and then with the keyboard only.
+import { expect, request, test, type Locator, type Page } from "@playwright/test";
+import {
+  CHIP,
+  conversation,
+  cvFile,
+  failingQuestion,
+  openChat,
+  questionBox,
+} from "./helpers.js";
+
+const ANSWER = "Add numbers to each result";
+
+test("upload, review, chat, reload, start over", async ({ page, baseURL }) => {
+  await openChat(page);
+  await expect(page.getByText("A clear CV. The results need more numbers.")).toBeVisible();
+
+  await page.getByRole("button", { name: CHIP }).click();
+  await expect(conversation(page).getByText(ANSWER)).toBeVisible();
+  // A screen reader hears that the answer has arrived.
+  await expect(page.getByRole("status").filter({ hasText: "Answer ready." })).toBeAttached();
+
+  await page.reload();
+  await expect(conversation(page).getByText(ANSWER)).toBeVisible();
+  await expect(conversation(page).getByText(CHIP)).toBeVisible();
+
+  const [cookie] = await page.context().cookies();
+  await page.getByRole("button", { name: "Start over" }).click();
+  await expect(page.getByText("Choose a PDF or drop it here")).toBeVisible();
+
+  // Ask with the old cookie, from outside the page: the server itself must have forgotten it.
+  const outside = await request.newContext({
+    baseURL,
+    extraHTTPHeaders: { Cookie: `${cookie!.name}=${cookie!.value}` },
+  });
+  expect((await outside.get("/api/session")).status()).toBe(204);
+  await outside.dispose();
+});
+
+// Presses Tab (or Shift+Tab) until the element has the focus.
+async function tabTo(page: Page, target: Locator, key: "Tab" | "Shift+Tab" = "Tab") {
+  for (let presses = 0; presses < 30; presses++) {
+    await page.keyboard.press(key);
+    if (await target.evaluate((element) => element === document.activeElement)) return;
+  }
+  throw new Error(`Tab never reached ${target}`);
+}
+
+// A focused element shows an outline, on itself or on the box drawn around it (the file input).
+async function expectVisibleFocus(page: Page) {
+  const shown = await page.evaluate(() => {
+    const focused = document.activeElement;
+    if (!focused || focused === document.body) return "nothing has the focus";
+    const box = focused.matches("input[type=file]") ? focused.closest("label")! : focused;
+    const { outlineStyle, outlineWidth } = getComputedStyle(box);
+    const visible = outlineStyle !== "none" && parseFloat(outlineWidth) > 0;
+    return visible ? "visible" : `no outline on ${box.outerHTML.slice(0, 80)}`;
+  });
+  expect(shown).toBe("visible");
+}
+
+test("the whole flow works with the keyboard only, and focus is always visible", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const fileInput = page.getByLabel("Choose a PDF or drop it here");
+  await expect(fileInput).toBeAttached();
+  await tabTo(page, fileInput);
+  await expectVisibleFocus(page);
+
+  const chooser = page.waitForEvent("filechooser");
+  await page.keyboard.press("Enter");
+  await (await chooser).setFiles(await cvFile());
+  await expect(page.getByRole("heading", { name: "Verdict" })).toBeVisible();
+
+  // Every stop of the Tab key on the chat screen.
+  const chip = page.getByRole("button", { name: CHIP });
+  const stops = [
+    page.getByRole("button", { name: "Start over" }),
+    page.getByRole("button", { name: "Close chat" }),
+    conversation(page),
+    page.getByRole("button", { name: "Copy" }).first(),
+    chip,
+    questionBox(page),
+    page.getByRole("button", { name: "Send" }),
+  ];
+  for (const stop of stops) {
+    await tabTo(page, stop);
+    await expectVisibleFocus(page);
+  }
+
+  // A chip keeps the focus while its answer comes.
+  await page.reload();
+  await tabTo(page, chip);
+  await page.keyboard.press("Enter");
+  await expect(conversation(page).getByText(ANSWER)).toBeVisible();
+  await expect(chip).toBeFocused();
+
+  // Retry goes away once pressed. The focus stays at the answer it asked for.
+  await tabTo(page, questionBox(page));
+  const question = failingQuestion("keyboard");
+  await page.keyboard.type(question);
+  await page.keyboard.press("Enter");
+  const retry = page.getByRole("button", { name: "Retry" });
+  await expect(retry).toBeVisible();
+  await tabTo(page, retry, "Shift+Tab"); // past the chips, up into the conversation
+  await expect(retry).toBeFocused();
+  await expectVisibleFocus(page);
+  await page.keyboard.press("Enter");
+  await expect(retry).toBeHidden();
+  await expect(page.getByRole("listitem").filter({ hasText: question })).toBeFocused();
+  await expectVisibleFocus(page);
+
+  // So does Jump to latest. A long answer comes first: tabbing onto a link near the end of the
+  // chat would scroll there, and the button would be gone before Tab reached it.
+  await tabTo(page, questionBox(page));
+  await page.keyboard.type("[slow] keyboard");
+  await page.keyboard.press("Enter");
+  await expect(conversation(page).getByText("Part 40 of a slow answer.")).toBeAttached();
+  await tabTo(page, conversation(page), "Shift+Tab");
+  await page.keyboard.press("Home");
+  // Home scrolls smoothly. Wait until it has arrived.
+  await expect.poll(() => conversation(page).evaluate((element) => element.scrollTop)).toBe(0);
+  const jump = page.getByRole("button", { name: "Jump to latest" });
+  await expect(jump).toBeVisible();
+  await tabTo(page, jump);
+  await expectVisibleFocus(page);
+  await page.keyboard.press("Enter");
+  await expect(jump).toBeHidden();
+  await expect(conversation(page)).toBeFocused();
+  await expectVisibleFocus(page);
+
+  const startOver = page.getByRole("button", { name: "Start over" });
+  await tabTo(page, startOver);
+  await page.keyboard.press("Enter");
+  await expect(fileInput).toBeAttached();
+});
