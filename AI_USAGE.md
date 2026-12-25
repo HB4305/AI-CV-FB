@@ -73,3 +73,42 @@ This file records how AI tools were used in each task, and what was rejected or 
 
 - `unpdf` empties the byte array it receives. The code now gives it a copy, and a test covers this.
 - The AI first planned to copy with `file.slice()`, but on a Node.js `Buffer` that does not make a copy. It used `new Uint8Array(file)` instead.
+
+## Task 4: Sessions, IP limit, upload and delete
+
+**Tool:** Claude Code (Claude Opus 5.6 for the code, Claude Sonnet 5.6 for this entry)
+
+**What the AI did**
+
+- Compared the plan with the current documentation of `multer`, `@upstash/redis` and Vercel's client IP headers.
+- Wrote the tests first and showed them failing, then wrote the session stores, the IP rate limiter, the config loader, the cookie helpers, the upload, view and delete routes, and the error handler.
+- Broke the code on purpose to check that the tests catch it.
+- Ran lint, type checks, unit tests, integration tests and the build, and uploaded an invented PDF to a local server.
+- Explained the files and answered my questions about them.
+- On the preview deployment, uploaded, viewed and deleted an invented CV through my browser, with a script because there is no upload screen yet.
+
+**What I did**
+
+- Agreed that only the two Upstash variables are required for now.
+- Created the Upstash database, added the two variables in Vercel and redeployed the preview.
+- Removed `xx: true` from the Redis store myself, saw two tests fail, and put it back.
+- Said that the line-by-line explanations were too long. The AI now explains each file with three questions.
+
+**What was changed from the plan**
+
+- `DELETE /api/session` returns 503 when storage fails, instead of always 204, and keeps the cookie so that the user can try again.
+- `GET /api/session` sends `Cache-Control: no-store`.
+- The rate limiter runs `INCR`, `EXPIRE NX` and `TTL` in one transaction, so the one-hour window does not move.
+- The Upstash client makes one retry with a 3-second timeout, instead of its default five retries with no timeout.
+- `multer` reads file names as UTF-8. Its default broke Vietnamese names.
+- A deployment on Vercel counts as production even if `NODE_ENV` is not set.
+
+**Problems found by checks**
+
+- An error from the Upstash client contains the whole command, which includes the CV text or the IP address. The original error is now dropped.
+- The first `RedisClient` type did not accept the real Upstash client.
+
+**Not verified yet**
+
+- `SET ... XX` against the real Upstash, because no route updates a session yet.
+- That `req.ip` on Vercel is the visitor's address.

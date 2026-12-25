@@ -3,19 +3,22 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/index.ts",
+    "dev": "tsx watch --env-file-if-exists=../.env src/index.ts",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test:unit": "vitest run test/unit --passWithNoTests",
     "test:integration": "vitest run test/integration"
   },
   "dependencies": {
+    "@upstash/redis": "^1.41.1",
     "express": "^5.3.0",
+    "multer": "^2.5.0",
     "unpdf": "^3.1.0"
   },
   "devDependencies": {
     "@cantoo/pdf-lib": "^2.11.1",
     "@types/express": "^5.0.6",
+    "@types/multer": "^2.3.0",
     "@types/node": "^22.20.8",
     "@types/supertest": "^7.2.1",
     "supertest": "^7.3.2",
