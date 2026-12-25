@@ -2,6 +2,23 @@
 
 This file records how AI tools were used in each task, and what was rejected or changed.
 
+## Summary
+
+The tool was Claude Code (Claude Opus 5.6 and Claude Sonnet 5.6). It was used for the design, the
+plan, the code, the tests, the documents and for explaining the code to me. From Task 5 on I let it
+commit and merge without asking, to review the code after all tasks.
+
+## Where I rejected or corrected the AI
+
+- **Scope, at the design stage.** I said the app should have a full database, so that someone could
+  come back days later and ask again. The AI agreed and proposed PostgreSQL, keeping a list of
+  things to fix for 30 days. I then told it to go back to the must-haves of the brief. It dropped
+  long-term storage and wrote the design with Redis, where a session expires after 30 minutes.
+- **Frontend setup, Task 1.** The AI set up the frontend by hand. I asked it to run
+  `npm create vite@latest` and compare. We kept the favicon and the `preview` script.
+- **Way of working, Tasks 1 and 4.** I asked for small steps that I could review, and said that its
+  line-by-line explanations were too long.
+
 ## Task 1: Project scaffold and CI
 
 **Tool:** Claude Code (Claude Opus 5.6)
