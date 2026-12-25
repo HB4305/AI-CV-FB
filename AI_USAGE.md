@@ -85,10 +85,12 @@ This file records how AI tools were used in each task, and what was rejected or 
 - Broke the code on purpose to check that the tests catch it.
 - Ran lint, type checks, unit tests, integration tests and the build, and uploaded an invented PDF to a local server.
 - Explained the files and answered my questions about them.
+- On the preview deployment, uploaded, viewed and deleted an invented CV through my browser, with a script because there is no upload screen yet.
 
 **What I did**
 
 - Agreed that only the two Upstash variables are required for now.
+- Created the Upstash database, added the two variables in Vercel and redeployed the preview.
 - Removed `xx: true` from the Redis store myself, saw two tests fail, and put it back.
 - Said that the line-by-line explanations were too long. The AI now explains each file with three questions.
 
@@ -105,3 +107,8 @@ This file records how AI tools were used in each task, and what was rejected or 
 
 - An error from the Upstash client contains the whole command, which includes the CV text or the IP address. The original error is now dropped.
 - The first `RedisClient` type did not accept the real Upstash client.
+
+**Not verified yet**
+
+- `SET ... XX` against the real Upstash, because no route updates a session yet.
+- That `req.ip` on Vercel is the visitor's address.
