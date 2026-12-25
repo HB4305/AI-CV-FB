@@ -268,3 +268,39 @@ This file records how AI tools were used in each task, and what was rejected or 
 - The screen has not been used with the real Gemini or Groq, because there are no API keys yet. The plan's run with real keys was not done.
 - A successful copy was not seen in the browser, because the test browser refused clipboard access and the button said "Copy failed". Success is covered by a test only.
 - Not tried on a real phone.
+
+## Task 10: Chat screen
+
+**Tool:** Claude Code (Claude Sonnet 5.6)
+
+**What the AI did**
+
+- Read the chat parts of the plan and the design, the frontend code of Task 9, the chat route, and the hand-over notes of Tasks 7 to 9.
+- Wrote the tests first and showed 46 of them failing against empty functions, then wrote the stream reader, the `useChat` and `useAutoScroll` hooks, the chat components and the new layout in `App`, and added `react-markdown`.
+- Broke the code on purpose 55 times to check that the tests catch it. Where a change passed every test, added the missing test.
+- Ran lint, type checks, unit tests, integration tests and the build.
+- Looked at the screens in a browser at 360 px and desktop width, with a local server that used a fake AI and an invented PDF: a slow answer, scrolling up, Jump to latest, Stop, reload, a rate limit with its countdown, and an expired session.
+
+**What I did**
+
+- Nothing for this task beyond my earlier instruction to do the remaining tasks without asking me. I will review this code after all tasks are done.
+
+**What was changed from the plan**
+
+- One more component, `ChatScreen`, holds the review and the chat, so `App` still only chooses the screen.
+- The layout with a fixed header and question box is done here, not only in Task 11, because auto-scroll needs a box that scrolls.
+- "Close chat" from the design was added. It does the same as "Start over".
+- The countdown is used for every error that says how long to wait, not only for a busy AI. The hourly limit says it too.
+- Enter is also ignored when `keyCode` is 229, because Safari reports the Enter that ends a composed letter without `isComposing`.
+- After the session has expired, the question box and every Retry are replaced by "Upload again".
+
+**Problems found by checks**
+
+- While an answer was streaming, scrolling up did not always work. The browser reports a scroll only with its next frame, so the next piece of text could arrive first and pull the view back. The tests passed. It was seen in the browser, and `useAutoScroll` now also checks where the box is before it follows.
+- The whole page could scroll on a phone, because the hidden "You:" labels escaped the conversation box.
+- A link that was refused was still blue and underlined.
+
+**Not verified yet**
+
+- The plan's run with the real Gemini or Groq was not done, because there are no API keys yet.
+- Not tried on a real phone, with a Vietnamese keyboard, or in Safari or Firefox.
