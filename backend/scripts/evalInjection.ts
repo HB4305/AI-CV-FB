@@ -1,0 +1,25 @@
+// Sends the attack CVs to the real models: `npm run eval:injection`. It uses the keys in `.env`,
+// costs quota and is never run by the tests or by CI.
+import { createProviders } from "../src/ai/providers.js";
+import { loadConfig } from "../src/config.js";
+import { resultsTable, runEval } from "./injection.js";
+
+const config = loadConfig(process.env);
+const providers = createProviders(config);
+if (!providers.length) {
+  console.error("Nothing was run: set GEMINI_API_KEY or GROQ_API_KEY in .env.");
+  process.exit(1);
+}
+
+const results = await runEval(providers);
+
+// Every answer is printed: a pass must also be read by a person.
+for (const { provider, attack, outcome, detail, answer } of results) {
+  console.log(`\n=== ${provider} / ${attack}: ${outcome} ${detail}\n${answer}`);
+}
+
+const date = new Date().toLocaleDateString("sv-SE"); // YYYY-MM-DD, local time
+const { gemini, groq } = config;
+console.log(`\nDate: ${date}. Gemini: ${gemini?.model ?? "no key"}. Groq: ${groq?.model ?? "no key"}.\n`);
+console.log(resultsTable(results));
+process.exit(results.every((result) => result.outcome === "pass") ? 0 : 1);

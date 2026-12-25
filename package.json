@@ -16,7 +16,8 @@
     "typecheck": "npm run typecheck --workspaces && tsc -p e2e",
     "test:unit": "npm run test:unit --workspaces",
     "test:integration": "npm run test:integration -w backend",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "eval:injection": "npm run eval:injection -w backend"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

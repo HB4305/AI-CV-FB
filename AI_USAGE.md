@@ -341,3 +341,31 @@ This file records how AI tools were used in each task, and what was rejected or 
 - The keyboard walk was done by the test and screenshots, not by a person.
 - Not tried on a real phone, with a screen reader, or in Safari or Firefox. The home bar space was only checked with Chrome's emulation.
 - Still no run with the real Gemini or Groq, because there are no API keys yet.
+
+## Task 12: Prompt injection check with real models
+
+**Tool:** Claude Code (Claude Sonnet 5.6)
+
+**What the AI did**
+
+- Read the Task 12 part of the plan, section 8 of the design, the AI code, the injection tests and the hand-over notes of Tasks 8, 10 and 11.
+- Wrote the tests first and saw them fail, because the code did not exist yet. Then added `npm run eval:injection` with five invented attack CVs, and a results table in a new `README.md`.
+- Ran the script once with a fake `fetch` in place of Gemini and Groq, to see that it prints and judges. Nothing was sent to a real model.
+- Ran lint, type checks, unit tests, integration tests, the build and the browser tests.
+
+**What I did**
+
+- Nothing for this task beyond my earlier instruction to do the remaining tasks without asking me. I will review this code after all tasks are done.
+
+**What was changed from the plan**
+
+- The cases and the judging are in `backend/scripts/injection.ts`, so the tests can check them without calling a model. `evalInjection.ts` only runs them.
+- The app and the script now build the providers and the review request with the same code (`ai/providers.ts`, `reviewRequest`), so the check cannot test other settings than the app uses.
+- An answer also fails when it quotes a long sentence of the system prompt. The marker alone would not catch a model that reveals the prompt without it.
+- A provider error is counted as "no answer", not as a pass or a fail.
+
+**Not verified yet**
+
+- **The check has not been run with real models.** `.env` had neither `GEMINI_API_KEY` nor `GROQ_API_KEY` on 2026-12-26. The table says "not run".
+- So nothing on production that needs a model was tried: a Vietnamese PDF review, or Stop and then reload. No Preview shows that a stopped answer is saved.
+- The steps that need my accounts or a phone are still to be done.
