@@ -47,6 +47,28 @@ describe("token usage", () => {
     expect((await agent.get("/api/session")).body.turns[0].tokens).toBe(450);
   });
 
+  it("adds up the tokens when a second model has to write the review", async () => {
+    const unreadable = fakeProvider("gemini", [{ chunks: ["not JSON"], tokens: 100 }]);
+    const good = fakeProvider("cloudflare", [REVIEW]);
+    const { agent } = testApp({ providers: [unreadable, good] });
+    await upload(agent, pdf);
+
+    const res = await agent.post("/api/review");
+
+    expect(res.body.tokens).toBe(3310);
+  });
+
+  it("sends the count again with an answer that is sent again", async () => {
+    const { agent } = testApp({ providers: [fakeProvider("gemini", [HELLO])] });
+    await upload(agent, pdf);
+    const turn = { turnId: randomUUID(), question: "How can I improve?" };
+    await agent.post("/api/chat").send(turn);
+
+    const again = await agent.post("/api/chat").send(turn);
+
+    expect(again.text).toContain('data: {"type":"done","tokens":450}');
+  });
+
   it("does not send the count of the review to the model", async () => {
     const gemini = fakeProvider("gemini", [REVIEW, HELLO, REVIEW]);
     const { agent } = testApp({ providers: [gemini] });

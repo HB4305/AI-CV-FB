@@ -174,3 +174,23 @@ describe("takeDailyQuota", () => {
     expect(await takeDailyQuota(limiter, "gemini")).toBe(true);
   });
 });
+
+describe("takeDailyQuota: the size and length of a day", () => {
+  it("allows 500 requests a day to Gemini", async () => {
+    const limiter = new MemoryRateLimiter();
+    let taken = 0;
+    while (await takeDailyQuota(limiter, "gemini")) taken++;
+
+    expect(taken).toBe(500);
+  });
+
+  it("keeps the count in Redis until the day is over", async () => {
+    const limiter = new RedisRateLimiter(fakeRedis());
+    vi.setSystemTime(new Date("2026-12-26T00:00:00Z"));
+    while (await takeDailyQuota(limiter, "cloudflare"));
+
+    vi.setSystemTime(new Date("2026-12-26T23:59:00Z"));
+
+    expect(await takeDailyQuota(limiter, "cloudflare")).toBe(false);
+  });
+});
