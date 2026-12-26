@@ -4,6 +4,7 @@ import type { ApiError, Review, Turn } from "../api/types";
 import { useAutoScroll } from "../hooks/useAutoScroll";
 import { useChat } from "../hooks/useChat";
 import { useLanguage, useText } from "../i18n";
+import { buildMarkdown } from "../utils/buildMarkdown";
 import { ChatTurn } from "./ChatTurn";
 import { ErrorNotice } from "./ErrorNotice";
 import { MessageBox } from "./MessageBox";
@@ -24,6 +25,16 @@ export function ChatScreen({ review, translation, savedTurns, truncated, onUploa
   const text = useText();
   const { turns, busy, send, stop, retry } = useChat(savedTurns, useLanguage());
   const { containerRef, atBottom, jumpToLatest } = useAutoScroll(turns);
+
+  function downloadMarkdown() {
+    const blob = new Blob([buildMarkdown(review)], { type: "text/markdown" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "cv-review.md";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
   // The CV is gone from the server, so no more questions. The chat stays readable.
   const expired = turns.some((turn) => turn.error?.code === "SESSION_EXPIRED");
   const answered = turns.at(-1)?.status === "done";
@@ -67,6 +78,9 @@ export function ChatScreen({ review, translation, savedTurns, truncated, onUploa
             />
           )}
           <ReviewCards review={review} truncated={truncated} />
+          <button type="button" className="button" onClick={downloadMarkdown}>
+            {text.downloadMarkdown}
+          </button>
           <PrivacyNotice />
           <ul className="space-y-4">
             {turns.map((turn) => (
