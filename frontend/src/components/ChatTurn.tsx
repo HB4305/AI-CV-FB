@@ -34,6 +34,7 @@ export function ChatTurn({ turn, onRetry }: { turn: ChatTurnView; onRetry?: () =
             <Markdown text={turn.answer} />
           </div>
         )}
+        {turn.tokens && <p className="text-sm text-slate-600">{text.tokensUsed(turn.tokens)}</p>}
         {turn.status === "waiting" && (
           <p role="status" className="animate-pulse text-slate-600">
             {text.thinking}
