@@ -1,32 +1,34 @@
 import type { Review } from "../api/types";
+import type { TEXT } from "../i18n";
 
-// Builds a Markdown string from a review. The result can be saved as cv-review.md.
-export function buildMarkdown(review: Review): string {
-  const lines: string[] = [];
+// The review as the text of a .md file, with its headings in the language of the page.
+export function buildMarkdown(review: Review, text: (typeof TEXT)["en"]): string {
+  const points = (list: Review["strengths"]) =>
+    list.map(({ title, detail }) => `- **${title}**: ${detail}`);
+  // Nested items, because GitHub would join plain lines into one.
+  const bullets = review.rewrittenBullets.map(
+    ({ original, rewritten, reason }) =>
+      `- **${text.before.trim()}** ${original}\n  - **${text.after}** ${rewritten}\n  - *${reason}*`,
+  );
 
-  lines.push("# CV Review", "");
-
-  lines.push("## Verdict", "", review.verdict, "");
-
-  lines.push("## Strengths", "");
-  for (const { title, detail } of review.strengths) {
-    lines.push(`- **${title}**: ${detail}`);
-  }
-  lines.push("");
-
-  lines.push("## Fixes", "");
-  for (const { title, detail } of review.fixes) {
-    lines.push(`- **${title}**: ${detail}`);
-  }
-  lines.push("");
-
-  lines.push("## Rewritten Bullets", "");
-  for (const { original, rewritten, reason } of review.rewrittenBullets) {
-    lines.push(`- **Before:** ${original}`);
-    lines.push(`  **After:** ${rewritten}`);
-    lines.push(`  *${reason}*`);
-    lines.push("");
-  }
-
-  return lines.join("\n");
+  return [
+    `# ${text.title}`,
+    "",
+    `## ${text.verdict}`,
+    "",
+    review.verdict,
+    "",
+    `## ${text.strengths}`,
+    "",
+    ...points(review.strengths),
+    "",
+    `## ${text.fixes}`,
+    "",
+    ...points(review.fixes),
+    "",
+    `## ${text.rewrittenBullets}`,
+    "",
+    ...bullets,
+    "",
+  ].join("\n");
 }

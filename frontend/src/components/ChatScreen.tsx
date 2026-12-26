@@ -27,7 +27,7 @@ export function ChatScreen({ review, translation, savedTurns, truncated, onUploa
   const { containerRef, atBottom, jumpToLatest } = useAutoScroll(turns);
 
   function downloadMarkdown() {
-    const blob = new Blob([buildMarkdown(review)], { type: "text/markdown" });
+    const blob = new Blob([buildMarkdown(review, text)], { type: "text/markdown" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;

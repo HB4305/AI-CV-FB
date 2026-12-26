@@ -245,7 +245,7 @@ with green lint, typecheck, unit, integration, build and e2e checks.
 ## What I would do next
 
 1. Make session updates atomic (a Redis script), so that two tabs cannot lose a turn.
-2. Export the review as Markdown, and show token use.
+2. Show token use.
 3. OCR for scanned CVs.
 
 ## More
