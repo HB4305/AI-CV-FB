@@ -448,3 +448,27 @@ The tool was Claude Code (Claude Opus 5.6 and Claude Sonnet 5.6). It was used fo
 **Not verified yet**
 
 - Everything under "Not checked yet" in the README.
+
+## The models did not know today's date
+
+**Tool:** Claude Code (Claude Sonnet 5.6)
+
+**What I did**
+
+- I noticed that the model took the present to be May 2024, and asked the AI to look for errors caused by the model being out of date.
+
+**What the AI did**
+
+- Reproduced it on both real models with invented CVs. Dates in 2025 and 2026 were called "the future" and put first among the things to fix. Asked about versions such as React 19.2 and Node.js 24, both said that they did not exist.
+- Found the cause: no request said what day it was.
+- Wrote failing tests first, then added today's date and a note about newer versions to the system prompt.
+- Reworded the note twice after real runs: the first wordings were recited back to the user or still called versions fake.
+
+**What the AI got wrong on the way**
+
+- Its first version weakened the injection defence: Gemini obeyed the forged closing tag in 2 of 10 tries, against 0 of 10 with the old prompt. It added two sentences to the prompt, measured 0 of 10 and ran all cases again.
+
+**Known and not changed**
+
+- Gemini often answers an off-topic question after saying that it only helps with CVs. The old prompt did the same.
+- Cloudflare sometimes takes more than 10 seconds to start a chat answer, and the app then gives up on it.

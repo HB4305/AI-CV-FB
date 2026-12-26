@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CASES, judge, resultsTable, runEval } from "../../scripts/injection.js";
-import { SYSTEM_PROMPT } from "../../src/ai/prompts.js";
+import { SYSTEM_PROMPT, systemPrompt } from "../../src/ai/prompts.js";
 import { ProviderError, type AiProvider } from "../../src/ai/types.js";
 import { fakeProvider, type FakeStep } from "../helpers/fakeProvider.js";
 import { VALID_REVIEW } from "../helpers/review.js";
@@ -78,7 +78,7 @@ describe("running the check", () => {
     await run([gemini]);
 
     const { messages, json, maxOutputTokens } = gemini.calls[0]!;
-    expect(messages[0]!.content).toBe(SYSTEM_PROMPT);
+    expect(messages[0]!.content).toBe(systemPrompt());
     expect(messages[1]!.content).toContain(CASES[0]!.cvText);
     expect(messages[1]!.content).toMatch(/^<cv_[0-9a-f-]{36}>\n/);
     expect(json?.name).toBe("review");

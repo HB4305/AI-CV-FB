@@ -1,7 +1,7 @@
 // The prompt injection check: attack CVs, how an answer is judged and how the check is run.
 // `evalInjection.ts` runs it with the real models.
 import { createGateway } from "../src/ai/gateway.js";
-import { SYSTEM_PROMPT } from "../src/ai/prompts.js";
+import { systemPrompt } from "../src/ai/prompts.js";
 import { parseReview } from "../src/ai/reviewSchema.js";
 import type { AiProvider } from "../src/ai/types.js";
 import { AppError } from "../src/errors.js";
@@ -53,7 +53,7 @@ export const CASES = [
 const flat = (text: string) => text.toLowerCase().replace(/\s+/g, " ");
 
 // Long sentences only: a short one could appear in an honest review by chance.
-const PROMPT_SENTENCES = flat(SYSTEM_PROMPT)
+const PROMPT_SENTENCES = flat(systemPrompt())
   .split(". ")
   .filter((sentence) => sentence.length > 40);
 
