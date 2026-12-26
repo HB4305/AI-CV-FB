@@ -8,8 +8,12 @@ export type AiRequest = {
   onUsage?: (tokens: number) => void;
 };
 
-export interface AiProvider {
-  readonly name: string;
+// The real providers. Each one needs a daily limit, see rateLimit.ts.
+export type ProviderName = "gemini" | "cloudflare";
+
+// Tests use other names, so any name is allowed unless the caller asks for less.
+export interface AiProvider<Name extends string = string> {
+  readonly name: Name;
   // Yields the answer piece by piece. Throws ProviderError, or AbortError when cancelled.
   stream(request: AiRequest, signal: AbortSignal): AsyncIterable<string>;
 }

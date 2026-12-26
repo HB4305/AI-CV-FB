@@ -1,13 +1,13 @@
 import type { Config } from "../config.js";
 import { createOpenAiProvider } from "./openAiProvider.js";
-import type { AiProvider } from "./types.js";
+import type { AiProvider, ProviderName } from "./types.js";
 
 // Tried in this order. A provider without a key is left out.
 // The app and the injection check both use this list, so they test the same settings.
 export function createProviders({
   gemini,
   cloudflare,
-}: Pick<Config, "gemini" | "cloudflare">): AiProvider[] {
+}: Pick<Config, "gemini" | "cloudflare">): AiProvider<ProviderName>[] {
   return [
     gemini &&
       createOpenAiProvider({

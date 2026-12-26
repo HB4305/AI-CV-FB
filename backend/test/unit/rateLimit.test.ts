@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ProviderName } from "../../src/ai/types.js";
 import {
   MemoryRateLimiter,
   RedisRateLimiter,
@@ -140,7 +141,7 @@ describe("RedisRateLimiter storage", () => {
 });
 
 describe("takeDailyQuota", () => {
-  async function takeAll(limiter: RateLimiter, provider: string) {
+  async function takeAll(limiter: RateLimiter, provider: ProviderName) {
     let taken = 0;
     while (await takeDailyQuota(limiter, provider)) taken++;
     return taken;

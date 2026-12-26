@@ -1,6 +1,7 @@
+import type { ProviderName } from "./ai/types.js";
 import { AppError } from "./errors.js";
 
-export type Bucket = "upload" | "ai" | "gemini" | "cloudflare";
+export type Bucket = "upload" | "ai" | ProviderName;
 type HitResult = { allowed: boolean; retryAfterSeconds: number };
 
 export interface RateLimiter {
@@ -24,13 +25,19 @@ const LIMITS: Record<Bucket, { max: number; seconds: number }> = {
 };
 
 // Where each provider's day begins: Google resets at midnight in California, Cloudflare at UTC.
-const RESET_ZONES: Record<string, string> = { gemini: "America/Los_Angeles", cloudflare: "UTC" };
+const RESET_ZONES: Record<ProviderName, string> = {
+  gemini: "America/Los_Angeles",
+  cloudflare: "UTC",
+};
 
 // Takes one of the provider's requests of today. False: none is left.
-export async function takeDailyQuota(limiter: RateLimiter, provider: string): Promise<boolean> {
+export async function takeDailyQuota(
+  limiter: RateLimiter,
+  provider: ProviderName,
+): Promise<boolean> {
   // "en-CA" writes a date as 2026-12-26.
   const format = new Intl.DateTimeFormat("en-CA", { timeZone: RESET_ZONES[provider] });
-  const { allowed } = await limiter.hit(provider as Bucket, format.format(new Date()));
+  const { allowed } = await limiter.hit(provider, format.format(new Date()));
   return allowed;
 }
 
