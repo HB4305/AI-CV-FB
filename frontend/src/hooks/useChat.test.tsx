@@ -146,3 +146,15 @@ test("cancels the request when the chat leaves the screen", () => {
 
   expect(streams[0]?.signal?.aborted).toBe(true);
 });
+
+test("keeps the token count of a saved answer and of a new one", async () => {
+  const { streams } = serve();
+  const saved = [{ id: "a", question: "First?", answer: "Yes.", stopped: false, tokens: 450 }];
+  const { result } = renderHook(() => useChat(saved, "en"));
+  expect(result.current.turns[0]?.tokens).toBe(450);
+
+  act(() => result.current.send("How?"));
+  streams[0]?.send({ type: "delta", text: "So." }, { type: "done", tokens: 612 });
+
+  await waitFor(() => expect(result.current.turns[1]?.tokens).toBe(612));
+});

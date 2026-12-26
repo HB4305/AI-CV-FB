@@ -60,6 +60,7 @@ export function ReviewCards({ review, truncated }: { review: Review; truncated: 
           ))}
         </ul>
       </Card>
+      {review.tokens && <p className="text-sm text-slate-600">{text.tokensUsed(review.tokens)}</p>}
     </div>
   );
 }

@@ -71,6 +71,7 @@ describe("createOpenAiProvider: the request", () => {
       messages: request.messages,
       stream: true,
       max_completion_tokens: 100,
+      stream_options: { include_usage: true },
     });
   });
 
@@ -281,5 +282,34 @@ describe("createOpenAiProvider: cancelling", () => {
 
     expect(received).toEqual(["Hel"]);
     expect(error).toMatchObject({ name: "AbortError" });
+  });
+});
+
+describe("createOpenAiProvider: token usage", () => {
+  const event = (content: string, total_tokens: number, finish_reason: string | null = null) =>
+    `data: ${JSON.stringify({ choices: [{ delta: { content }, finish_reason }], usage: { total_tokens } })}`;
+
+  async function reported(...events: string[]): Promise<number[]> {
+    const counts: number[] = [];
+    const onUsage = (tokens: number) => counts.push(tokens);
+    const provider = providerWith(answers(sse(...events)));
+    const stream = provider.stream({ ...request, onUsage }, new AbortController().signal);
+    await collect(stream).catch(() => {});
+    return counts;
+  }
+
+  // Gemini sends a running total with every piece, Cloudflare sends the total in the last one.
+  it("reports the last count of the answer, once", async () => {
+    expect(
+      await reported(event("Hi", 13), event(" there", 32, "stop"), "data: [DONE]"),
+    ).toEqual([32]);
+  });
+
+  it("reports nothing when the answer is cut off", async () => {
+    expect(await reported(event("Hi", 13))).toEqual([]);
+  });
+
+  it("reports nothing when the provider sends no count", async () => {
+    expect(await reported(delta("Hi"), "data: [DONE]")).toEqual([]);
   });
 });

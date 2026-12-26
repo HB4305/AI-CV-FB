@@ -9,11 +9,12 @@ export type ChatTurnView = {
   question: string;
   answer: string;
   status: "waiting" | "streaming" | "done" | "stopped" | "failed";
+  tokens?: number;
   error?: ApiError;
 };
 
-function fromSaved({ id, question, answer, stopped }: Turn): ChatTurnView {
-  return { id, question, answer, status: stopped ? "stopped" : "done" };
+function fromSaved({ id, question, answer, stopped, tokens }: Turn): ChatTurnView {
+  return { id, question, answer, tokens, status: stopped ? "stopped" : "done" };
 }
 
 // A question is answered in the language of the page when it is asked, or asked again.
@@ -39,7 +40,7 @@ export function useChat(initialTurns: Turn[], language: Language) {
         if (event.type === "delta") {
           change(id, (turn) => ({ answer: turn.answer + event.text, status: "streaming" }));
         } else if (event.type === "done") {
-          change(id, () => ({ status: "done" }));
+          change(id, () => ({ status: "done", tokens: event.tokens }));
         } else {
           change(id, () => ({ status: "failed", error: event.error }));
         }

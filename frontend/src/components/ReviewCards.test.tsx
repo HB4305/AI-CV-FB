@@ -49,3 +49,15 @@ test("says nothing about length for a short CV", () => {
 
   expect(screen.queryByText(TRUNCATED)).not.toBeInTheDocument();
 });
+
+test("shows how many tokens the review used", () => {
+  render(<ReviewCards review={{ ...REVIEW, tokens: 3210 }} truncated={false} />);
+
+  expect(screen.getByText("3,210 tokens used")).toBeInTheDocument();
+});
+
+test("says nothing about tokens when the count is not known", () => {
+  render(<ReviewCards review={REVIEW} truncated={false} />);
+
+  expect(screen.queryByText(/tokens/)).not.toBeInTheDocument();
+});

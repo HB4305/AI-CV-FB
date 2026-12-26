@@ -8,6 +8,8 @@ export interface AiGateway {
 
 type Options = {
   providers: AiProvider[]; // tried in this order
+  // Asked before every request. False: this provider has none left today.
+  allow?: (provider: string) => Promise<boolean>;
   timeouts?: { firstChunkMs: number; idleMs: number; totalJsonMs: number };
   // Never gets any text of the CV, the question or the answer.
   log?: (event: { provider: string; outcome: string; ms: number }) => void;
@@ -17,7 +19,7 @@ const TIMEOUTS = { firstChunkMs: 10_000, idleMs: 15_000, totalJsonMs: 30_000 };
 const LONGEST_RATE_LIMIT_WAIT_MS = 2000;
 
 export function createGateway(options: Options): AiGateway {
-  const { providers, timeouts = TIMEOUTS, log = () => {} } = options;
+  const { providers, allow = async () => true, timeouts = TIMEOUTS, log = () => {} } = options;
 
   // One call to one provider, cancelled when it takes too long.
   async function* call(
@@ -67,6 +69,12 @@ export function createGateway(options: Options): AiGateway {
         const startedAt = Date.now();
         const report = (outcome: string) =>
           log({ provider: provider.name, outcome, ms: Date.now() - startedAt });
+        // Retries count too, because the provider counts them.
+        if (!(await allow(provider.name))) {
+          report("quota");
+          failures.push(new ProviderError("quota"));
+          break;
+        }
         let sent = false;
         try {
           for await (const value of attempt(provider)) {
@@ -134,7 +142,10 @@ function retryDelay({ kind, retryAfterMs }: ProviderError): number | undefined {
   return undefined; // waiting will not help after a timeout or a rejected request
 }
 
-function finalError(failures: ProviderError[]): AppError {
+function finalError(all: ProviderError[]): AppError {
+  // Providers with nothing left today say nothing about why the others failed.
+  const failures = all.filter((failure) => failure.kind !== "quota");
+  if (all.length && !failures.length) return new AppError("DAILY_LIMIT_REACHED");
   // No failures at all means that no provider is set up.
   if (!failures.length || failures.some((failure) => failure.kind !== "rate_limit")) {
     return new AppError("AI_UNAVAILABLE");

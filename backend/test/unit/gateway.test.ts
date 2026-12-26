@@ -367,3 +367,56 @@ describe("log", () => {
     ]);
   });
 });
+
+describe("the daily limit of each provider", () => {
+  // Runs a whole answer. `left` is how many more requests each provider may get today.
+  async function run(providers: AiProvider[], left: Record<string, number>) {
+    const allow = async (name: string) => (left[name] = left[name]! - 1) >= 0;
+    const chunks: string[] = [];
+    const done = (async () => {
+      const gateway = createGateway({ providers, allow });
+      for await (const chunk of gateway.streamText(REQUEST, new AbortController().signal)) {
+        chunks.push(chunk);
+      }
+    })().then(
+      () => "done",
+      (error: unknown) => error,
+    );
+    await vi.runAllTimersAsync();
+    return { chunks, result: await done };
+  }
+
+  it("skips a provider with nothing left, without calling it", async () => {
+    const a = fakeProvider("a", []);
+    const b = answersB();
+
+    expect((await run([a, b], { a: 0, b: 1 })).chunks).toEqual(["from B"]);
+    expect(a.calls).toHaveLength(0);
+  });
+
+  it("reports DAILY_LIMIT_REACHED and calls nobody when every provider has nothing left", async () => {
+    const a = fakeProvider("a", []);
+    const b = unused();
+
+    expect((await run([a, b], { a: 0, b: 0 })).result).toMatchObject({
+      code: "DAILY_LIMIT_REACHED",
+    });
+    expect(a.calls).toHaveLength(0);
+    expect(b.calls).toHaveLength(0);
+  });
+
+  it("counts a retry as one more request", async () => {
+    const a = fakeProvider("a", [SERVER]);
+    const b = answersB();
+
+    expect((await run([a, b], { a: 1, b: 1 })).chunks).toEqual(["from B"]);
+    expect(a.calls).toHaveLength(1);
+  });
+
+  it("says the service is busy when the one provider with requests left is busy", async () => {
+    const a = fakeProvider("a", []);
+    const b = fakeProvider("b", [limited()]);
+
+    expect((await run([a, b], { a: 0, b: 1 })).result).toMatchObject({ code: "AI_RATE_LIMITED" });
+  });
+});

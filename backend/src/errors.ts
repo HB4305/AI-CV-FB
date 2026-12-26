@@ -10,6 +10,7 @@ export type ErrorCode =
   | "INVALID_REQUEST"
   | "QUESTION_TOO_LONG"
   | "TOO_MANY_REQUESTS"
+  | "DAILY_LIMIT_REACHED"
   | "AI_RATE_LIMITED"
   | "AI_UNAVAILABLE"
   | "AI_INTERRUPTED"
@@ -71,6 +72,11 @@ const ERRORS: Record<ErrorCode, ErrorInfo> = {
     status: 429,
     retryable: true,
     message: "You've reached this demo's hourly limit. Please try again later.",
+  },
+  DAILY_LIMIT_REACHED: {
+    status: 429,
+    retryable: true,
+    message: "This demo has used up today's free AI quota. Please try again tomorrow.",
   },
   AI_RATE_LIMITED: {
     status: 429,

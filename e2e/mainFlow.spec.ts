@@ -20,10 +20,13 @@ test("upload, review, chat, reload, start over", async ({ page, baseURL }) => {
   await expect(conversation(page).getByText(ANSWER)).toBeVisible();
   // A screen reader hears that the answer has arrived.
   await expect(page.getByRole("status").filter({ hasText: "Answer ready." })).toBeAttached();
+  await expect(conversation(page).getByText("3,210 tokens used")).toBeVisible();
+  await expect(conversation(page).getByText("450 tokens used")).toBeVisible();
 
   await page.reload();
   await expect(conversation(page).getByText(ANSWER)).toBeVisible();
   await expect(conversation(page).getByText(CHIP)).toBeVisible();
+  await expect(conversation(page).getByText("450 tokens used")).toBeVisible();
 
   const [cookie] = await page.context().cookies();
   await page.getByRole("button", { name: "Start over" }).click();

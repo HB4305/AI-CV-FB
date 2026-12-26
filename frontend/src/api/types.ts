@@ -16,6 +16,7 @@ export type ErrorCode =
   | "INVALID_REQUEST"
   | "QUESTION_TOO_LONG"
   | "TOO_MANY_REQUESTS"
+  | "DAILY_LIMIT_REACHED"
   | "AI_RATE_LIMITED"
   | "AI_UNAVAILABLE"
   | "AI_INTERRUPTED"
@@ -39,14 +40,21 @@ export type Review = {
   strengths: Point[];
   fixes: Point[];
   rewrittenBullets: { original: string; rewritten: string; reason: string }[];
+  tokens?: number; // what writing it cost
 };
 
 // One review for each language the user has read it in.
 export type Reviews = Partial<Record<Language, Review>>;
 
-export type Turn = { id: string; question: string; answer: string; stopped: boolean };
+export type Turn = {
+  id: string;
+  question: string;
+  answer: string;
+  stopped: boolean;
+  tokens?: number; // what the answer cost
+};
 
 export type ChatEvent =
   | { type: "delta"; text: string }
-  | { type: "done" }
+  | { type: "done"; tokens?: number }
   | { type: "error"; error: ApiError };
