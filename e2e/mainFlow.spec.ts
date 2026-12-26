@@ -1,4 +1,5 @@
 // The whole flow, with a mouse and then with the keyboard only.
+import { readFile } from "node:fs/promises";
 import { expect, request, test, type Locator, type Page } from "@playwright/test";
 import {
   CHIP,
@@ -156,7 +157,7 @@ test("switches to Vietnamese on a phone and keeps the choice after a reload", as
   await page.screenshot({ path: "test-results/vietnamese-phone.png" });
 });
 
-test("download markdown triggers a download with the right filename", async ({ page }) => {
+test("downloads the review as a Markdown file", async ({ page }) => {
   await openChat(page);
 
   const [download] = await Promise.all([
@@ -165,6 +166,8 @@ test("download markdown triggers a download with the right filename", async ({ p
   ]);
 
   expect(download.suggestedFilename()).toBe("cv-review.md");
+  const text = await readFile(await download.path(), "utf8");
+  expect(text).toContain("## Verdict\n\nA clear CV. The results need more numbers.");
 });
 
 test("the language menu opens under the mouse", async ({ page }) => {
