@@ -21,7 +21,7 @@ afterEach(() => {
 });
 
 const NOTICE =
-  "Your CV text is deleted when you start over or close the chat, or after 30 minutes of inactivity. We send it to Google Gemini or Cloudflare to generate feedback. On the free tier, Google may use this content to improve its products.";
+  "Your CV text and job description (if any) are deleted when you start over or close the chat, or after 30 minutes of inactivity. We send them to Google Gemini or Cloudflare to generate feedback. On the free tier, Google may use this content to improve its products.";
 
 const session = (review: unknown) => () =>
   json({ reviews: review ? { en: review } : {}, turns: [] });
@@ -336,7 +336,7 @@ test("switches the page to Vietnamese and back, and remembers the choice", async
 
   expect(screen.getByRole("heading", { name: "Nhận xét CV" })).toBeInTheDocument();
   expect(screen.getByLabelText(/chọn file pdf/i)).toBeInTheDocument();
-  expect(screen.getByText(/CV của bạn được xóa/)).toBeInTheDocument();
+  expect(screen.getByText(/CV và mô tả công việc/)).toBeInTheDocument();
   expect(document.documentElement.lang).toBe("vi");
   expect(localStorage.getItem("language")).toBe("vi");
 

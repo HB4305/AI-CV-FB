@@ -77,11 +77,12 @@ async function request<T>(
   return readAnswer<T>(status, text);
 }
 
-type Uploaded = { fileName: string; truncated: boolean };
+type Uploaded = { fileName: string; truncated: boolean; jdTruncated: boolean };
 
 // XMLHttpRequest and not fetch, because fetch cannot report how much has been sent.
 export function uploadCv(
   file: File,
+  jobDescription: string,
   onProgress: (percent: number) => void,
   signal: AbortSignal,
 ): Promise<Uploaded> {
@@ -104,6 +105,7 @@ export function uploadCv(
 
     const form = new FormData();
     form.append("cv", file);
+    if (jobDescription.trim()) form.append("jobDescription", jobDescription.trim());
     xhr.open("POST", "/api/cv");
     xhr.send(form);
   });

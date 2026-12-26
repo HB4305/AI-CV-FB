@@ -122,11 +122,11 @@ describe("uploadCv", () => {
     const onProgress = vi.fn();
     const file = pdf();
 
-    const work = uploadCv(file, onProgress, signal());
+    const work = uploadCv(file, "", onProgress, signal());
     sent().progress(45, 100);
-    sent().respond(201, { fileName: "cv.pdf", truncated: false });
+    sent().respond(201, { fileName: "cv.pdf", truncated: false, jdTruncated: false });
 
-    await expect(work).resolves.toEqual({ fileName: "cv.pdf", truncated: false });
+    await expect(work).resolves.toEqual({ fileName: "cv.pdf", truncated: false, jdTruncated: false });
     expect(sent().method).toBe("POST");
     expect(sent().url).toBe("/api/cv");
     expect(sent().body?.get("cv")).toBeInstanceOf(File);
@@ -134,8 +134,22 @@ describe("uploadCv", () => {
     expect(onProgress).toHaveBeenCalledWith(45);
   });
 
+  test("appends jobDescription to the form when provided", async () => {
+    const work = uploadCv(pdf(), "Software Engineer role", () => {}, signal());
+    sent().respond(201, { fileName: "cv.pdf", truncated: false, jdTruncated: false });
+    await work;
+    expect(sent().body?.get("jobDescription")).toBe("Software Engineer role");
+  });
+
+  test("omits jobDescription from the form when empty", async () => {
+    const work = uploadCv(pdf(), "", () => {}, signal());
+    sent().respond(201, { fileName: "cv.pdf", truncated: false, jdTruncated: false });
+    await work;
+    expect(sent().body?.get("jobDescription")).toBeNull();
+  });
+
   test("passes on the error the server sent", async () => {
-    const work = uploadCv(pdf(), () => {}, signal());
+    const work = uploadCv(pdf(), "", () => {}, signal());
     sent().respond(422, { code: "PDF_NO_TEXT", message: "no text", retryable: false });
 
     expect(await failure(work)).toEqual({
@@ -146,14 +160,14 @@ describe("uploadCv", () => {
   });
 
   test("always reads 413 as a file that is too large", async () => {
-    const work = uploadCv(pdf(), () => {}, signal());
+    const work = uploadCv(pdf(), "", () => {}, signal());
     sent().respond(413, "Request Entity Too Large");
 
     expect(await failure(work)).toMatchObject({ code: "FILE_TOO_LARGE" });
   });
 
   test("turns a lost connection into an error that can be retried", async () => {
-    const work = uploadCv(pdf(), () => {}, signal());
+    const work = uploadCv(pdf(), "", () => {}, signal());
     sent().onerror?.();
 
     const error = await failure(work);
@@ -163,7 +177,7 @@ describe("uploadCv", () => {
   });
 
   test("turns an answer that is not JSON into an error that can be retried", async () => {
-    const work = uploadCv(pdf(), () => {}, signal());
+    const work = uploadCv(pdf(), "", () => {}, signal());
     sent().respond(201, "<html></html>");
 
     expect(await failure(work)).toMatchObject({ code: "INTERNAL", retryable: true });
@@ -172,7 +186,7 @@ describe("uploadCv", () => {
   test("stops the upload when it is cancelled", async () => {
     const controller = new AbortController();
 
-    const work = uploadCv(pdf(), () => {}, controller.signal);
+    const work = uploadCv(pdf(), "", () => {}, controller.signal);
     controller.abort();
 
     await expect(work).rejects.toMatchObject({ name: "AbortError" });
@@ -183,7 +197,7 @@ describe("uploadCv", () => {
     const controller = new AbortController();
     controller.abort();
 
-    await expect(uploadCv(pdf(), () => {}, controller.signal)).rejects.toMatchObject({
+    await expect(uploadCv(pdf(), "", () => {}, controller.signal)).rejects.toMatchObject({
       name: "AbortError",
     });
     expect(FakeXhr.sent).toHaveLength(0);

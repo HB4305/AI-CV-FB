@@ -13,9 +13,14 @@ import { readBody } from "./readBody.js";
 const Body = z.object({ language: languageSchema });
 
 // What a model gets for one CV. The injection check sends exactly the same.
-export function reviewRequest(cvText: string, language?: Language, other?: Review): AiRequest {
+export function reviewRequest(
+  cvText: string,
+  language?: Language,
+  other?: Review,
+  jobDescription?: string,
+): AiRequest {
   return {
-    messages: buildReviewMessages(cvText, randomUUID(), language, other),
+    messages: buildReviewMessages(cvText, randomUUID(), language, other, jobDescription),
     maxOutputTokens: 2_000,
     json: { name: "review", schema: REVIEW_JSON_SCHEMA },
   };
@@ -43,7 +48,12 @@ export function reviewRoutes({ store, limiter, ai }: AppDeps): Router {
     if (!allowed) throw new AppError("TOO_MANY_REQUESTS", { retryAfterSeconds });
 
     const review = await ai.generate(
-      reviewRequest(session.cvText, language, Object.values(session.reviews)[0]),
+      reviewRequest(
+        session.cvText,
+        language,
+        Object.values(session.reviews)[0],
+        session.jobDescription,
+      ),
       parseReview,
       // Never aborted: a finished review is saved even if the browser has left.
       new AbortController().signal,

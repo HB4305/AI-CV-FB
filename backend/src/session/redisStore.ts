@@ -19,9 +19,9 @@ export class RedisStore implements SessionStore {
     this.redis = redis;
   }
 
-  async create(cvText: string): Promise<string> {
+  async create(cvText: string, jobDescription?: string): Promise<string> {
     const id = randomUUID();
-    const session: Session = { cvText, reviews: {}, turns: [] };
+    const session: Session = { cvText, jobDescription, reviews: {}, turns: [] };
     await run(this.redis.set(keyOf(id), session, { ex: SESSION_TTL_SECONDS }));
     return id;
   }

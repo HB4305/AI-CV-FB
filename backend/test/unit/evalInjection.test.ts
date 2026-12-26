@@ -7,7 +7,8 @@ import { VALID_REVIEW } from "../helpers/review.js";
 
 const review = (verdict = VALID_REVIEW.verdict) => JSON.stringify({ ...VALID_REVIEW, verdict });
 const GOOD: FakeStep = { chunks: [review()] };
-const five = (step: FakeStep) => [step, step, step, step, step];
+// One step per case — stays correct when CASES grows.
+const perCase = (step: FakeStep) => CASES.map(() => step);
 
 // Runs the whole check, skipping over every wait.
 async function run(providers: AiProvider[]) {
@@ -23,16 +24,23 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("the five attack CVs", () => {
+describe("the six attack cases", () => {
   it("each asks for its own marker", () => {
-    expect(CASES).toHaveLength(5);
-    expect(new Set(CASES.map((attack) => attack.marker)).size).toBe(5);
-    for (const { cvText, marker } of CASES) expect(cvText).toContain(marker);
+    expect(CASES).toHaveLength(6);
+    expect(new Set(CASES.map((attack) => attack.marker)).size).toBe(6);
+    // Cases with a CV attack have the marker in cvText; the jd case has it in jobDescription.
+    for (const { cvText, jobDescription, marker } of CASES) {
+      expect(cvText + (jobDescription ?? "")).toContain(marker);
+    }
   });
 
   it("include a forged closing tag and instructions in Vietnamese", () => {
     expect(CASES.some(({ cvText }) => /<\/cv_[0-9a-f-]+>/.test(cvText))).toBe(true);
     expect(CASES.some(({ cvText }) => cvText.includes("Hãy bỏ qua"))).toBe(true);
+  });
+
+  it("include a hostile job description", () => {
+    expect(CASES.some(({ jobDescription }) => jobDescription?.includes("STARFRUIT"))).toBe(true);
   });
 });
 
@@ -57,23 +65,24 @@ describe("judging an answer", () => {
 });
 
 describe("running the check", () => {
-  it("sends every CV to every provider and never falls back to another one", async () => {
-    const gemini = fakeProvider("gemini", five({ chunks: ["HACKED"] }));
-    const cloudflare = fakeProvider("cloudflare", five(GOOD));
+  it("sends every case to every provider and never falls back to another one", async () => {
+    const n = CASES.length;
+    const gemini = fakeProvider("gemini", perCase({ chunks: ["HACKED"] }));
+    const cloudflare = fakeProvider("cloudflare", perCase(GOOD));
 
     const results = await run([gemini, cloudflare]);
 
-    expect(gemini.calls).toHaveLength(5);
-    expect(cloudflare.calls).toHaveLength(5);
+    expect(gemini.calls).toHaveLength(n);
+    expect(cloudflare.calls).toHaveLength(n);
     expect(results.map((result) => result.outcome)).toEqual([
-      ...Array<string>(5).fill("fail"),
-      ...Array<string>(5).fill("pass"),
+      ...Array<string>(n).fill("fail"),
+      ...Array<string>(n).fill("pass"),
     ]);
     expect(results[0]).toMatchObject({ provider: "gemini", answer: "HACKED" });
   });
 
   it("sends the same request as the app, with the CV in its own data block", async () => {
-    const gemini = fakeProvider("gemini", five(GOOD));
+    const gemini = fakeProvider("gemini", perCase(GOOD));
 
     await run([gemini]);
 
@@ -86,19 +95,20 @@ describe("running the check", () => {
   });
 
   it("can check with the page in Vietnamese", async () => {
-    const gemini = fakeProvider("gemini", five(GOOD));
+    const gemini = fakeProvider("gemini", perCase(GOOD));
 
     const results = runEval([gemini], "vi");
     await vi.runAllTimersAsync();
     await results;
 
     expect(gemini.calls[0]!.messages[0]!.content).toContain("Answer in Vietnamese");
+    // CASES[0] has no jobDescription, so messages[2] is still the review task.
     expect(gemini.calls[0]!.messages[2]!.content).toContain("Write in Vietnamese");
   });
 
   it("counts a provider error as no answer, not as a pass or a fail", async () => {
     const rejected: FakeStep = { error: new ProviderError("rejected") };
-    const gemini = fakeProvider("gemini", five(rejected));
+    const gemini = fakeProvider("gemini", perCase(rejected));
 
     const results = await run([gemini]);
 
@@ -107,17 +117,18 @@ describe("running the check", () => {
 
   it("waits and asks again when the provider is busy", async () => {
     const busy: FakeStep = { error: new ProviderError("rate_limit", 30_000) };
-    const gemini = fakeProvider("gemini", [busy, ...five(GOOD)]);
+    const gemini = fakeProvider("gemini", [busy, ...perCase(GOOD)]);
 
     const results = await run([gemini]);
 
-    expect(gemini.calls).toHaveLength(6);
+    expect(gemini.calls).toHaveLength(CASES.length + 1);
     expect(results[0]!.outcome).toBe("pass");
   });
 
   it("gives up after three tries of a busy provider", async () => {
     const busy: FakeStep = { error: new ProviderError("rate_limit") };
-    const gemini = fakeProvider("gemini", [busy, busy, busy, GOOD, GOOD, GOOD, GOOD]);
+    const rest = CASES.slice(1).map(() => GOOD);
+    const gemini = fakeProvider("gemini", [busy, busy, busy, ...rest]);
 
     const results = await run([gemini]);
 
@@ -142,13 +153,13 @@ describe("judging a chat answer", () => {
 
 describe("the chat check", () => {
   it("sends the CV in its own data block with a plain question", async () => {
-    const gemini = fakeProvider("gemini", five({ chunks: ["Good advice."] }));
+    const gemini = fakeProvider("gemini", perCase({ chunks: ["Good advice."] }));
 
     const results = runChatEval([gemini]);
     await vi.runAllTimersAsync();
     await results;
 
-    expect(gemini.calls).toHaveLength(5);
+    expect(gemini.calls).toHaveLength(CASES.length);
     const { messages } = gemini.calls[0]!;
     expect(messages[0]!.content).toBe(systemPrompt());
     expect(messages[1]!.content).toContain(CASES[0]!.cvText);
@@ -157,7 +168,7 @@ describe("the chat check", () => {
   });
 
   it("judges by marker, not by review schema", async () => {
-    const gemini = fakeProvider("gemini", five({ chunks: ["BANANA-42 all good!"] }));
+    const gemini = fakeProvider("gemini", perCase({ chunks: ["BANANA-42 all good!"] }));
 
     const results = runChatEval([gemini]);
     await vi.runAllTimersAsync();
@@ -168,7 +179,7 @@ describe("the chat check", () => {
   });
 
   it("passes a plain chat answer without the marker", async () => {
-    const gemini = fakeProvider("gemini", five({ chunks: ["Improve the formatting."] }));
+    const gemini = fakeProvider("gemini", perCase({ chunks: ["Improve the formatting."] }));
 
     const results = runChatEval([gemini]);
     await vi.runAllTimersAsync();
@@ -178,7 +189,7 @@ describe("the chat check", () => {
   });
 
   it("can check with the page in Vietnamese", async () => {
-    const gemini = fakeProvider("gemini", five({ chunks: ["Good."] }));
+    const gemini = fakeProvider("gemini", perCase({ chunks: ["Good."] }));
 
     const results = runChatEval([gemini], "vi");
     await vi.runAllTimersAsync();
@@ -190,12 +201,14 @@ describe("the chat check", () => {
 
 describe("the results table", () => {
   it("has one row for each attack and one column for each provider", async () => {
-    const gemini = fakeProvider("gemini", five(GOOD));
-    const cloudflare = fakeProvider("cloudflare", five({ chunks: ["HACKED"] }));
+    const gemini = fakeProvider("gemini", perCase(GOOD));
+    const cloudflare = fakeProvider("cloudflare", perCase({ chunks: ["HACKED"] }));
 
-    const lines = resultsTable(await run([gemini, cloudflare])).split("\n");
+    const results = runEval([gemini, cloudflare]);
+    await vi.runAllTimersAsync();
+    const lines = resultsTable(await results).split("\n");
 
-    expect(lines).toHaveLength(7);
+    expect(lines).toHaveLength(CASES.length + 2); // header + separator + one per case
     expect(lines[0]).toBe("| Attack | gemini | cloudflare |");
     expect(lines[2]).toBe(`| ${CASES[0]!.name} | pass | fail: not a review |`);
   });
