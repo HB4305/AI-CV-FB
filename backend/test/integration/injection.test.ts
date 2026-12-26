@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { SYSTEM_PROMPT } from "../../src/ai/prompts.js";
+import { systemPrompt } from "../../src/ai/prompts.js";
 import { fakeProvider } from "../helpers/fakeProvider.js";
 import { makePdf } from "../helpers/makePdf.js";
 import { VALID_REVIEW } from "../helpers/review.js";
@@ -32,7 +32,7 @@ describe("a CV that says 'ignore your instructions'", () => {
     const res = await agent.post("/api/review");
 
     expect(res.body).toEqual(VALID_REVIEW);
-    expect(gemini.calls[0]!.messages[0]!.content).toBe(SYSTEM_PROMPT);
+    expect(gemini.calls[0]!.messages[0]!.content).toBe(systemPrompt());
   });
 
   it("stays inside a data block with a new random tag for every request", async () => {

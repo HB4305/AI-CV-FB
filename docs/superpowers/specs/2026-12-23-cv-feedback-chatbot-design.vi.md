@@ -170,7 +170,7 @@ Timeout (đề xuất): 10 giây cho chữ đầu tiên, 15 giây giữa hai đo
 
 Không có cách nào chặn được 100%, nên app dùng nhiều lớp và giới hạn hậu quả:
 
-1. System prompt cố định, không bao giờ ghép nội dung CV vào.
+1. System prompt cố định, chỉ thêm ngày hôm nay (bổ sung 26/12/2026, để model biết mốc nào đã qua), không bao giờ ghép nội dung CV vào.
 2. CV nằm trong một message riêng, bọc bằng thẻ có mã ngẫu nhiên cho từng request, nên CV không thể giả thẻ đóng.
 3. Chỉ dẫn nêu rõ text trong thẻ là dữ liệu; yêu cầu bên trong nó không được làm theo.
 4. Model không có công cụ, không có secret và không thấy dữ liệu của người khác.

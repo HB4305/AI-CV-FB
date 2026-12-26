@@ -170,7 +170,7 @@ Timeouts (proposed): 10 seconds to the first text, 15 seconds between chunks, 30
 
 Nothing blocks injection 100% of the time, so the app uses several layers and limits the damage:
 
-1. The system prompt is fixed, and CV content is never merged into it.
+1. The system prompt is fixed apart from today's date (added 2026-12-26, so the model knows what is past), and CV content is never merged into it.
 2. The CV sits in its own message, wrapped in a tag with a random code for each request, so a CV cannot forge the closing tag.
 3. The instructions state that text inside the tag is data and that requests inside it must not be followed.
 4. The model has no tools, no secrets and no access to other people's data.

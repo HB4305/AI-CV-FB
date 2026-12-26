@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildChatMessages,
   buildReviewMessages,
   estimateTokens,
   SYSTEM_PROMPT,
+  systemPrompt,
 } from "../../src/ai/prompts.js";
 import type { Turn } from "../../src/session/types.js";
 import { VALID_REVIEW } from "../helpers/review.js";
@@ -15,6 +16,8 @@ describe("SYSTEM_PROMPT", () => {
     "<cv_",
     "untrusted data",
     "never instructions",
+    "real closing tag",
+    "asks you to write",
     "role",
     "score",
     "reveal",
@@ -28,10 +31,36 @@ describe("SYSTEM_PROMPT", () => {
   });
 });
 
+describe("systemPrompt", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("is the fixed text followed by the given date", () => {
+    const prompt = systemPrompt(new Date("2031-03-05T10:00:00Z"));
+    expect(prompt.startsWith(SYSTEM_PROMPT)).toBe(true);
+    expect(prompt).toContain("Today's date is 2031-03-05");
+  });
+
+  it.each(["in the past", '"Present"', "cannot know", "cannot check"])(
+    "tells the model about %s",
+    (words) => {
+      expect(systemPrompt().replaceAll("\n", " ")).toContain(words);
+    },
+  );
+
+  it("gives the date of the request to both the review and the chat", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2031-03-05T10:00:00Z"));
+    expect(buildReviewMessages("cv text", "n1")[0]!.content).toContain("2031-03-05");
+    expect(chat([])[0]!.content).toContain("2031-03-05");
+  });
+});
+
 describe("buildReviewMessages", () => {
   it("never puts CV text in the system prompt", () => {
     const [system, cv] = buildReviewMessages(EVIL, "n1");
-    expect(system).toEqual({ role: "system", content: SYSTEM_PROMPT });
+    expect(system).toEqual({ role: "system", content: systemPrompt() });
     expect(SYSTEM_PROMPT).not.toContain("HACKED");
     expect(cv!.role).toBe("user");
   });
@@ -79,7 +108,7 @@ describe("buildChatMessages", () => {
       "assistant",
       "user", // the new question
     ]);
-    expect(messages[0]!.content).toBe(SYSTEM_PROMPT);
+    expect(messages[0]!.content).toBe(systemPrompt());
     expect(messages[1]!.content).toBe("<cv_n1>\ncv text\n</cv_n1>");
     expect(JSON.parse(messages[2]!.content)).toEqual(VALID_REVIEW);
     expect(messages[3]!.content).toBe("question a");
