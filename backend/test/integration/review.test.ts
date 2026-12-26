@@ -30,7 +30,45 @@ describe("POST /api/review", () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual(VALID_REVIEW);
-    expect((await agent.get("/api/session")).body.review).toEqual(VALID_REVIEW);
+    expect((await agent.get("/api/session")).body.reviews).toEqual({ en: VALID_REVIEW });
+  });
+
+  it("writes the review in the language of the page, and keeps both", async () => {
+    const vietnamese = { ...VALID_REVIEW, verdict: "CV rõ ràng." };
+    const gemini = fakeProvider("gemini", [ANSWER, { chunks: [JSON.stringify(vietnamese)] }]);
+    const { agent } = testApp({ providers: [gemini] });
+    await upload(agent, pdf);
+    const review = (language: string) => agent.post("/api/review").send({ language });
+
+    expect((await review("en")).body).toEqual(VALID_REVIEW);
+    expect((await review("vi")).body).toEqual(vietnamese);
+    // The second call got the first review, so that the advice stays the same.
+    expect(gemini.calls[1]!.messages[0]!.content).toContain("Answer in Vietnamese");
+    expect(gemini.calls[1]!.messages[2]).toEqual({
+      role: "assistant",
+      content: JSON.stringify(VALID_REVIEW),
+    });
+
+    // Neither is asked for again.
+    expect((await review("en")).body).toEqual(VALID_REVIEW);
+    expect((await review("vi")).body).toEqual(vietnamese);
+    expect(gemini.calls).toHaveLength(2);
+    expect((await agent.get("/api/session")).body.reviews).toEqual({
+      en: VALID_REVIEW,
+      vi: vietnamese,
+    });
+  });
+
+  it("refuses a language it does not have", async () => {
+    const gemini = fakeProvider("gemini", []);
+    const { agent } = testApp({ providers: [gemini] });
+    await upload(agent, pdf);
+
+    const res = await agent.post("/api/review").send({ language: "fr" });
+
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe("INVALID_REQUEST");
+    expect(gemini.calls).toHaveLength(0);
   });
 
   it("asks for 2,000 tokens of JSON that follows the schema", async () => {

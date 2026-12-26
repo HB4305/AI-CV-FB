@@ -1,6 +1,7 @@
 // The review as four cards. All of it is text from a model, shown as plain text.
 import type { ReactNode } from "react";
 import type { Review } from "../api/types";
+import { useText } from "../i18n";
 import { CopyButton } from "./CopyButton";
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
@@ -26,29 +27,30 @@ function Points({ points }: { points: Review["strengths"] }) {
 }
 
 export function ReviewCards({ review, truncated }: { review: Review; truncated: boolean }) {
+  const text = useText();
   return (
     // wrap-anywhere: a long link must not make a phone scroll sideways.
     <div className="space-y-4 wrap-anywhere">
       {truncated && (
         <p className="rounded-xl bg-amber-100 p-4 text-amber-950">
-          Your CV is long, so we only read the first 12,000 characters.
+          {text.truncated}
         </p>
       )}
-      <Card title="Verdict">
+      <Card title={text.verdict}>
         <p>{review.verdict}</p>
       </Card>
-      <Card title="Strengths">
+      <Card title={text.strengths}>
         <Points points={review.strengths} />
       </Card>
-      <Card title="Fixes">
+      <Card title={text.fixes}>
         <Points points={review.fixes} />
       </Card>
-      <Card title="Rewritten bullets">
+      <Card title={text.rewrittenBullets}>
         <ul className="divide-y divide-slate-200">
           {review.rewrittenBullets.map((bullet, index) => (
             <li key={index} className="space-y-2 py-3 first:pt-0 last:pb-0">
               <p className="text-slate-600">
-                <span className="font-medium">Before: </span>
+                <span className="font-medium">{text.before}</span>
                 {bullet.original}
               </p>
               <p className="font-medium">{bullet.rewritten}</p>

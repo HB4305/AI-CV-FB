@@ -135,3 +135,22 @@ test("the whole flow works with the keyboard only, and focus is always visible",
   await page.keyboard.press("Enter");
   await expect(fileInput).toBeAttached();
 });
+
+test("switches to Vietnamese on a phone and keeps the choice after a reload", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openChat(page);
+
+  await page.getByRole("button", { name: "Tiếng Việt" }).click();
+  await expect(page.getByRole("heading", { name: "Đánh giá chung" })).toBeVisible();
+  await page.getByRole("button", { name: "Mục nào cần thêm số liệu?" }).click();
+  await expect(page.getByText(ANSWER)).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Đánh giá chung" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Hỏi về CV của bạn" })).toBeVisible();
+  const sideways = await page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  );
+  expect(sideways).toBe(false);
+  await page.screenshot({ path: "test-results/vietnamese-phone.png" });
+});

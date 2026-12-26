@@ -9,7 +9,7 @@ export class MemoryStore implements SessionStore {
 
   async create(cvText: string): Promise<string> {
     const id = randomUUID();
-    this.write(id, { cvText, review: null, turns: [] });
+    this.write(id, { cvText, reviews: {}, turns: [] });
     return id;
   }
 

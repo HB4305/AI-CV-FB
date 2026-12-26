@@ -6,7 +6,7 @@ import type { ChatEvent } from "./types";
 
 afterEach(() => vi.unstubAllGlobals());
 
-const INPUT = { turnId: "11111111-1111-4111-8111-111111111111", question: "How?" };
+const INPUT = { turnId: "11111111-1111-4111-8111-111111111111", question: "How?", language: "en" as const };
 const delta = (text: string): ChatEvent => ({ type: "delta", text });
 const INTERRUPTED = {
   type: "error",

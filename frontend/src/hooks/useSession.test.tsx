@@ -19,7 +19,7 @@ afterEach(() => vi.unstubAllGlobals());
 const TURNS = [{ id: "1", question: "Why?", answer: "Because.", stopped: false }];
 
 // Strict mode runs effects twice, as in development, so a doubled request would show.
-const render = () => renderHook(() => useSession(), { wrapper: StrictMode });
+const render = () => renderHook(() => useSession("en"), { wrapper: StrictMode });
 
 async function renderOnUploadScreen() {
   const view = render();
@@ -74,7 +74,7 @@ describe("upload", () => {
     await act(async () => review.resolve(json(REVIEW)));
     expect(result.current.state).toEqual({
       phase: "ready",
-      review: REVIEW,
+      reviews: { en: REVIEW },
       turns: [],
       truncated: true,
     });
@@ -148,7 +148,7 @@ describe("upload", () => {
 describe("reload", () => {
   test("shows the saved review and chat again without a new review", async () => {
     const { count } = stubFetch({
-      "GET /api/session": () => json({ review: REVIEW, turns: TURNS }),
+      "GET /api/session": () => json({ reviews: { en: REVIEW }, turns: TURNS }),
     });
 
     const { result } = render();
@@ -156,7 +156,7 @@ describe("reload", () => {
     await waitFor(() =>
       expect(result.current.state).toEqual({
         phase: "ready",
-        review: REVIEW,
+        reviews: { en: REVIEW },
         turns: TURNS,
         truncated: false,
       }),
@@ -166,7 +166,7 @@ describe("reload", () => {
 
   test("asks for the review once when the session has none", async () => {
     const { count } = stubFetch({
-      "GET /api/session": () => json({ review: null, turns: [] }),
+      "GET /api/session": () => json({ reviews: {}, turns: [] }),
       "POST /api/review": () => json(REVIEW),
     });
 
@@ -194,7 +194,7 @@ describe("reset", () => {
   test("deletes the session and drops a review that arrives late", async () => {
     const review = later();
     const { count } = stubFetch({
-      "GET /api/session": () => json({ review: null, turns: [] }),
+      "GET /api/session": () => json({ reviews: {}, turns: [] }),
       "POST /api/review": review.route,
       "DELETE /api/session": noContent,
     });
@@ -212,7 +212,7 @@ describe("reset", () => {
 
   test("does not pretend: when deleting fails, it says so and changes nothing", async () => {
     stubFetch({
-      "GET /api/session": () => json({ review: REVIEW, turns: [] }),
+      "GET /api/session": () => json({ reviews: { en: REVIEW }, turns: [] }),
       "DELETE /api/session": () => apiError("STORAGE_UNAVAILABLE", 503, true),
     });
     const { result } = render();
@@ -230,7 +230,7 @@ describe("reset", () => {
   test("keeps waiting for the review when deleting fails", async () => {
     const review = later();
     stubFetch({
-      "GET /api/session": () => json({ review: null, turns: [] }),
+      "GET /api/session": () => json({ reviews: {}, turns: [] }),
       "POST /api/review": review.route,
       "DELETE /api/session": () => apiError("STORAGE_UNAVAILABLE", 503, true),
     });

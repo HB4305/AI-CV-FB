@@ -22,12 +22,13 @@ function serve(count = 1) {
     JSON.parse(fetchStub.mock.calls[index]?.[1]?.body as string) as {
       turnId: string;
       question: string;
+      language: string;
     };
   return { streams, fetchStub, sent };
 }
 
 test("starts with the saved turns", () => {
-  const { result } = renderHook(() => useChat(OLD));
+  const { result } = renderHook(() => useChat(OLD, "en"));
 
   expect(result.current.turns).toEqual([
     { id: "a", question: "First?", answer: "Yes.", status: "done" },
@@ -38,13 +39,13 @@ test("starts with the saved turns", () => {
 
 test("waits, then streams the answer, then is done", async () => {
   const { streams, sent } = serve();
-  const { result } = renderHook(() => useChat([]));
+  const { result } = renderHook(() => useChat([], "en"));
 
   act(() => result.current.send("  How?  "));
 
   expect(result.current.busy).toBe(true);
   expect(result.current.turns[0]).toMatchObject({ question: "How?", answer: "", status: "waiting" });
-  expect(sent(0)).toEqual({ turnId: result.current.turns[0]?.id, question: "How?" });
+  expect(sent(0)).toEqual({ turnId: result.current.turns[0]?.id, question: "How?", language: "en" });
 
   streams[0]?.send({ type: "delta", text: "Add " });
   await waitFor(() => expect(result.current.turns[0]?.status).toBe("streaming"));
@@ -58,7 +59,7 @@ test("waits, then streams the answer, then is done", async () => {
 
 test("does not send a blank question, or a second one while answering", () => {
   const { fetchStub } = serve(2);
-  const { result } = renderHook(() => useChat([]));
+  const { result } = renderHook(() => useChat([], "en"));
 
   act(() => result.current.send("   "));
   expect(result.current.turns).toEqual([]);
@@ -76,7 +77,7 @@ test("does not send a blank question, or a second one while answering", () => {
 
 test("stop keeps what has arrived and allows the next question", async () => {
   const { streams } = serve(2);
-  const { result } = renderHook(() => useChat([]));
+  const { result } = renderHook(() => useChat([], "en"));
   act(() => result.current.send("How?"));
   streams[0]?.send({ type: "delta", text: "Add " });
   await waitFor(() => expect(result.current.turns[0]?.answer).toBe("Add "));
@@ -95,7 +96,7 @@ test("stop keeps what has arrived and allows the next question", async () => {
 });
 
 test("stop with nothing running changes nothing", () => {
-  const { result } = renderHook(() => useChat(OLD));
+  const { result } = renderHook(() => useChat(OLD, "en"));
 
   act(() => result.current.stop());
 
@@ -104,7 +105,7 @@ test("stop with nothing running changes nothing", () => {
 
 test("a failed turn keeps its text, and retry asks again with the same turnId", async () => {
   const { streams, sent } = serve(2);
-  const { result } = renderHook(() => useChat([]));
+  const { result } = renderHook(() => useChat([], "en"));
   act(() => result.current.send("How?"));
   streams[0]?.send({ type: "delta", text: "Add " });
   streams[0]?.close();
@@ -127,7 +128,7 @@ test("a failed turn keeps its text, and retry asks again with the same turnId", 
 
 test("shows the server's error when the question is refused, and keeps the older turns", async () => {
   stubFetch({ "POST /api/chat": () => apiError("SESSION_EXPIRED", 410) });
-  const { result } = renderHook(() => useChat(OLD));
+  const { result } = renderHook(() => useChat(OLD, "en"));
 
   act(() => result.current.send("How?"));
 
@@ -138,7 +139,7 @@ test("shows the server's error when the question is refused, and keeps the older
 
 test("cancels the request when the chat leaves the screen", () => {
   const { streams } = serve();
-  const { result, unmount } = renderHook(() => useChat([]));
+  const { result, unmount } = renderHook(() => useChat([], "en"));
   act(() => result.current.send("How?"));
 
   unmount();

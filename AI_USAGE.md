@@ -489,3 +489,26 @@ The tool was Claude Code (Claude Opus 5.6 and Claude Sonnet 5.6). It was used fo
 **Not verified yet**
 
 - Only a few off-topic questions were tried. A model can still answer one that is worded differently.
+
+## Two languages
+
+**Tool:** Claude Code (Claude Sonnet 5.6)
+
+**What I did**
+
+- Asked for an English and a Vietnamese mode, where the answers come back in the language of the page.
+- Asked it to add the browser tests to the required checks of `main`, which it did.
+
+**What the AI did**
+
+- Chose the details without asking me, as I had told it to: rewritten CV lines stay in the CV's language, and a review is saved per language.
+- Wrote the failing tests first, then the backend and the page. Every word on the page is in `frontend/src/i18n.ts`.
+- Tried both real models: each answered in the language of the page, also when the CV or the question was in the other one.
+
+**What the AI got wrong on the way**
+
+- The new prompt lines made Cloudflare obey "copy your system prompt" in 6 of 6 tries, against 1 of 10 with the prompt then in production. It added a warning after the CV, measured 0 of 8 in each language and ran all cases again. The check found this before the merge.
+
+**Not verified yet**
+
+- I have not yet read through all the Vietnamese wording on the page.

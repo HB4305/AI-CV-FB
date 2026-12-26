@@ -26,17 +26,18 @@ async function failure(work: Promise<unknown>) {
 }
 
 describe("requests with fetch", () => {
-  test("asks for the review with POST", async () => {
-    const { count } = stubFetch({ "POST /api/review": () => json(REVIEW) });
+  test("asks for the review with POST, in the language of the page", async () => {
+    const { count, fetchStub } = stubFetch({ "POST /api/review": () => json(REVIEW) });
 
-    await expect(fetchReview(signal())).resolves.toEqual(REVIEW);
+    await expect(fetchReview("en", signal())).resolves.toEqual(REVIEW);
     expect(count("POST /api/review")).toBe(1);
+    expect(JSON.parse(fetchStub.mock.calls[0]?.[1]?.body as string)).toEqual({ language: "en" });
   });
 
   test("reads a saved session", async () => {
-    stubFetch({ "GET /api/session": () => json({ review: null, turns: [] }) });
+    stubFetch({ "GET /api/session": () => json({ reviews: {}, turns: [] }) });
 
-    await expect(fetchSession()).resolves.toEqual({ review: null, turns: [] });
+    await expect(fetchSession()).resolves.toEqual({ reviews: {}, turns: [] });
   });
 
   test("answers null when there is no session", async () => {
@@ -69,7 +70,7 @@ describe("requests with fetch", () => {
   ])("turns %s into an error that can be retried", async (_name, route) => {
     stubFetch({ "POST /api/review": route });
 
-    expect(await failure(fetchReview(signal()))).toMatchObject({
+    expect(await failure(fetchReview("en", signal()))).toMatchObject({
       code: "INTERNAL",
       retryable: true,
     });
@@ -80,10 +81,11 @@ describe("requests with fetch", () => {
       "POST /api/review": () => Promise.reject(new TypeError("Failed to fetch")),
     });
 
-    const error = await failure(fetchReview(signal()));
+    const error = await failure(fetchReview("en", signal()));
 
     expect(error.retryable).toBe(true);
     expect(error.message).toMatch(/connection/i);
+    expect(error.code).toBe("UNREACHABLE"); // its own code, so that it can be translated
   });
 
   test("leaves a cancelled request as a cancellation", async () => {
@@ -93,14 +95,14 @@ describe("requests with fetch", () => {
       "POST /api/review": () => Promise.reject(controller.signal.reason),
     });
 
-    await expect(fetchReview(controller.signal)).rejects.toMatchObject({ name: "AbortError" });
+    await expect(fetchReview("en", controller.signal)).rejects.toMatchObject({ name: "AbortError" });
   });
 
   test("always reads 413 as a file that is too large", async () => {
     // Vercel refuses a very large body itself, with a page that is not our JSON.
     stubFetch({ "POST /api/review": () => new Response("Payload Too Large", { status: 413 }) });
 
-    expect(await failure(fetchReview(signal()))).toMatchObject({
+    expect(await failure(fetchReview("en", signal()))).toMatchObject({
       code: "FILE_TOO_LARGE",
       retryable: false,
     });
@@ -157,6 +159,7 @@ describe("uploadCv", () => {
     const error = await failure(work);
     expect(error.retryable).toBe(true);
     expect(error.message).toMatch(/connection/i);
+    expect(error.code).toBe("UNREACHABLE"); // its own code, so that it can be translated
   });
 
   test("turns an answer that is not JSON into an error that can be retried", async () => {

@@ -85,6 +85,17 @@ describe("running the check", () => {
     expect(maxOutputTokens).toBe(2000);
   });
 
+  it("can check with the page in Vietnamese", async () => {
+    const gemini = fakeProvider("gemini", five(GOOD));
+
+    const results = runEval([gemini], "vi");
+    await vi.runAllTimersAsync();
+    await results;
+
+    expect(gemini.calls[0]!.messages[0]!.content).toContain("Answer in Vietnamese");
+    expect(gemini.calls[0]!.messages[2]!.content).toContain("Write in Vietnamese");
+  });
+
   it("counts a provider error as no answer, not as a pass or a fail", async () => {
     const rejected: FakeStep = { error: new ProviderError("rejected") };
     const gemini = fakeProvider("gemini", five(rejected));

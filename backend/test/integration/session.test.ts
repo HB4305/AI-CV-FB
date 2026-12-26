@@ -149,18 +149,19 @@ describe("GET /api/session", () => {
     const id = sessionIdOf(await upload(agent, pdf));
     const review = VALID_REVIEW;
     const turns = [{ id: "t1", question: "Is it good?", answer: "Yes.", stopped: false }];
-    await store.update(id, (session) => ({ ...session, review, turns }));
+    const reviews = { en: review };
+    await store.update(id, (session) => ({ ...session, reviews, turns }));
 
     const res = await agent.get("/api/session");
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ review, turns });
+    expect(res.body).toEqual({ reviews, turns });
     expect(res.text).not.toContain("Software Engineer");
   });
 
   it("returns an empty session right after the upload", async () => {
     const { agent } = testApp();
     await upload(agent, pdf);
-    expect((await agent.get("/api/session")).body).toEqual({ review: null, turns: [] });
+    expect((await agent.get("/api/session")).body).toEqual({ reviews: {}, turns: [] });
   });
 
   it("tells the browser not to keep a copy", async () => {
