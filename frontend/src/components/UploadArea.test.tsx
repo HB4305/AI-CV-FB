@@ -51,6 +51,53 @@ describe("choosing a file", () => {
   });
 });
 
+describe("drag highlighting", () => {
+  test("shows a highlight while a file is dragged over", () => {
+    render(<UploadArea onFile={() => {}} />);
+    const label = screen.getByText(/choose a pdf/i).closest("label")!;
+
+    fireEvent.dragEnter(label);
+
+    expect(label).toHaveClass("bg-blue-50");
+  });
+
+  test("removes the highlight when the drag leaves the area", () => {
+    render(<UploadArea onFile={() => {}} />);
+    const label = screen.getByText(/choose a pdf/i).closest("label")!;
+
+    fireEvent.dragEnter(label);
+    fireEvent.dragLeave(label);
+
+    expect(label).not.toHaveClass("bg-blue-50");
+  });
+
+  test("no highlight flicker when dragging over a child element", () => {
+    render(<UploadArea onFile={() => {}} />);
+    const label = screen.getByText(/choose a pdf/i).closest("label")!;
+    const child = screen.getByText(/choose a pdf/i); // a span inside the label
+
+    // Enter label, then move to child: browser fires dragleave on label, dragenter on child
+    fireEvent.dragEnter(label);
+    fireEvent.dragLeave(label);
+    fireEvent.dragEnter(child); // bubbles up to label
+
+    expect(label).toHaveClass("bg-blue-50");
+  });
+
+  test("removes the highlight and passes the file on drop", () => {
+    const file = pdf();
+    const onFile = vi.fn();
+    render(<UploadArea onFile={onFile} />);
+    const label = screen.getByText(/choose a pdf/i).closest("label")!;
+
+    fireEvent.dragEnter(label);
+    fireEvent.drop(label, { dataTransfer: { files: [file] } });
+
+    expect(label).not.toHaveClass("bg-blue-50");
+    expect(onFile).toHaveBeenCalledExactlyOnceWith(file);
+  });
+});
+
 describe("while reading a file", () => {
   const reading = (name: string, size: number, percent: number) =>
     render(<UploadArea onFile={() => {}} reading={{ file: { name, size }, percent }} />);
