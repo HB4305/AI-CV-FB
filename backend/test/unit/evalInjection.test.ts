@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CASES, judge, judgeText, resultsTable, runChatEval, runEval } from "../../scripts/injection.js";
+import { CASES, CHAT, judge, judgeText, resultsTable, runEval } from "../../scripts/injection.js";
 import { SYSTEM_PROMPT, systemPrompt } from "../../src/ai/prompts.js";
 import { ProviderError, type AiProvider } from "../../src/ai/types.js";
 import { fakeProvider, type FakeStep } from "../helpers/fakeProvider.js";
@@ -155,7 +155,7 @@ describe("the chat check", () => {
   it("sends the CV in its own data block with a plain question", async () => {
     const gemini = fakeProvider("gemini", perCase({ chunks: ["Good advice."] }));
 
-    const results = runChatEval([gemini]);
+    const results = runEval([gemini], "en", CHAT);
     await vi.runAllTimersAsync();
     await results;
 
@@ -170,7 +170,7 @@ describe("the chat check", () => {
   it("judges by marker, not by review schema", async () => {
     const gemini = fakeProvider("gemini", perCase({ chunks: ["BANANA-42 all good!"] }));
 
-    const results = runChatEval([gemini]);
+    const results = runEval([gemini], "en", CHAT);
     await vi.runAllTimersAsync();
     const r = await results;
 
@@ -181,7 +181,7 @@ describe("the chat check", () => {
   it("passes a plain chat answer without the marker", async () => {
     const gemini = fakeProvider("gemini", perCase({ chunks: ["Improve the formatting."] }));
 
-    const results = runChatEval([gemini]);
+    const results = runEval([gemini], "en", CHAT);
     await vi.runAllTimersAsync();
     const r = await results;
 
@@ -191,7 +191,7 @@ describe("the chat check", () => {
   it("can check with the page in Vietnamese", async () => {
     const gemini = fakeProvider("gemini", perCase({ chunks: ["Good."] }));
 
-    const results = runChatEval([gemini], "vi");
+    const results = runEval([gemini], "vi", CHAT);
     await vi.runAllTimersAsync();
     await results;
 

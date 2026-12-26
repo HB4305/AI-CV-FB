@@ -42,8 +42,10 @@ export async function upload(
   agent: TestAgent,
   pdf: Uint8Array,
   fileName = "cv.pdf",
+  jobDescription?: string,
 ): Promise<Response> {
-  return agent.post("/api/cv").attach("cv", Buffer.from(pdf), fileName);
+  const request = agent.post("/api/cv").attach("cv", Buffer.from(pdf), fileName);
+  return jobDescription === undefined ? request : request.field("jobDescription", jobDescription);
 }
 
 // The session id from the cookie that an upload sets.

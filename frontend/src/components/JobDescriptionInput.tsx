@@ -22,7 +22,7 @@ export function JobDescriptionInput({ value, onChange }: Props) {
       )}
       <textarea
         id="job-description"
-        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-700 focus:outline-none focus:ring-1 focus:ring-blue-700"
+        className="w-full rounded-lg border border-slate-500 bg-white px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
         rows={4}
         maxLength={MAX_CHARS}
         placeholder={text.jobDescriptionPlaceholder}

@@ -124,9 +124,9 @@ describe("uploadCv", () => {
 
     const work = uploadCv(file, "", onProgress, signal());
     sent().progress(45, 100);
-    sent().respond(201, { fileName: "cv.pdf", truncated: false, jdTruncated: false });
+    sent().respond(201, { fileName: "cv.pdf", truncated: false });
 
-    await expect(work).resolves.toEqual({ fileName: "cv.pdf", truncated: false, jdTruncated: false });
+    await expect(work).resolves.toEqual({ fileName: "cv.pdf", truncated: false });
     expect(sent().method).toBe("POST");
     expect(sent().url).toBe("/api/cv");
     expect(sent().body?.get("cv")).toBeInstanceOf(File);
@@ -136,14 +136,14 @@ describe("uploadCv", () => {
 
   test("appends jobDescription to the form when provided", async () => {
     const work = uploadCv(pdf(), "Software Engineer role", () => {}, signal());
-    sent().respond(201, { fileName: "cv.pdf", truncated: false, jdTruncated: false });
+    sent().respond(201, { fileName: "cv.pdf", truncated: false });
     await work;
     expect(sent().body?.get("jobDescription")).toBe("Software Engineer role");
   });
 
   test("omits jobDescription from the form when empty", async () => {
     const work = uploadCv(pdf(), "", () => {}, signal());
-    sent().respond(201, { fileName: "cv.pdf", truncated: false, jdTruncated: false });
+    sent().respond(201, { fileName: "cv.pdf", truncated: false });
     await work;
     expect(sent().body?.get("jobDescription")).toBeNull();
   });

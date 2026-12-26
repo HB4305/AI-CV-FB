@@ -7,7 +7,7 @@ import type { AppDeps } from "../app.js";
 import { AppError, type ApiError } from "../errors.js";
 import { languageSchema, type Language } from "../language.js";
 import { readSessionId } from "../session/cookie.js";
-import type { Turn } from "../session/types.js";
+import type { Session, Turn } from "../session/types.js";
 import { readBody } from "./readBody.js";
 
 export type ChatEvent =
@@ -31,22 +31,21 @@ const STREAM_HEADERS = {
   "X-Accel-Buffering": "no", // a proxy must pass every piece on at once
 };
 
-// What a model gets for one chat turn. The injection check sends exactly the same.
-export function chatRequest(
-  cvText: string,
-  question: string,
-  language?: Language,
-  jobDescription?: string,
-): AiRequest {
+// What a model gets for one question. The injection check uses this too.
+export function chatRequest(session: Session, question: string, language: Language): AiRequest {
+  const { cvText, jobDescription, reviews, turns } = session;
+  // The review in the language of the page, or else the one there is.
+  const review = reviews[language] ?? Object.values(reviews)[0] ?? null;
+  const nonce = randomUUID();
   return {
     messages: buildChatMessages({
       cvText,
-      review: null,
-      turns: [],
-      question,
-      nonce: randomUUID(),
-      language,
       jobDescription,
+      review,
+      turns,
+      question,
+      nonce,
+      language,
     }),
     maxOutputTokens: MAX_OUTPUT_TOKENS,
   };
@@ -104,21 +103,13 @@ async function answer(
   const { allowed, retryAfterSeconds } = await limiter.hit("ai", req.ip ?? "unknown");
   if (!allowed) throw new AppError("TOO_MANY_REQUESTS", { retryAfterSeconds });
 
-  const messages = buildChatMessages({
-    cvText: session.cvText,
-    // The one in the language of the page, or else the one there is.
-    review: session.reviews[language] ?? Object.values(session.reviews)[0] ?? null,
-    turns: session.turns.filter((turn) => turn.id !== turnId),
-    question,
-    nonce: randomUUID(),
-    language,
-    jobDescription: session.jobDescription,
-  });
+  // A question asked again must not see its own earlier turn.
+  const turns = session.turns.filter((turn) => turn.id !== turnId);
+  const request = chatRequest({ ...session, turns }, question, language);
 
   let text = "";
   try {
-    const chunks = ai.streamText({ messages, maxOutputTokens: MAX_OUTPUT_TOKENS }, stop);
-    for await (const chunk of chunks) {
+    for await (const chunk of ai.streamText(request, stop)) {
       if (stop.aborted) break;
       // The headers wait for the first word, so an earlier error can still be a normal HTTP error.
       if (!res.headersSent) res.set(STREAM_HEADERS);

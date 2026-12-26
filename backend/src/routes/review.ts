@@ -2,23 +2,21 @@ import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { z } from "zod";
 import { buildReviewMessages } from "../ai/prompts.js";
-import { parseReview, REVIEW_JSON_SCHEMA, type Review } from "../ai/reviewSchema.js";
+import { parseReview, REVIEW_JSON_SCHEMA } from "../ai/reviewSchema.js";
 import type { AiRequest } from "../ai/types.js";
 import type { AppDeps } from "../app.js";
 import { AppError } from "../errors.js";
 import { languageSchema, type Language } from "../language.js";
 import { readSessionId } from "../session/cookie.js";
+import type { Session } from "../session/types.js";
 import { readBody } from "./readBody.js";
 
 const Body = z.object({ language: languageSchema });
 
-// What a model gets for one CV. The injection check sends exactly the same.
-export function reviewRequest(
-  cvText: string,
-  language?: Language,
-  other?: Review,
-  jobDescription?: string,
-): AiRequest {
+// What a model gets for one review. The injection check uses this too.
+export function reviewRequest(session: Session, language: Language): AiRequest {
+  const { cvText, jobDescription, reviews } = session;
+  const other = Object.values(reviews)[0];
   return {
     messages: buildReviewMessages(cvText, randomUUID(), language, other, jobDescription),
     maxOutputTokens: 2_000,
@@ -48,12 +46,7 @@ export function reviewRoutes({ store, limiter, ai }: AppDeps): Router {
     if (!allowed) throw new AppError("TOO_MANY_REQUESTS", { retryAfterSeconds });
 
     const review = await ai.generate(
-      reviewRequest(
-        session.cvText,
-        language,
-        Object.values(session.reviews)[0],
-        session.jobDescription,
-      ),
+      reviewRequest(session, language),
       parseReview,
       // Never aborted: a finished review is saved even if the browser has left.
       new AbortController().signal,

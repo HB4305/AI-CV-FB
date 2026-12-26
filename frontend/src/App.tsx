@@ -36,6 +36,7 @@ export function App() {
     setDeleteFailed(false);
     try {
       await reset();
+      setJobDescription(""); // deleted on the server, so it goes from the page too
     } catch {
       setDeleteFailed(true);
     }
@@ -91,7 +92,9 @@ export function App() {
             {(state.phase === "upload" || state.phase === "reading") && (
               <>
                 {state.phase === "upload" && state.error && <ErrorNotice error={state.error} />}
-                <JobDescriptionInput value={jobDescription} onChange={setJobDescription} />
+                {state.phase === "upload" && (
+                  <JobDescriptionInput value={jobDescription} onChange={setJobDescription} />
+                )}
                 <UploadArea
                   onFile={(file) => upload(file, jobDescription)}
                   reading={state.phase === "reading" ? state : undefined}
