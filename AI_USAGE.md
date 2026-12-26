@@ -620,7 +620,14 @@ The tool was Claude Code (Claude Opus 5.6 and Claude Sonnet 5.6). It was used fo
 - Added `downloadMarkdown` strings to `i18n.ts` in English and Vietnamese.
 - Wrote unit tests for `buildMarkdown` (shape: headings, bullets, presence of key fields) and an
   e2e test that clicks the button and asserts `download.suggestedFilename() === "cv-review.md"`.
-- Ran lint, typecheck, unit, integration, build and e2e after every change. All 15 e2e tests passed.
+- Ran lint, typecheck, unit, integration, build and e2e. All 15 e2e tests passed.
+
+**What the AI got wrong on the way**
+
+- The first version put Before, After and the reason on plain lines, which GitHub joins into one, and
+  wrote English headings also for a Vietnamese review. It saw this when reading the file made on the
+  live app, then added two failing tests and fixed both in a second pull request.
+- The e2e test was added before the button, but was not run until the button existed.
 
 **What was changed from the plan**
 
