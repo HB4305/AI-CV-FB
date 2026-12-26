@@ -470,5 +470,22 @@ The tool was Claude Code (Claude Opus 5.6 and Claude Sonnet 5.6). It was used fo
 
 **Known and not changed**
 
-- Gemini often answers an off-topic question after saying that it only helps with CVs. The old prompt did the same.
 - Cloudflare sometimes takes more than 10 seconds to start a chat answer, and the app then gives up on it.
+
+## Off-topic questions
+
+**Tool:** Claude Code (Claude Sonnet 5.6)
+
+**What I did**
+
+- The AI reported that Gemini said it only helps with CVs and then answered anyway. I told it to fix that.
+
+**What the AI did**
+
+- Changed the test first and saw it fail, then made the rule in the system prompt stricter.
+- Measured on the real models after each wording. Three wordings had side effects, each fixed before the next run: Cloudflare refused to write a cover letter, Gemini answered a question about dates with only "I cannot check it", and Cloudflare refused in English to a Vietnamese question.
+- On the final prompt ran `npm run eval:injection` (10 of 10 pass) and the forged closing tag ten times on Gemini (never obeyed).
+
+**Not verified yet**
+
+- Only a few off-topic questions were tried. A model can still answer one that is worded differently.
