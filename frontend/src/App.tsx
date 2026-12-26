@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import type { ApiError } from "./api/types";
+import type { ApiError, Language } from "./api/types";
 import { ChatScreen } from "./components/ChatScreen";
 import { ErrorNotice } from "./components/ErrorNotice";
+import { LanguageMenu } from "./components/LanguageMenu";
 import { PrivacyNotice } from "./components/PrivacyNotice";
 import { UploadArea } from "./components/UploadArea";
 import { useSession } from "./hooks/useSession";
@@ -18,16 +19,15 @@ export function App() {
   const { state, upload, retryReview, reset, translation } = useSession(language);
   const [deleteFailed, setDeleteFailed] = useState(false);
   const text = TEXT[language];
-  const other = language === "en" ? "vi" : "en";
 
   // For screen readers and the browser's own tools.
   useEffect(() => {
     document.documentElement.lang = language;
   }, [language]);
 
-  function switchLanguage() {
-    saveLanguage(other);
-    setLanguage(other);
+  function changeLanguage(next: Language) {
+    saveLanguage(next);
+    setLanguage(next);
   }
 
   async function startOver() {
@@ -45,24 +45,23 @@ export function App() {
     <LanguageContext value={language}>
       {/* As tall as the screen: the header stays, and only the part below it scrolls. */}
       <main className="safe-area mx-auto flex h-dvh max-w-3xl flex-col">
-        <header className="flex min-h-11 flex-wrap items-center justify-between gap-2 border-b border-slate-300 px-4 py-3">
-          <h1 className="text-2xl font-semibold">{text.title}</h1>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className="button" lang={other} onClick={switchLanguage}>
-              {text.otherLanguage}
-            </button>
-            {hasCv && (
+        <header className="flex min-h-11 flex-wrap items-center gap-2 border-b border-slate-300 px-4 py-3">
+          <h1 className="mr-auto text-2xl font-semibold">{text.title}</h1>
+          {hasCv && (
+            // On a phone they take a row of their own, so that the flag stays at the top right.
+            <div className="flex gap-2 max-sm:order-last max-sm:w-full">
               <button type="button" className="button" onClick={startOver}>
                 {text.startOver}
               </button>
-            )}
-            {/* Both delete the session. The privacy notice speaks of closing the chat. */}
-            {state.phase === "ready" && (
-              <button type="button" className="button" onClick={startOver}>
-                {text.closeChat}
-              </button>
-            )}
-          </div>
+              {/* Both delete the session. The privacy notice speaks of closing the chat. */}
+              {state.phase === "ready" && (
+                <button type="button" className="button" onClick={startOver}>
+                  {text.closeChat}
+                </button>
+              )}
+            </div>
+          )}
+          <LanguageMenu onChange={changeLanguage} />
         </header>
 
         {deleteFailed && (

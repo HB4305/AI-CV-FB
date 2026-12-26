@@ -140,6 +140,7 @@ test("switches to Vietnamese on a phone and keeps the choice after a reload", as
   await page.setViewportSize({ width: 390, height: 844 });
   await openChat(page);
 
+  await page.getByRole("button", { name: "Language: English" }).click();
   await page.getByRole("button", { name: "Tiếng Việt" }).click();
   await expect(page.getByRole("heading", { name: "Đánh giá chung" })).toBeVisible();
   await page.getByRole("button", { name: "Mục nào cần thêm số liệu?" }).click();
@@ -153,4 +154,36 @@ test("switches to Vietnamese on a phone and keeps the choice after a reload", as
   );
   expect(sideways).toBe(false);
   await page.screenshot({ path: "test-results/vietnamese-phone.png" });
+});
+
+test("the language menu opens under the mouse", async ({ page }) => {
+  await page.goto("/");
+  const flag = page.getByRole("button", { name: "Language: English" });
+  const vietnamese = page.getByRole("button", { name: "Tiếng Việt" });
+
+  await flag.hover();
+  // The mouse can travel from the flag down to the menu without losing it.
+  await vietnamese.hover();
+  await expect(vietnamese).toBeVisible();
+  await page.mouse.move(5, 500);
+  await expect(vietnamese).toBeHidden();
+});
+
+test.describe("on a touch screen", () => {
+  test.use({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true });
+
+  test("the language menu opens with a tap and stays on the screen", async ({ page }) => {
+    await openChat(page);
+    const flag = page.getByRole("button", { name: "Language: English" });
+    const vietnamese = page.getByRole("button", { name: "Tiếng Việt" });
+
+    await flag.tap();
+    await expect(vietnamese).toBeInViewport({ ratio: 1 });
+    await page.getByRole("heading", { name: "CV Feedback" }).tap(); // outside
+    await expect(vietnamese).toBeHidden();
+
+    await flag.tap();
+    await vietnamese.tap();
+    await expect(page.getByRole("heading", { name: "Đánh giá chung" })).toBeVisible();
+  });
 });
