@@ -1,7 +1,7 @@
 // Things only a real browser can check: sizes, scrolling, safe areas and contrast.
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { ask, conversation, failingQuestion, openChat, questionBox } from "./helpers.js";
+import { ask, CHIP, conversation, failingQuestion, openChat, questionBox } from "./helpers.js";
 
 // Nothing may stick out of the screen, and the page itself never scrolls.
 async function expectPageFits(page: Page) {
@@ -25,6 +25,17 @@ async function expectBigButtons(page: Page) {
   expect(small).toEqual([]);
 }
 
+// All four suggested questions are on the screen, with nothing to scroll sideways to.
+async function expectAllChipsShown(page: Page, oneOfThem: string) {
+  const list = page
+    .getByRole("list")
+    .filter({ has: page.getByRole("button", { name: oneOfThem }) });
+  const chips = list.getByRole("button");
+  await expect(chips).toHaveCount(4);
+  for (const chip of await chips.all()) await expect(chip).toBeInViewport({ ratio: 1 });
+  expect(await list.evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
+}
+
 const SIZES = [
   { width: 360, height: 640 },
   { width: 768, height: 1024 },
@@ -41,6 +52,7 @@ for (const size of SIZES) {
       await expectPageFits(page);
 
       await openChat(page);
+      await expectAllChipsShown(page, CHIP);
       // A long word without spaces must wrap, not widen the page.
       await ask(page, failingQuestion("long".repeat(60)));
       await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
@@ -56,6 +68,17 @@ for (const size of SIZES) {
     });
   });
 }
+
+test("the suggested questions leave most of a phone to the conversation", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await openChat(page);
+  expect((await conversation(page).boundingBox())!.height).toBeGreaterThan(320);
+
+  await page.getByRole("button", { name: "Language: English" }).click();
+  await page.getByRole("button", { name: "Tiếng Việt" }).click();
+  await expectAllChipsShown(page, "Mục nào cần thêm số liệu?");
+  await expectPageFits(page);
+});
 
 test("a wide table scrolls in its own box on a phone, not the chat", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });

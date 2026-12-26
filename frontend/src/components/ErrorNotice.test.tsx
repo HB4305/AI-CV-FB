@@ -21,6 +21,7 @@ test("counts down before Retry can be pressed", () => {
 
   const button = screen.getByRole("button", { name: "Retry in 3 s" });
   expect(button).toBeDisabled();
+  expect(screen.queryByText(/You can try again/)).not.toBeInTheDocument(); // the button says it
   fireEvent.click(button);
   tick(2);
   expect(button).toHaveTextContent("Retry in 1 s");
@@ -44,4 +45,16 @@ test("does not count down without a waiting time", () => {
   render(<ErrorNotice error={error} action={{ label: "Retry", onClick: vi.fn() }} />);
 
   expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
+});
+
+test("without a button, says how long the wait is until it is over", () => {
+  vi.useFakeTimers();
+  render(<ErrorNotice error={busy(61)} />);
+
+  expect(screen.getByText("You can try again in 2 min.")).toBeInTheDocument();
+  tick(2);
+  expect(screen.getByText("You can try again in 59 s.")).toBeInTheDocument();
+  tick(59);
+  expect(screen.queryByText(/You can try again/)).not.toBeInTheDocument();
+  expect(screen.getByText("Busy.")).toBeInTheDocument();
 });

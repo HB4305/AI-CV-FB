@@ -714,3 +714,31 @@ The tool was Claude Code (Claude Opus 5.6, Claude Sonnet 5.6 and Claude Sonnet 4
   memory of the downloaded file, the log of a skipped provider, and a last piece without a token count.
 - Corrected the README: a review in the wrong format is part of the token count.
 - Replaced a type cast, so that a new provider without a daily limit is now a type error.
+
+## Check against the brief
+
+**Tool:** Claude Code (Claude Opus 5.6)
+
+**What I did**
+
+- Asked the AI to compare the app with every point of the brief, then to fix the three gaps it found.
+
+**What the AI did**
+
+- Ran every check, and used the live app with invented CVs, one of them hostile.
+- Started a local server with a wrong Gemini key. Cloudflare answered instead, with the real services.
+- Wrote four failing tests, then the code: two in the browser, two for the waiting time.
+- Broke the new code on purpose in four ways. One passed every test: the waiting time shown twice, in
+  the button and as a sentence. A test now covers it.
+
+**What was wrong and is fixed**
+
+- On a phone the suggested questions scrolled sideways, and the brief says that nothing does. They are
+  now two in a row, all four on the screen.
+- After the last upload of the hour, the page said "try again later". The server had sent the waiting
+  time, but only an error with a button showed it.
+- The README said that the fallback had never been tried with the real services.
+
+**Not verified yet**
+
+- The new Vietnamese sentence was written by an AI and not checked by a person.
