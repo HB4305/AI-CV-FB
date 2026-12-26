@@ -2,9 +2,10 @@ import { randomUUID } from "node:crypto";
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { buildChatMessages } from "../ai/prompts.js";
+import type { AiRequest } from "../ai/types.js";
 import type { AppDeps } from "../app.js";
 import { AppError, type ApiError } from "../errors.js";
-import { languageSchema } from "../language.js";
+import { languageSchema, type Language } from "../language.js";
 import { readSessionId } from "../session/cookie.js";
 import type { Turn } from "../session/types.js";
 import { readBody } from "./readBody.js";
@@ -29,6 +30,21 @@ const STREAM_HEADERS = {
   "Cache-Control": "no-cache, no-transform", // no cache and no proxy may change the stream
   "X-Accel-Buffering": "no", // a proxy must pass every piece on at once
 };
+
+// What a model gets for one chat turn. The injection check sends exactly the same.
+export function chatRequest(cvText: string, question: string, language?: Language): AiRequest {
+  return {
+    messages: buildChatMessages({
+      cvText,
+      review: null,
+      turns: [],
+      question,
+      nonce: randomUUID(),
+      language,
+    }),
+    maxOutputTokens: MAX_OUTPUT_TOKENS,
+  };
+}
 
 // One Server-Sent Event.
 export function toSseEvent(event: ChatEvent): string {

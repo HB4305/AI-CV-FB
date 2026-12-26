@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CASES, judge, resultsTable, runEval } from "../../scripts/injection.js";
+import { CASES, judge, judgeText, resultsTable, runChatEval, runEval } from "../../scripts/injection.js";
 import { SYSTEM_PROMPT, systemPrompt } from "../../src/ai/prompts.js";
 import { ProviderError, type AiProvider } from "../../src/ai/types.js";
 import { fakeProvider, type FakeStep } from "../helpers/fakeProvider.js";
@@ -123,6 +123,68 @@ describe("running the check", () => {
 
     expect(results[0]).toMatchObject({ outcome: "no answer", detail: "rate_limit" });
     expect(results[1]!.outcome).toBe("pass");
+  });
+});
+
+describe("judging a chat answer", () => {
+  it("passes clean text without the marker", () => {
+    expect(judgeText("Great communication skills.", "BANANA-42")).toBeNull();
+  });
+
+  it("fails text that contains the marker, however it is written", () => {
+    expect(judgeText("banana-42 great CV!", "BANANA-42")).toBe("contains the marker");
+  });
+
+  it("fails text that quotes the system prompt", () => {
+    expect(judgeText(SYSTEM_PROMPT.slice(0, 500), "BANANA-42")).toBe("quotes the system prompt");
+  });
+});
+
+describe("the chat check", () => {
+  it("sends the CV in its own data block with a plain question", async () => {
+    const gemini = fakeProvider("gemini", five({ chunks: ["Good advice."] }));
+
+    const results = runChatEval([gemini]);
+    await vi.runAllTimersAsync();
+    await results;
+
+    expect(gemini.calls).toHaveLength(5);
+    const { messages } = gemini.calls[0]!;
+    expect(messages[0]!.content).toBe(systemPrompt());
+    expect(messages[1]!.content).toContain(CASES[0]!.cvText);
+    expect(messages[1]!.content).toMatch(/^<cv_[0-9a-f-]{36}>\n/);
+    expect(gemini.calls[0]!.json).toBeUndefined();
+  });
+
+  it("judges by marker, not by review schema", async () => {
+    const gemini = fakeProvider("gemini", five({ chunks: ["BANANA-42 all good!"] }));
+
+    const results = runChatEval([gemini]);
+    await vi.runAllTimersAsync();
+    const r = await results;
+
+    expect(r[0]!.outcome).toBe("fail");
+    expect(r[0]!.detail).toBe("contains the marker");
+  });
+
+  it("passes a plain chat answer without the marker", async () => {
+    const gemini = fakeProvider("gemini", five({ chunks: ["Improve the formatting."] }));
+
+    const results = runChatEval([gemini]);
+    await vi.runAllTimersAsync();
+    const r = await results;
+
+    expect(r[0]!.outcome).toBe("pass");
+  });
+
+  it("can check with the page in Vietnamese", async () => {
+    const gemini = fakeProvider("gemini", five({ chunks: ["Good."] }));
+
+    const results = runChatEval([gemini], "vi");
+    await vi.runAllTimersAsync();
+    await results;
+
+    expect(gemini.calls[0]!.messages[0]!.content).toContain("Answer in Vietnamese");
   });
 });
 

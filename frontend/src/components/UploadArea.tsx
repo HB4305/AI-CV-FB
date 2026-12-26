@@ -1,4 +1,5 @@
 // The drop zone and, once a file is chosen, its upload progress.
+import { useEffect, useState } from "react";
 import { useText } from "../i18n";
 
 type Props = {
@@ -14,6 +15,19 @@ function formatSize(bytes: number): string {
 
 export function UploadArea({ onFile, reading }: Props) {
   const text = useText();
+  const [dragCount, setDragCount] = useState(0);
+  const over = dragCount > 0;
+
+  // Block drops anywhere on the page so the browser does not open the PDF.
+  useEffect(() => {
+    const stop = (event: DragEvent) => event.preventDefault();
+    document.addEventListener("dragover", stop);
+    document.addEventListener("drop", stop);
+    return () => {
+      document.removeEventListener("dragover", stop);
+      document.removeEventListener("drop", stop);
+    };
+  }, []);
 
   if (reading) {
     const { file, percent } = reading;
@@ -32,10 +46,16 @@ export function UploadArea({ onFile, reading }: Props) {
   // input can still be reached with the keyboard.
   return (
     <label
-      className="flex min-h-48 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-500 bg-white p-6 text-center hover:border-blue-700 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-700"
+      className={`flex min-h-48 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-6 text-center focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-700 ${over ? "border-blue-700 bg-blue-50" : "border-slate-500 bg-white hover:border-blue-700"}`}
+      onDragEnter={(event) => {
+        event.preventDefault();
+        setDragCount((c) => c + 1);
+      }}
+      onDragLeave={() => setDragCount((c) => c - 1)}
       onDragOver={(event) => event.preventDefault()}
       onDrop={(event) => {
         event.preventDefault();
+        setDragCount(0);
         const file = event.dataTransfer.files[0];
         if (file) onFile(file);
       }}
