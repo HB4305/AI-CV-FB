@@ -366,6 +366,19 @@ describe("log", () => {
       [{ provider: "b", outcome: "ok", ms: 300 }],
     ]);
   });
+
+  it("records a provider that was skipped because it has nothing left today", async () => {
+    const log = vi.fn();
+    const allow = async (name: string) => name === "b";
+    const gateway = createGateway({ providers: [fakeProvider("a", []), answersB()], allow, log });
+
+    await gateway.generate(REQUEST, (text) => text, new AbortController().signal);
+
+    expect(log.mock.calls).toEqual([
+      [{ provider: "a", outcome: "quota", ms: 0 }],
+      [{ provider: "b", outcome: "ok", ms: 0 }],
+    ]);
+  });
 });
 
 describe("the daily limit of each provider", () => {

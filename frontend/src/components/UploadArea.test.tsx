@@ -76,12 +76,14 @@ describe("drag highlighting", () => {
     const label = screen.getByText(/choose a pdf/i).closest("label")!;
     const child = screen.getByText(/choose a pdf/i); // a span inside the label
 
-    // Enter label, then move to child: browser fires dragleave on label, dragenter on child
+    // A browser enters the new element before it leaves the old one. Both events reach the label.
     fireEvent.dragEnter(label);
+    fireEvent.dragEnter(child);
     fireEvent.dragLeave(label);
-    fireEvent.dragEnter(child); // bubbles up to label
-
     expect(label).toHaveClass("bg-blue-50");
+
+    fireEvent.dragLeave(child);
+    expect(label).not.toHaveClass("bg-blue-50");
   });
 
   test("removes the highlight and passes the file on drop", () => {
