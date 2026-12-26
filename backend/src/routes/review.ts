@@ -47,25 +47,28 @@ export function reviewRoutes({ store, limiter, ai }: AppDeps): Router {
     const { allowed, retryAfterSeconds } = await limiter.hit("ai", req.ip ?? "unknown");
     if (!allowed) throw new AppError("TOO_MANY_REQUESTS", { retryAfterSeconds });
 
+    let tokens = 0; // adds up, because a rejected answer may come before the good one
+    const request = reviewRequest(
+      session.cvText,
+      language,
+      Object.values(session.reviews)[0],
+      session.jobDescription,
+    );
     const review = await ai.generate(
-      reviewRequest(
-        session.cvText,
-        language,
-        Object.values(session.reviews)[0],
-        session.jobDescription,
-      ),
+      { ...request, onUsage: (used) => (tokens += used) },
       parseReview,
       // Never aborted: a finished review is saved even if the browser has left.
       new AbortController().signal,
     );
 
+    const counted = { ...review, tokens: tokens || undefined }; // 0: the provider did not say
     // False: the user deleted the session while the model was writing. Do not bring it back.
     const saved = await store.update(id, (current) => ({
       ...current,
-      reviews: { ...current.reviews, [language]: review },
+      reviews: { ...current.reviews, [language]: counted },
     }));
     if (!saved) throw new AppError("SESSION_EXPIRED");
-    res.json(review);
+    res.json(counted);
   });
 
   return router;

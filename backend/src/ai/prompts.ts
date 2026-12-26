@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { LANGUAGE_NAMES, type Language } from "../language.js";
-import type { Turn } from "../session/types.js";
-import type { Review } from "./reviewSchema.js";
+import type { SavedReview, Turn } from "../session/types.js";
 import type { AiMessage } from "./types.js";
 
 // A fixed text: nothing from a user is ever added to it.
@@ -62,7 +61,7 @@ export function buildReviewMessages(
   cvText: string,
   nonce: string,
   language: Language = "en",
-  other?: Review,
+  other?: SavedReview,
   jobDescription?: string,
 ): AiMessage[] {
   const messages: AiMessage[] = [
@@ -73,7 +72,7 @@ export function buildReviewMessages(
   let task = reviewTask(language);
   if (jobDescription) task += "\nIf a job description is provided above, tailor your feedback to that role.";
   if (other) {
-    messages.push({ role: "assistant", content: JSON.stringify(other) });
+    messages.push(reviewMessage(other));
     task += "\nGive the same points as your review above. Add and drop nothing.";
   }
   messages.push({ role: "user", content: task });
@@ -82,7 +81,7 @@ export function buildReviewMessages(
 
 export function buildChatMessages(input: {
   cvText: string;
-  review: Review | null;
+  review: SavedReview | null;
   turns: Turn[];
   question: string;
   nonce: string;
@@ -95,7 +94,7 @@ export function buildChatMessages(input: {
     cvMessage(cvText, nonce),
   ];
   if (jobDescription) messages.push(jdMessage(jobDescription));
-  if (review) messages.push({ role: "assistant", content: JSON.stringify(review) });
+  if (review) messages.push(reviewMessage(review));
 
   for (const turn of recentTurns(turns, HISTORY_TOKENS - estimateTokens(question))) {
     messages.push({ role: "user", content: turn.question });
@@ -119,6 +118,12 @@ function cvMessage(cvText: string, nonce: string): AiMessage {
 function jdMessage(jobDescription: string): AiMessage {
   const nonce = randomUUID();
   return { role: "user", content: `<jd_${nonce}>\n${jobDescription}\n</jd_${nonce}>` };
+}
+
+// An earlier review, as the model wrote it: without the token count that we added.
+function reviewMessage(review: SavedReview): AiMessage {
+  // JSON.stringify leaves out a field that is undefined.
+  return { role: "assistant", content: JSON.stringify({ ...review, tokens: undefined }) };
 }
 
 // The newest whole turns that fit in the budget, oldest first.

@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MemoryRateLimiter, RedisRateLimiter, type RateLimiter } from "../../src/rateLimit.js";
+import {
+  MemoryRateLimiter,
+  RedisRateLimiter,
+  takeDailyQuota,
+  type RateLimiter,
+} from "../../src/rateLimit.js";
 
 const MINUTE = 60_000;
 
@@ -131,5 +136,41 @@ describe("RedisRateLimiter storage", () => {
     await expect(new RedisRateLimiter(redis).hit("upload", "1.1.1.1")).rejects.toMatchObject({
       code: "STORAGE_UNAVAILABLE",
     });
+  });
+});
+
+describe("takeDailyQuota", () => {
+  async function takeAll(limiter: RateLimiter, provider: string) {
+    let taken = 0;
+    while (await takeDailyQuota(limiter, provider)) taken++;
+    return taken;
+  }
+
+  it("allows 100 requests a day to Cloudflare, for all visitors together", async () => {
+    vi.setSystemTime(new Date("2026-12-26T12:00:00Z"));
+
+    expect(await takeAll(new MemoryRateLimiter(), "cloudflare")).toBe(100);
+  });
+
+  it("starts a new day for Cloudflare at midnight UTC", async () => {
+    const limiter = new MemoryRateLimiter();
+    vi.setSystemTime(new Date("2026-12-26T23:59:00Z"));
+    await takeAll(limiter, "cloudflare");
+
+    vi.setSystemTime(new Date("2026-12-27T00:00:00Z"));
+
+    expect(await takeDailyQuota(limiter, "cloudflare")).toBe(true);
+  });
+
+  it("starts a new day for Gemini at midnight in California", async () => {
+    const limiter = new MemoryRateLimiter();
+    vi.setSystemTime(new Date("2026-12-26T12:00:00Z"));
+    await takeAll(limiter, "gemini");
+
+    vi.setSystemTime(new Date("2026-12-27T07:59:00Z")); // 23:59 there
+    expect(await takeDailyQuota(limiter, "gemini")).toBe(false);
+
+    vi.setSystemTime(new Date("2026-12-27T08:00:00Z"));
+    expect(await takeDailyQuota(limiter, "gemini")).toBe(true);
   });
 });

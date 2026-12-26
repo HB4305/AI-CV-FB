@@ -12,7 +12,7 @@ import { readBody } from "./readBody.js";
 
 export type ChatEvent =
   | { type: "delta"; text: string }
-  | { type: "done" }
+  | { type: "done"; tokens?: number }
   | { type: "error"; error: ApiError };
 
 const MAX_QUESTION_CHARS = 2_000;
@@ -97,7 +97,7 @@ async function answer(
   if (known && !known.stopped) {
     res.set(STREAM_HEADERS);
     res.write(toSseEvent({ type: "delta", text: known.answer }));
-    res.end(toSseEvent({ type: "done" }));
+    res.end(toSseEvent({ type: "done", tokens: known.tokens }));
     return;
   }
 
@@ -116,8 +116,14 @@ async function answer(
   });
 
   let text = "";
+  let tokens: number | undefined;
   try {
-    const chunks = ai.streamText({ messages, maxOutputTokens: MAX_OUTPUT_TOKENS }, stop);
+    const request: AiRequest = {
+      messages,
+      maxOutputTokens: MAX_OUTPUT_TOKENS,
+      onUsage: (used) => (tokens = used),
+    };
+    const chunks = ai.streamText(request, stop);
     for await (const chunk of chunks) {
       if (stop.aborted) break;
       // The headers wait for the first word, so an earlier error can still be a normal HTTP error.
@@ -131,7 +137,7 @@ async function answer(
   }
   if (!text) return; // stopped before the first word: there is nothing to save
 
-  const turn: Turn = { id: turnId, question, answer: text, stopped: stop.aborted };
+  const turn: Turn = { id: turnId, question, answer: text, stopped: stop.aborted, tokens };
   const saved = await store.update(id, (current) => ({
     ...current,
     // A turn sent twice is kept once.
@@ -139,5 +145,5 @@ async function answer(
   }));
   // False: the user deleted the session while the model was writing. Do not bring it back.
   if (!saved) throw new AppError("SESSION_EXPIRED");
-  res.end(toSseEvent({ type: "done" }));
+  res.end(toSseEvent({ type: "done", tokens }));
 }

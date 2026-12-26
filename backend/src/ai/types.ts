@@ -4,6 +4,8 @@ export type AiRequest = {
   messages: AiMessage[];
   maxOutputTokens: number;
   json?: { name: string; schema: Record<string, unknown> }; // set when the answer must be JSON
+  // Gets the tokens (input and output) that the provider reports for a finished answer.
+  onUsage?: (tokens: number) => void;
 };
 
 export interface AiProvider {
@@ -13,7 +15,14 @@ export interface AiProvider {
 }
 
 // What went wrong decides what the gateway does next: retry, switch provider or give up.
-export type ProviderErrorKind = "rate_limit" | "server" | "network" | "timeout" | "rejected";
+// "quota" is our own daily limit: the request was never sent.
+export type ProviderErrorKind =
+  | "rate_limit"
+  | "server"
+  | "network"
+  | "timeout"
+  | "rejected"
+  | "quota";
 
 // Carries no provider text and no cause: they could contain the API key or the user's CV.
 export class ProviderError extends Error {

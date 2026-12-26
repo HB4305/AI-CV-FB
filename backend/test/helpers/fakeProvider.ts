@@ -2,7 +2,13 @@ import type { AiProvider, AiRequest, ProviderError } from "../../src/ai/types.js
 
 // What one call does: yield `chunks`, then throw `error` if there is one.
 // With `delayMs` it goes quiet for that long after every chunk (once if there are no chunks).
-export type FakeStep = { chunks?: string[]; delayMs?: number; error?: ProviderError };
+// `tokens` is what the call reports when it ends without an error.
+export type FakeStep = {
+  chunks?: string[];
+  delayMs?: number;
+  error?: ProviderError;
+  tokens?: number;
+};
 
 // A provider that follows a script: `script[n]` is what call number n does.
 export function fakeProvider(
@@ -19,7 +25,7 @@ export function fakeProvider(
       const step = script[calls.length];
       calls.push(request);
       if (!step) throw new Error(`${name}: no script for call ${calls.length}`);
-      const { chunks = [], delayMs = 0, error } = step;
+      const { chunks = [], delayMs = 0, error, tokens } = step;
 
       signal.throwIfAborted();
       for (const chunk of chunks) {
@@ -28,6 +34,7 @@ export function fakeProvider(
       }
       if (delayMs && chunks.length === 0) await wait(delayMs, signal);
       if (error) throw error;
+      if (tokens) request.onUsage?.(tokens);
     },
   };
 }

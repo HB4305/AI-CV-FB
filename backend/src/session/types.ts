@@ -1,10 +1,19 @@
 import type { Review } from "../ai/reviewSchema.js";
 import type { Language } from "../language.js";
 
-export type Turn = { id: string; question: string; answer: string; stopped: boolean };
+export type Turn = {
+  id: string;
+  question: string;
+  answer: string;
+  stopped: boolean;
+  tokens?: number; // what the answer cost, when it was finished and the provider said
+};
+
+// `tokens`: as for a turn. The model never sends it, parseReview drops unknown fields.
+export type SavedReview = Review & { tokens?: number };
 
 // One review for each language the user has read it in.
-export type Reviews = Partial<Record<Language, Review>>;
+export type Reviews = Partial<Record<Language, SavedReview>>;
 
 export type Session = { cvText: string; jobDescription?: string; reviews: Reviews; turns: Turn[] };
 

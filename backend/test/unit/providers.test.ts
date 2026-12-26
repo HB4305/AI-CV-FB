@@ -52,6 +52,7 @@ describe("the providers", () => {
       model: "@cf/test/model",
       messages: [{ role: "user", content: "Hi" }],
       stream: true,
+      stream_options: { include_usage: true },
       max_completion_tokens: 100,
       chat_template_kwargs: { enable_thinking: false },
     });

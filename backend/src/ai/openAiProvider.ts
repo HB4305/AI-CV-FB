@@ -15,6 +15,7 @@ type Options = {
 type Chunk = {
   error?: unknown;
   choices?: { delta?: { content?: string | null }; finish_reason?: string | null }[];
+  usage?: { total_tokens?: number } | null;
 };
 
 // Works with any API that copies OpenAI's chat completions, which Gemini and Cloudflare both do.
@@ -27,6 +28,7 @@ export function createOpenAiProvider(options: Options): AiProvider {
       model: options.model,
       messages,
       stream: true,
+      stream_options: { include_usage: true }, // without it, Gemini sends no token counts
       max_completion_tokens: maxOutputTokens,
       ...(json &&
         options.jsonSchema && { response_format: { type: "json_schema", json_schema: json } }),
@@ -52,17 +54,24 @@ export function createOpenAiProvider(options: Options): AiProvider {
         if (!response.body) throw new ProviderError("server");
 
         let finished = false;
+        let tokens: number | undefined;
         for await (const data of readSse(response.body)) {
-          if (data === "[DONE]") return;
+          if (data === "[DONE]") {
+            finished = true;
+            break;
+          }
 
           const chunk = parseChunk(data);
           if (chunk.error) throw new ProviderError("server");
+          // The last count wins: both providers end with the total of the whole answer.
+          tokens = chunk.usage?.total_tokens ?? tokens;
           const choice = chunk.choices?.[0];
           if (choice?.delta?.content) yield choice.delta.content;
           if (choice?.finish_reason) finished = true;
         }
         // The connection closed before the model said it was done: the answer is cut off.
         if (!finished) throw new ProviderError("network");
+        if (tokens) request.onUsage?.(tokens);
       } catch (error) {
         signal.throwIfAborted(); // the caller cancelled: that is not the provider's fault
         if (error instanceof ProviderError) throw error;
