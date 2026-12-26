@@ -4,7 +4,8 @@
 
 Upload a CV as a PDF, get a structured review, then ask follow-up questions. The answers stream in,
 and a second free AI provider takes over when the first one fails. The page is in English or
-Vietnamese (the flag at the top right), and the answers follow it.
+Vietnamese (the flag at the top right), and the answers follow it. Once the review is ready, a
+**Download Markdown** button saves the full review as a `.md` file — no server round-trip needed.
 
 **Live:** https://ai-cv-fb.vercel.app
 

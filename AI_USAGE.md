@@ -605,3 +605,30 @@ The tool was Claude Code (Claude Opus 5.6 and Claude Sonnet 5.6). It was used fo
 **Not verified yet**
 
 - The Vietnamese strings for the job description were written by an AI and not checked by a person.
+
+## Export review as Markdown
+
+**Tool:** Claude Code (Claude Sonnet 4.6)
+
+**What the AI did**
+
+- Added `buildMarkdown()` in `frontend/src/utils/buildMarkdown.ts`: takes a `Review` and returns a
+  Markdown string with four sections — Verdict, Strengths, Fixes, Rewritten Bullets. No new package.
+- Added a **Download Markdown** button in `ChatScreen` below the review cards. It uses the
+  Blob / anchor trick (`URL.createObjectURL`, `<a download="cv-review.md">`, click,
+  `URL.revokeObjectURL`) — entirely in the browser, no server round-trip.
+- Added `downloadMarkdown` strings to `i18n.ts` in English and Vietnamese.
+- Wrote unit tests for `buildMarkdown` (shape: headings, bullets, presence of key fields) and an
+  e2e test that clicks the button and asserts `download.suggestedFilename() === "cv-review.md"`.
+- Ran lint, typecheck, unit, integration, build and e2e after every change. All 15 e2e tests passed.
+
+**What was changed from the plan**
+
+- The Download button is placed inside the scrollable area of `ChatScreen`, right after `ReviewCards`.
+  The keyboard tab order gains the button between the last Copy button and the first chip; the
+  existing keyboard test still passes because `tabTo()` allows up to 30 presses.
+
+**Not verified yet**
+
+- Not tried with a real downloaded file opened in a Markdown viewer.
+- The Vietnamese string was written by an AI and not checked by a person.
