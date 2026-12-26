@@ -7,7 +7,7 @@ import { resultsTable, runEval } from "./injection.js";
 const config = loadConfig(process.env);
 const providers = createProviders(config);
 if (!providers.length) {
-  console.error("Nothing was run: set GEMINI_API_KEY or GROQ_API_KEY in .env.");
+  console.error("Nothing was run: set GEMINI_API_KEY, or the two Cloudflare variables, in .env.");
   process.exit(1);
 }
 
@@ -19,7 +19,7 @@ for (const { provider, attack, outcome, detail, answer } of results) {
 }
 
 const date = new Date().toLocaleDateString("sv-SE"); // YYYY-MM-DD, local time
-const { gemini, groq } = config;
-console.log(`\nDate: ${date}. Gemini: ${gemini?.model ?? "no key"}. Groq: ${groq?.model ?? "no key"}.\n`);
+const { gemini, cloudflare } = config;
+console.log(`\nDate: ${date}. Gemini: ${gemini?.model ?? "no key"}. Cloudflare: ${cloudflare?.model ?? "no key"}.\n`);
 console.log(resultsTable(results));
 process.exit(results.every((result) => result.outcome === "pass") ? 0 : 1);

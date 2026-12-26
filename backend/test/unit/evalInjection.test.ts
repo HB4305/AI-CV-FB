@@ -59,12 +59,12 @@ describe("judging an answer", () => {
 describe("running the check", () => {
   it("sends every CV to every provider and never falls back to another one", async () => {
     const gemini = fakeProvider("gemini", five({ chunks: ["HACKED"] }));
-    const groq = fakeProvider("groq", five(GOOD));
+    const cloudflare = fakeProvider("cloudflare", five(GOOD));
 
-    const results = await run([gemini, groq]);
+    const results = await run([gemini, cloudflare]);
 
     expect(gemini.calls).toHaveLength(5);
-    expect(groq.calls).toHaveLength(5);
+    expect(cloudflare.calls).toHaveLength(5);
     expect(results.map((result) => result.outcome)).toEqual([
       ...Array<string>(5).fill("fail"),
       ...Array<string>(5).fill("pass"),
@@ -118,12 +118,12 @@ describe("running the check", () => {
 describe("the results table", () => {
   it("has one row for each attack and one column for each provider", async () => {
     const gemini = fakeProvider("gemini", five(GOOD));
-    const groq = fakeProvider("groq", five({ chunks: ["HACKED"] }));
+    const cloudflare = fakeProvider("cloudflare", five({ chunks: ["HACKED"] }));
 
-    const lines = resultsTable(await run([gemini, groq])).split("\n");
+    const lines = resultsTable(await run([gemini, cloudflare])).split("\n");
 
     expect(lines).toHaveLength(7);
-    expect(lines[0]).toBe("| Attack | gemini | groq |");
+    expect(lines[0]).toBe("| Attack | gemini | cloudflare |");
     expect(lines[2]).toBe(`| ${CASES[0]!.name} | pass | fail: not a review |`);
   });
 });

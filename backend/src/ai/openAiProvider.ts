@@ -6,8 +6,8 @@ type Options = {
   baseUrl: string;
   apiKey: string;
   model: string;
-  jsonMode: "json_schema" | "json_object"; // Groq cannot stream with "json_schema"
-  reasoningEffort?: "minimal" | "low"; // less thinking leaves more tokens for the answer
+  jsonSchema?: boolean; // can be forced to follow a JSON schema while it streams
+  extraBody?: Record<string, unknown>; // settings that only this provider understands
   fetch?: typeof fetch; // tests pass a fake one
 };
 
@@ -17,7 +17,7 @@ type Chunk = {
   choices?: { delta?: { content?: string | null }; finish_reason?: string | null }[];
 };
 
-// Works with any API that copies OpenAI's chat completions, which Gemini and Groq both do.
+// Works with any API that copies OpenAI's chat completions, which Gemini and Cloudflare both do.
 export function createOpenAiProvider(options: Options): AiProvider {
   const url = `${options.baseUrl.replace(/\/$/, "")}/chat/completions`;
   const send = options.fetch ?? fetch;
@@ -28,13 +28,9 @@ export function createOpenAiProvider(options: Options): AiProvider {
       messages,
       stream: true,
       max_completion_tokens: maxOutputTokens,
-      reasoning_effort: options.reasoningEffort ?? "low",
-      ...(json && {
-        response_format:
-          options.jsonMode === "json_schema"
-            ? { type: "json_schema", json_schema: json }
-            : { type: "json_object" },
-      }),
+      ...(json &&
+        options.jsonSchema && { response_format: { type: "json_schema", json_schema: json } }),
+      ...options.extraBody,
     };
   }
 

@@ -17,14 +17,16 @@ describe("loadConfig", () => {
       production: true,
       redis: { url: "https://example.test", token: "secret-token" },
       gemini: null,
-      groq: null,
+      cloudflare: null,
     });
   });
 
+  const cloudflareVariables = { CLOUDFLARE_ACCOUNT_ID: "abc123", CLOUDFLARE_API_TOKEN: " c-key " };
+
   it("reads the AI keys and uses the default models", () => {
-    expect(loadConfig({ GEMINI_API_KEY: "g-key", GROQ_API_KEY: " q-key " })).toMatchObject({
+    expect(loadConfig({ GEMINI_API_KEY: "g-key", ...cloudflareVariables })).toMatchObject({
       gemini: { apiKey: "g-key", model: "gemini-3.5-flash-lite" },
-      groq: { apiKey: "q-key", model: "openai/gpt-oss-120b" },
+      cloudflare: { apiKey: "c-key", accountId: "abc123", model: "@cf/google/gemma-4-26b-a4b-it" },
     });
   });
 
@@ -32,20 +34,27 @@ describe("loadConfig", () => {
     const env = {
       GEMINI_API_KEY: "g-key",
       GEMINI_MODEL: "another-model",
-      GROQ_API_KEY: "q-key",
-      GROQ_MODEL: "",
+      ...cloudflareVariables,
+      CLOUDFLARE_MODEL: "",
     };
     expect(loadConfig(env)).toMatchObject({
       gemini: { model: "another-model" },
-      groq: { model: "openai/gpt-oss-120b" },
+      cloudflare: { model: "@cf/google/gemma-4-26b-a4b-it" },
     });
   });
 
   // The rest of the app must keep working, so a missing AI key does not stop the start.
   it("starts in production without AI keys and leaves those providers out", () => {
     const env = { NODE_ENV: "production", GEMINI_API_KEY: "  ", ...redisVariables };
-    expect(loadConfig(env)).toMatchObject({ gemini: null, groq: null });
+    expect(loadConfig(env)).toMatchObject({ gemini: null, cloudflare: null });
   });
+
+  it.each([["CLOUDFLARE_ACCOUNT_ID"], ["CLOUDFLARE_API_TOKEN"]] as const)(
+    "leaves Cloudflare out without %s",
+    (name) => {
+      expect(loadConfig({ ...cloudflareVariables, [name]: " " }).cloudflare).toBeNull();
+    },
+  );
 
   it.each([
     ["NODE_ENV is production", { NODE_ENV: "production" }],

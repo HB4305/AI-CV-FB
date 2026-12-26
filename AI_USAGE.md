@@ -407,3 +407,25 @@ The tool was Claude Code (Claude Opus 5.6 and Claude Sonnet 5.6). It was used fo
 **Not verified yet**
 
 - Everything under "Not checked yet" in the README.
+
+## After Task 13: Cloudflare replaces Groq
+
+**Tool:** Claude Code (Claude Sonnet 5.6)
+
+**What the AI did**
+
+- Compared free AI APIs, reading the providers' own pages where the collection sites disagreed.
+- Changed the tests first and saw them fail, then changed the settings, the provider list, the adapter, the privacy notice, the README and the screenshot.
+
+**What I did**
+
+- I could not sign up for Groq. I asked for an API with more free tokens, then told the AI to use Cloudflare as the fallback.
+
+**What was changed from the design**
+
+- The fallback is `@cf/google/gemma-4-26b-a4b-it` on Cloudflare Workers AI, not Groq. Workers AI cannot stream in JSON mode, so no JSON schema is sent to it, and its thinking is turned off.
+
+**Not verified yet**
+
+- No request has been sent to Cloudflare, because there is no account token yet. So it is not known that its OpenAI-style endpoint accepts these settings.
+
