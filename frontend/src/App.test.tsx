@@ -58,6 +58,25 @@ test("uploads the chosen file and shows why it was refused", async () => {
   expect(await uploadInput()).toBeInTheDocument();
 });
 
+test("says how long to wait when the uploads of this hour are used up", async () => {
+  stubFetch({ "GET /api/session": noContent });
+  render(<App />);
+  fireEvent.change(await uploadInput(), { target: { files: [pdf()] } });
+
+  FakeXhr.sent[0]?.respond(429, {
+    code: "TOO_MANY_REQUESTS",
+    message: "Hourly limit.",
+    retryable: true,
+    retryAfterSeconds: 1500,
+  });
+  expect(await screen.findByRole("alert")).toHaveTextContent("You can try again in 25 min.");
+
+  // Another problem, found before anything is sent, has no waiting time.
+  fireEvent.change(await uploadInput(), { target: { files: [new File(["x"], "cv.docx")] } });
+  expect(screen.getByRole("alert")).toHaveTextContent(/^This file is not a PDF/);
+  expect(screen.getByRole("alert")).not.toHaveTextContent("You can try again");
+});
+
 const jobBox = () => screen.findByLabelText<HTMLTextAreaElement>(/job description/i);
 
 test("sends the job description, keeps it after a refused file and forgets it on Start over", async () => {

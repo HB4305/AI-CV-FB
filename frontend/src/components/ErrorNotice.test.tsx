@@ -45,3 +45,15 @@ test("does not count down without a waiting time", () => {
 
   expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
 });
+
+test("without a button, says how long the wait is until it is over", () => {
+  vi.useFakeTimers();
+  render(<ErrorNotice error={busy(61)} />);
+
+  expect(screen.getByText("You can try again in 2 min.")).toBeInTheDocument();
+  tick(2);
+  expect(screen.getByText("You can try again in 59 s.")).toBeInTheDocument();
+  tick(59);
+  expect(screen.queryByText(/You can try again/)).not.toBeInTheDocument();
+  expect(screen.getByText("Busy.")).toBeInTheDocument();
+});

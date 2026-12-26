@@ -1,5 +1,5 @@
-// Fixed questions, so showing them costs no AI call. On a phone they are one row that scrolls
-// sideways, to leave room for the conversation. A wider screen shows all four.
+// Fixed questions, so showing them costs no AI call. On a phone they are two in a row, with the
+// text on two lines: one below the other, they would take the room of the conversation.
 import { useText } from "../i18n";
 
 type Props = { disabled: boolean; onPick: (question: string) => void };
@@ -7,14 +7,13 @@ type Props = { disabled: boolean; onPick: (question: string) => void };
 export function SuggestionChips({ disabled, onPick }: Props) {
   const { suggestions } = useText();
   return (
-    // p-1 leaves room for the focus outline, which a scrolling box would cut off.
-    <ul className="flex gap-2 overflow-x-auto p-1 sm:flex-wrap">
+    <ul className="grid grid-cols-2 gap-2 p-1 sm:flex sm:flex-wrap">
       {suggestions.map((suggestion) => (
-        <li key={suggestion} className="shrink-0">
+        <li key={suggestion}>
           {/* aria-disabled, not disabled: a disabled button loses the keyboard focus. */}
           <button
             type="button"
-            className="button bg-white text-sm"
+            className="button h-full w-full bg-white px-2 text-sm leading-tight sm:px-4"
             aria-disabled={disabled}
             onClick={() => !disabled && onPick(suggestion)}
           >

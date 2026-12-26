@@ -111,9 +111,10 @@ Cloudflare puts the total in its last piece. The adapter keeps the last number i
 interrupted answer shows none, and calls that broke off before it are not counted. A review in the
 wrong format is counted: when the next provider has to write it again, the page shows the sum of both.
 
-**Limits.** Each IP address gets 10 uploads and 40 AI calls an hour. On top of that, all visitors
-together share a number of requests a day for each provider, counted in Redis before the request is
-sent, retries included:
+**Limits.** Each IP address gets 10 uploads and 40 AI calls an hour. A refused file counts as an
+upload. After the last one, the page says how long to wait. On top of that, all visitors together
+share a number of requests a day for each provider, counted in Redis before the request is sent,
+retries included:
 
 | Provider | App's limit a day | Free plan | A new day starts |
 | --- | --- | --- | --- |
@@ -258,8 +259,9 @@ with green lint, typecheck, unit, integration, build and e2e checks.
 ## Not checked yet
 
 - The Vietnamese words on the page were written by an AI and not checked by a second person.
-- The switch from Gemini to Cloudflare has not happened with the real services. Tests with a fake AI
-  cover it, and each real model was called on its own.
+- The switch from Gemini to Cloudflare was tried with the real services for one failure only: on a
+  local server with a wrong Gemini key, Cloudflare wrote the review (12 s) and the chat answer (2 s).
+  A real rate limit, timeout or 5xx is covered only by tests with a fake AI.
 - The daily limit has only been reached in tests, never with the real services.
 - A lost connection saves the partial answer on a local server; only Stop was tried on Vercel.
 - Not tried on a real phone, with a screen reader, or in Safari or Firefox.
