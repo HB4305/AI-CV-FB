@@ -529,3 +529,21 @@ The tool was Claude Code (Claude Opus 5.6 and Claude Sonnet 5.6). It was used fo
 **Not verified yet**
 
 - Not tried on a real phone.
+
+## Tables in answers, and the injection test for the chat
+
+**Tool:** Claude Code (Claude Opus 5.6)
+
+**What I did**
+
+- Asked the AI to compare the project with the brief again, then told it to fix what it found.
+
+**What the AI did**
+
+- Asked the live app for a table and saw that the page showed the raw `|` characters. `react-markdown` does not know tables by itself.
+- Wrote the failing tests first, then added `remark-gfm`. A wide table scrolls in its own box, so the chat still never scrolls sideways.
+- Added an integration test that a hostile CV stays inside its data block in the chat too. Until then only the review had one. Broke the code on purpose twice to check that the test catches it.
+
+**Not verified yet**
+
+- The new test uses a fake AI. The check with the real models still covers the review only.

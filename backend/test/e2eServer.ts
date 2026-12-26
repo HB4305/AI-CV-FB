@@ -35,6 +35,12 @@ const fakeAi: AiProvider = {
       return;
     }
 
+    if (question.includes("[table]")) {
+      yield "| Before | After | Reason | Where |\n| :--- | :--- | :--- | :--- |\n";
+      yield "| Fixed bugs | Reduced production bugs by [X%] | Shows the result | Experience |\n";
+      return;
+    }
+
     yield "Here is what to do:\n\n";
     yield "- **Add numbers** to each result\n- Read [a guide](https://example.com)\n";
   },

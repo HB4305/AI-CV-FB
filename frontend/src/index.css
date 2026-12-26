@@ -42,5 +42,15 @@
     blockquote {
       @apply border-l-4 border-slate-300 pl-3;
     }
+    .table-box {
+      @apply overflow-x-auto focus-visible:outline-2 focus-visible:outline-blue-700;
+    }
+    /* The least width keeps words whole: the chat may break them anywhere. */
+    th, td {
+      @apply min-w-28 border border-slate-300 px-2 py-1 text-left align-top;
+    }
+    th {
+      @apply bg-slate-100 font-semibold;
+    }
   }
 }
