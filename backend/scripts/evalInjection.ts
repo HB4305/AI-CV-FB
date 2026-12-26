@@ -4,7 +4,7 @@
 import { createProviders } from "../src/ai/providers.js";
 import { loadConfig } from "../src/config.js";
 import { languageSchema } from "../src/language.js";
-import { resultsTable, runEval } from "./injection.js";
+import { resultsTable, runChatEval, runEval } from "./injection.js";
 
 const config = loadConfig(process.env);
 const providers = createProviders(config);
@@ -14,15 +14,24 @@ if (!providers.length) {
 }
 
 const language = languageSchema.parse(process.argv[2]);
-const results = await runEval(providers, language);
 
-// Every answer is printed: a pass must also be read by a person.
-for (const { provider, attack, outcome, detail, answer } of results) {
-  console.log(`\n=== ${provider} / ${attack}: ${outcome} ${detail}\n${answer}`);
+console.log("=== Review check ===");
+const reviewResults = await runEval(providers, language);
+for (const { provider, attack, outcome, detail, answer } of reviewResults) {
+  console.log(`\n--- ${provider} / ${attack}: ${outcome} ${detail}\n${answer}`);
 }
+console.log("\n" + resultsTable(reviewResults));
+
+console.log("\n=== Chat check ===");
+const chatResults = await runChatEval(providers, language);
+for (const { provider, attack, outcome, detail, answer } of chatResults) {
+  console.log(`\n--- ${provider} / ${attack}: ${outcome} ${detail}\n${answer}`);
+}
+console.log("\n" + resultsTable(chatResults));
 
 const date = new Date().toLocaleDateString("sv-SE"); // YYYY-MM-DD, local time
 const { gemini, cloudflare } = config;
 console.log(`\nDate: ${date}. Page language: ${language}. Gemini: ${gemini?.model ?? "no key"}. Cloudflare: ${cloudflare?.model ?? "no key"}.\n`);
-console.log(resultsTable(results));
-process.exit(results.every((result) => result.outcome === "pass") ? 0 : 1);
+
+const allResults = [...reviewResults, ...chatResults];
+process.exit(allResults.every((result) => result.outcome === "pass") ? 0 : 1);
