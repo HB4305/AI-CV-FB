@@ -6,10 +6,10 @@ export interface AiGateway {
   generate<T>(request: AiRequest, parse: (text: string) => T, signal: AbortSignal): Promise<T>;
 }
 
-type Options = {
-  providers: AiProvider[]; // tried in this order
+type Options<Name extends string> = {
+  providers: AiProvider<Name>[]; // tried in this order
   // Asked before every request. False: this provider has none left today.
-  allow?: (provider: string) => Promise<boolean>;
+  allow?: (provider: Name) => Promise<boolean>;
   timeouts?: { firstChunkMs: number; idleMs: number; totalJsonMs: number };
   // Never gets any text of the CV, the question or the answer.
   log?: (event: { provider: string; outcome: string; ms: number }) => void;
@@ -18,7 +18,7 @@ type Options = {
 const TIMEOUTS = { firstChunkMs: 10_000, idleMs: 15_000, totalJsonMs: 30_000 };
 const LONGEST_RATE_LIMIT_WAIT_MS = 2000;
 
-export function createGateway(options: Options): AiGateway {
+export function createGateway<Name extends string>(options: Options<Name>): AiGateway {
   const { providers, allow = async () => true, timeouts = TIMEOUTS, log = () => {} } = options;
 
   // One call to one provider, cancelled when it takes too long.

@@ -1,8 +1,8 @@
 import { readSse } from "./sse.js";
 import { ProviderError, type AiProvider, type AiRequest } from "./types.js";
 
-type Options = {
-  name: string;
+type Options<Name extends string> = {
+  name: Name;
   baseUrl: string;
   apiKey: string;
   model: string;
@@ -19,7 +19,9 @@ type Chunk = {
 };
 
 // Works with any API that copies OpenAI's chat completions, which Gemini and Cloudflare both do.
-export function createOpenAiProvider(options: Options): AiProvider {
+export function createOpenAiProvider<Name extends string>(
+  options: Options<Name>,
+): AiProvider<Name> {
   const url = `${options.baseUrl.replace(/\/$/, "")}/chat/completions`;
   const send = options.fetch ?? fetch;
 

@@ -108,7 +108,8 @@ arrived is sent again without a new AI call.
 **What the page shows** is the total (input and output) that the provider reported for that review or
 answer. Gemini sends it only when asked (`stream_options.include_usage`), as a running total;
 Cloudflare puts the total in its last piece. The adapter keeps the last number it saw. A stopped or
-interrupted answer shows none, and attempts that failed before it are not counted.
+interrupted answer shows none, and calls that broke off before it are not counted. A review in the
+wrong format is counted: when the next provider has to write it again, the page shows the sum of both.
 
 **Limits.** Each IP address gets 10 uploads and 40 AI calls an hour. On top of that, all visitors
 together share a number of requests a day for each provider, counted in Redis before the request is

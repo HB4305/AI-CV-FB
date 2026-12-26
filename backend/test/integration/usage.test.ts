@@ -90,7 +90,7 @@ describe("the daily limit", () => {
   async function spentApp(provider: AiProvider) {
     const limiter = new MemoryRateLimiter();
     while (await takeDailyQuota(limiter, "cloudflare"));
-    const allow = (name: string) => takeDailyQuota(limiter, name);
+    const allow = () => takeDailyQuota(limiter, "cloudflare");
     return testApp({ limiter, ai: createGateway({ providers: [provider], allow }) });
   }
 

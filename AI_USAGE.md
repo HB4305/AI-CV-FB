@@ -695,3 +695,22 @@ The tool was Claude Code (Claude Opus 5.6, Claude Sonnet 5.6 and Claude Sonnet 4
 - The 100 requests a day for Cloudflare are an estimate from its neuron prices and our prompt sizes,
   not a measurement.
 - The new Vietnamese words were written by an AI and not checked by a person.
+
+## Second review of the added features
+
+**Tool:** Claude Code (Claude Opus 5.6)
+
+**What I did**
+
+- Asked for a second check of the code that the smaller models wrote, then told the AI to fix
+  everything it found.
+
+**What the AI did**
+
+- Ran every check, read the code again and broke it on purpose in 38 ways. 33 were caught.
+- Found that the test for a flickering drag highlight sent the events in the wrong order. A browser
+  enters the new element before it leaves the old one, so the test passed with broken code too.
+- Corrected that test and added tests for the other four: the length of the job description box, the
+  memory of the downloaded file, the log of a skipped provider, and a last piece without a token count.
+- Corrected the README: a review in the wrong format is part of the token count.
+- Replaced a type cast, so that a new provider without a daily limit is now a type error.

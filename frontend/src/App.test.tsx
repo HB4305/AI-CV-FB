@@ -91,6 +91,24 @@ test("shows the review with the privacy notice", async () => {
   expect(screen.getByText(NOTICE)).toBeInTheDocument();
 });
 
+test("frees the memory of the Markdown file after the download", async () => {
+  stubFetch({ "GET /api/session": session(REVIEW) });
+  // jsdom has neither files in memory nor downloads.
+  const revoke = vi.fn();
+  class FakeURL extends URL {
+    static createObjectURL = () => "blob:review";
+    static revokeObjectURL = revoke;
+  }
+  vi.stubGlobal("URL", FakeURL);
+  const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  render(<App />);
+
+  fireEvent.click(await button("Download Markdown"));
+
+  expect(click).toHaveBeenCalledOnce();
+  expect(revoke).toHaveBeenCalledExactlyOnceWith("blob:review");
+});
+
 test("starts over", async () => {
   const { count } = stubFetch({
     "GET /api/session": session(REVIEW),

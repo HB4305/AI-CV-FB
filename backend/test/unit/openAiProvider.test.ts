@@ -305,6 +305,10 @@ describe("createOpenAiProvider: token usage", () => {
     ).toEqual([32]);
   });
 
+  it("keeps the count when the last piece has none", async () => {
+    expect(await reported(event("Hi", 32, "stop"), delta(""), "data: [DONE]")).toEqual([32]);
+  });
+
   it("reports nothing when the answer is cut off", async () => {
     expect(await reported(event("Hi", 13))).toEqual([]);
   });
