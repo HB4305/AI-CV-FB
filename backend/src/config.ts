@@ -2,7 +2,7 @@ type ModelAccess = { apiKey: string; model: string } | null; // null: no key, do
 
 export type Config = {
   gemini: ModelAccess;
-  groq: ModelAccess;
+  cloudflare: (NonNullable<ModelAccess> & { accountId: string }) | null;
   port: number;
   production: boolean;
   redis: { url: string; token: string } | null; // null: keep data in memory
@@ -14,8 +14,15 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
   const port = Number(env.PORT ?? 3001);
   // Not required: without them only the AI features fail, and the rest of the app keeps working.
   const gemini = modelAccess(env.GEMINI_API_KEY, env.GEMINI_MODEL, "gemini-3.5-flash-lite");
-  const groq = modelAccess(env.GROQ_API_KEY, env.GROQ_MODEL, "openai/gpt-oss-120b");
-  const settings = { port, production, gemini, groq };
+  // Cloudflare needs the account as well as a token.
+  const accountId = env.CLOUDFLARE_ACCOUNT_ID?.trim();
+  const access = modelAccess(
+    env.CLOUDFLARE_API_TOKEN,
+    env.CLOUDFLARE_MODEL,
+    "@cf/google/gemma-4-26b-a4b-it",
+  );
+  const cloudflare = access && accountId ? { ...access, accountId } : null;
+  const settings = { port, production, gemini, cloudflare };
 
   const url = env.UPSTASH_REDIS_REST_URL?.trim();
   const token = env.UPSTASH_REDIS_REST_TOKEN?.trim();

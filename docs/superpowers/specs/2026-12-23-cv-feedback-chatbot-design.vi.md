@@ -5,6 +5,10 @@
 Ngày: 23/12/2026. Hạn nộp: 30/12/2026, 23:59 giờ Việt Nam.
 Trạng thái: **đã duyệt ngày 23/12/2026**.
 
+**Thay đổi ngày 26/12/2026:** provider dự phòng là Cloudflare Workers AI
+(`@cf/google/gemma-4-26b-a4b-it`), không còn là Groq, vì không đăng ký được Groq. Những chỗ dưới đây
+ghi "Groq" là thiết kế ban đầu.
+
 Các con số ghi "(đề xuất)" là giá trị mặc định do trợ lý AI đề xuất, không có trong đề bài.
 
 ## 1. Mục tiêu

@@ -29,7 +29,6 @@ function providerWith(
     baseUrl: "https://ai.example/v1",
     apiKey: API_KEY,
     model: "test-model",
-    jsonMode: "json_schema",
     fetch,
     ...options,
   });
@@ -72,7 +71,6 @@ describe("createOpenAiProvider: the request", () => {
       messages: request.messages,
       stream: true,
       max_completion_tokens: 100,
-      reasoning_effort: "low",
     });
   });
 
@@ -89,11 +87,11 @@ describe("createOpenAiProvider: the request", () => {
     expect(fetch.mock.calls[0]?.[0]).toBe("https://ai.example/v1/chat/completions");
   });
 
-  it("can ask for less reasoning", async () => {
+  it("adds the settings that only one provider understands", async () => {
     const fetch = answers(sse("data: [DONE]"));
 
     await collect(
-      providerWith(fetch, { reasoningEffort: "minimal" }).stream(
+      providerWith(fetch, { extraBody: { reasoning_effort: "minimal" } }).stream(
         request,
         new AbortController().signal,
       ),
@@ -105,19 +103,16 @@ describe("createOpenAiProvider: the request", () => {
   const json = { name: "review", schema: { type: "object" } };
 
   it.each([
-    ["json_schema", { type: "json_schema", json_schema: json }],
-    ["json_object", { type: "json_object" }],
-  ] as const)("asks for JSON in %s mode", async (jsonMode, responseFormat) => {
+    [true, { type: "json_schema", json_schema: json }],
+    [false, undefined],
+  ])("sends the schema only when the provider can use it: %s", async (jsonSchema, format) => {
     const fetch = answers(sse("data: [DONE]"));
 
     await collect(
-      providerWith(fetch, { jsonMode }).stream(
-        { ...request, json },
-        new AbortController().signal,
-      ),
+      providerWith(fetch, { jsonSchema }).stream({ ...request, json }, new AbortController().signal),
     );
 
-    expect(sentBody(fetch).response_format).toEqual(responseFormat);
+    expect(sentBody(fetch).response_format).toEqual(format);
   });
 });
 

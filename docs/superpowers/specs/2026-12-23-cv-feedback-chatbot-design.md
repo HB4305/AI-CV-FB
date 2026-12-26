@@ -5,6 +5,10 @@ English | [Tiếng Việt](2026-12-23-cv-feedback-chatbot-design.vi.md)
 Date: 23 December 2026. Deadline: 30 December 2026, 23:59 Vietnam time.
 Status: **approved on 23 December 2026**.
 
+**Change on 2026-12-26:** the fallback provider is Cloudflare Workers AI
+(`@cf/google/gemma-4-26b-a4b-it`), not Groq, because signing up for Groq failed. Where this document
+says Groq below, it describes the first design.
+
 Numbers marked "(proposed)" are defaults suggested by the AI assistant, not values from the brief.
 
 ## 1. Goals

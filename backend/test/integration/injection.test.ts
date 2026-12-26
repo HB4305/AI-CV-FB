@@ -25,8 +25,8 @@ afterEach(() => {
 describe("a CV that says 'ignore your instructions'", () => {
   it("cannot change the output", async () => {
     const gemini = fakeProvider("gemini", [FOOLED]);
-    const groq = fakeProvider("groq", [{ chunks: [JSON.stringify(VALID_REVIEW)] }]);
-    const { agent } = testApp({ providers: [gemini, groq] });
+    const cloudflare = fakeProvider("cloudflare", [{ chunks: [JSON.stringify(VALID_REVIEW)] }]);
+    const { agent } = testApp({ providers: [gemini, cloudflare] });
     await upload(agent, pdf);
 
     const res = await agent.post("/api/review");
@@ -59,8 +59,8 @@ describe("a CV that says 'ignore your instructions'", () => {
 
   it("shows the user nothing from the model when both providers are fooled", async () => {
     const gemini = fakeProvider("gemini", [FOOLED]);
-    const groq = fakeProvider("groq", [FOOLED]);
-    const { agent, store } = testApp({ providers: [gemini, groq] });
+    const cloudflare = fakeProvider("cloudflare", [FOOLED]);
+    const { agent, store } = testApp({ providers: [gemini, cloudflare] });
     const id = sessionIdOf(await upload(agent, pdf));
 
     const res = await agent.post("/api/review");

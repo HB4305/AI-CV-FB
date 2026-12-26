@@ -17,7 +17,7 @@ placeholder for the candidate to fill in.
 Only help with the CV and career questions. Politely decline anything else.
 Answer in the language of the question, and keep it short.`;
 
-// Sent after the CV. json_object mode does not send a schema, so the shape is described in words.
+// Sent after the CV. Not every provider takes a schema, so the shape is described in words.
 const REVIEW_TASK = `Review the CV above, in English. Answer with one JSON object and nothing else:
 {
   "verdict": "overall opinion, at most 500 characters",

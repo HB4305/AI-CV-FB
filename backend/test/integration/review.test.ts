@@ -69,16 +69,16 @@ describe("POST /api/review", () => {
     expect(gemini.calls).toHaveLength(1);
   });
 
-  it("asks Groq when Gemini is rate limited", async () => {
+  it("asks Cloudflare when Gemini is rate limited", async () => {
     const gemini = fakeProvider("gemini", [{ error: new ProviderError("rate_limit") }]);
-    const groq = fakeProvider("groq", [ANSWER]);
-    const { agent } = testApp({ providers: [gemini, groq] });
+    const cloudflare = fakeProvider("cloudflare", [ANSWER]);
+    const { agent } = testApp({ providers: [gemini, cloudflare] });
     await upload(agent, pdf);
 
     const res = await agent.post("/api/review");
 
     expect(res.body).toEqual(VALID_REVIEW);
-    expect(groq.calls).toHaveLength(1);
+    expect(cloudflare.calls).toHaveLength(1);
   });
 
   it("allows 40 AI calls an hour from one address", async () => {
