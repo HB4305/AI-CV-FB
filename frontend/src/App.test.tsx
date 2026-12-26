@@ -58,6 +58,30 @@ test("uploads the chosen file and shows why it was refused", async () => {
   expect(await uploadInput()).toBeInTheDocument();
 });
 
+const jobBox = () => screen.findByLabelText<HTMLTextAreaElement>(/job description/i);
+
+test("sends the job description, keeps it after a refused file and forgets it on Start over", async () => {
+  stubFetch({
+    "GET /api/session": noContent,
+    "POST /api/review": () => json(REVIEW),
+    "DELETE /api/session": noContent,
+  });
+  render(<App />);
+  fireEvent.change(await jobBox(), { target: { value: "Backend developer" } });
+
+  fireEvent.change(await uploadInput(), { target: { files: [pdf()] } });
+  expect(FakeXhr.sent[0]?.body?.get("jobDescription")).toBe("Backend developer");
+  // Too late to change it for this upload.
+  expect(screen.queryByLabelText(/job description/i)).not.toBeInTheDocument();
+  FakeXhr.sent[0]?.respond(422, { code: "PDF_NO_TEXT", message: "No text.", retryable: false });
+  expect(await jobBox()).toHaveValue("Backend developer");
+
+  fireEvent.change(await uploadInput(), { target: { files: [pdf()] } });
+  FakeXhr.sent[1]?.respond(201, { fileName: "cv.pdf", truncated: false });
+  fireEvent.click(await button("Close chat"));
+  expect(await jobBox()).toHaveValue("");
+});
+
 test("shows the review with the privacy notice", async () => {
   stubFetch({ "GET /api/session": session(REVIEW) });
 

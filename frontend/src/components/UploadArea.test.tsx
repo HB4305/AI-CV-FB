@@ -98,6 +98,16 @@ describe("drag highlighting", () => {
   });
 });
 
+test("a file dropped beside the area does not make the browser leave the page", () => {
+  const onFile = vi.fn();
+  render(<UploadArea onFile={onFile} />);
+
+  // false: the browser's own action, opening the file, was cancelled.
+  expect(fireEvent.dragOver(document.body)).toBe(false);
+  expect(fireEvent.drop(document.body)).toBe(false);
+  expect(onFile).not.toHaveBeenCalled();
+});
+
 describe("while reading a file", () => {
   const reading = (name: string, size: number, percent: number) =>
     render(<UploadArea onFile={() => {}} reading={{ file: { name, size }, percent }} />);
