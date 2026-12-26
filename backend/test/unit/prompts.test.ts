@@ -25,6 +25,8 @@ describe("SYSTEM_PROMPT", () => {
     "invent",
     "[X%]",
     "career",
+    "cover letters",
+    "not even briefly",
     "language of the question",
   ])("mentions %s", (words) => {
     expect(SYSTEM_PROMPT).toContain(words);
@@ -42,7 +44,7 @@ describe("systemPrompt", () => {
     expect(prompt).toContain("Today's date is 2031-03-05");
   });
 
-  it.each(["in the past", '"Present"', "cannot know", "cannot check"])(
+  it.each(["in the past", '"Present"', "cannot know", "cannot check", "answer the rest"])(
     "tells the model about %s",
     (words) => {
       expect(systemPrompt().replaceAll("\n", " ")).toContain(words);
