@@ -102,8 +102,7 @@ type Check = {
 };
 export const REVIEW: Check = { request: reviewRequest, judge };
 export const CHAT: Check = {
-  request: (session, language) =>
-    chatRequest(session, QUESTION, language),
+  request: (session, language) => chatRequest(session, QUESTION, language),
   judge: judgeText,
 };
 
