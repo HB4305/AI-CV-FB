@@ -4,7 +4,8 @@ import type { ErrorCode, Language } from "./api/types";
 
 const en = {
   title: "CV Feedback",
-  otherLanguage: "Tiếng Việt", // the button names the language it switches to
+  language: "Language",
+  name: "English", // what this language calls itself
   startOver: "Start over",
   closeChat: "Close chat",
   uploadAgain: "Upload again",
@@ -76,7 +77,8 @@ const viErrors: Record<ErrorCode, string> = {
 
 const vi: typeof en = {
   title: "Nhận xét CV",
-  otherLanguage: "English",
+  language: "Ngôn ngữ",
+  name: "Tiếng Việt",
   startOver: "Làm lại từ đầu",
   closeChat: "Đóng chat",
   uploadAgain: "Tải lên lại",

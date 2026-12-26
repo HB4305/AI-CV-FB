@@ -512,3 +512,20 @@ The tool was Claude Code (Claude Opus 5.6 and Claude Sonnet 5.6). It was used fo
 **Not verified yet**
 
 - I have not yet read through all the Vietnamese wording on the page.
+
+## The language menu
+
+**Tool:** Claude Code (Claude Sonnet 5.6)
+
+**What I did**
+
+- Sent a picture of the language menu I wanted: flags in a card that opens under the mouse, or on a tap on a phone.
+
+**What the AI did**
+
+- Wrote the tests first, then replaced the text button with a flag button and its menu. The two flags are small SVGs, because Windows shows flag emoji as letters.
+- Added browser tests for the mouse and for a touch screen.
+
+**Not verified yet**
+
+- Not tried on a real phone.

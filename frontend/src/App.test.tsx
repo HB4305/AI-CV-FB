@@ -28,6 +28,12 @@ const session = (review: unknown) => () =>
 const button = (name: string) => screen.findByRole("button", { name });
 const uploadInput = () => screen.findByLabelText(/choose a pdf/i);
 
+// Opens the flag menu in the header and picks a language.
+async function choose(name: string) {
+  fireEvent.click(await screen.findByRole("button", { name: /^(Language|Ngôn ngữ):/ }));
+  fireEvent.click(screen.getByRole("button", { name }));
+}
+
 test("shows the heading, the upload area and the privacy notice", async () => {
   stubFetch({ "GET /api/session": noContent });
 
@@ -326,7 +332,7 @@ test("switches the page to Vietnamese and back, and remembers the choice", async
   render(<App />);
   await uploadInput();
 
-  fireEvent.click(await button("Tiếng Việt"));
+  await choose("Tiếng Việt");
 
   expect(screen.getByRole("heading", { name: "Nhận xét CV" })).toBeInTheDocument();
   expect(screen.getByLabelText(/chọn file pdf/i)).toBeInTheDocument();
@@ -334,7 +340,7 @@ test("switches the page to Vietnamese and back, and remembers the choice", async
   expect(document.documentElement.lang).toBe("vi");
   expect(localStorage.getItem("language")).toBe("vi");
 
-  fireEvent.click(await button("English"));
+  await choose("English");
 
   expect(await uploadInput()).toBeInTheDocument();
   expect(document.documentElement.lang).toBe("en");
@@ -361,15 +367,15 @@ test("gets the review in the other language once, and keeps both", async () => {
   render(<App />);
   await button("Close chat");
 
-  fireEvent.click(await button("Tiếng Việt"));
+  await choose("Tiếng Việt");
 
   expect(await screen.findByText(REVIEW_VI.verdict)).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Đánh giá chung" })).toBeInTheDocument();
   expect(asked).toEqual([{ language: "vi" }]);
 
-  fireEvent.click(await button("English"));
+  await choose("English");
   expect(screen.getByText(REVIEW.verdict)).toBeInTheDocument();
-  fireEvent.click(await button("Tiếng Việt"));
+  await choose("Tiếng Việt");
   expect(screen.getByText(REVIEW_VI.verdict)).toBeInTheDocument();
   expect(count("POST /api/review")).toBe(1);
 });
@@ -383,7 +389,7 @@ test("keeps the old review and offers a retry when the other language fails", as
   render(<App />);
   await button("Close chat");
 
-  fireEvent.click(await button("Tiếng Việt"));
+  await choose("Tiếng Việt");
 
   expect(await screen.findByRole("alert")).toHaveTextContent("Dịch vụ AI không phản hồi");
   expect(screen.getByText(REVIEW.verdict)).toBeInTheDocument();
