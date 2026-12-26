@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { ApiError, Language } from "./api/types";
 import { ChatScreen } from "./components/ChatScreen";
 import { ErrorNotice } from "./components/ErrorNotice";
+import { JobDescriptionInput } from "./components/JobDescriptionInput";
 import { LanguageMenu } from "./components/LanguageMenu";
 import { PrivacyNotice } from "./components/PrivacyNotice";
 import { UploadArea } from "./components/UploadArea";
@@ -18,6 +19,7 @@ export function App() {
   const [language, setLanguage] = useState(initialLanguage);
   const { state, upload, retryReview, reset, translation } = useSession(language);
   const [deleteFailed, setDeleteFailed] = useState(false);
+  const [jobDescription, setJobDescription] = useState("");
   const text = TEXT[language];
 
   // For screen readers and the browser's own tools.
@@ -89,7 +91,11 @@ export function App() {
             {(state.phase === "upload" || state.phase === "reading") && (
               <>
                 {state.phase === "upload" && state.error && <ErrorNotice error={state.error} />}
-                <UploadArea onFile={upload} reading={state.phase === "reading" ? state : undefined} />
+                <JobDescriptionInput value={jobDescription} onChange={setJobDescription} />
+                <UploadArea
+                  onFile={(file) => upload(file, jobDescription)}
+                  reading={state.phase === "reading" ? state : undefined}
+                />
                 <PrivacyNotice />
               </>
             )}

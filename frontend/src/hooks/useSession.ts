@@ -108,22 +108,22 @@ export function useSession(language: Language) {
     return () => controller.abort();
   }, [missing, failed, language]);
 
-  async function send(file: File, signal: AbortSignal) {
+  async function send(file: File, jobDescription: string, signal: AbortSignal) {
     const reading = { phase: "reading", file: { name: file.name, size: file.size } } as const;
     setState({ ...reading, percent: 0 });
     try {
       const onProgress = (percent: number) => setState({ ...reading, percent });
-      const { truncated } = await uploadCv(file, onProgress, signal);
+      const { truncated } = await uploadCv(file, jobDescription, onProgress, signal);
       if (!signal.aborted) await runReview(language, truncated, signal);
     } catch (error) {
       if (!signal.aborted) setState({ phase: "upload", error: toApiError(error) });
     }
   }
 
-  function upload(file: File) {
+  function upload(file: File, jobDescription = "") {
     const problem = checkFile(file);
     if (problem) setState({ phase: "upload", error: problem });
-    else void send(file, start());
+    else void send(file, jobDescription, start());
   }
 
   function retryReview() {
