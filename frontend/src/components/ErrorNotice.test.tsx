@@ -21,6 +21,7 @@ test("counts down before Retry can be pressed", () => {
 
   const button = screen.getByRole("button", { name: "Retry in 3 s" });
   expect(button).toBeDisabled();
+  expect(screen.queryByText(/You can try again/)).not.toBeInTheDocument(); // the button says it
   fireEvent.click(button);
   tick(2);
   expect(button).toHaveTextContent("Retry in 1 s");

@@ -728,6 +728,8 @@ The tool was Claude Code (Claude Opus 5.6, Claude Sonnet 5.6 and Claude Sonnet 4
 - Ran every check, and used the live app with invented CVs, one of them hostile.
 - Started a local server with a wrong Gemini key. Cloudflare answered instead, with the real services.
 - Wrote four failing tests, then the code: two in the browser, two for the waiting time.
+- Broke the new code on purpose in four ways. One passed every test: the waiting time shown twice, in
+  the button and as a sentence. A test now covers it.
 
 **What was wrong and is fixed**
 
