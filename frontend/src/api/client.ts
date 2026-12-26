@@ -77,7 +77,7 @@ async function request<T>(
   return readAnswer<T>(status, text);
 }
 
-type Uploaded = { fileName: string; truncated: boolean; jdTruncated: boolean };
+type Uploaded = { fileName: string; truncated: boolean };
 
 // XMLHttpRequest and not fetch, because fetch cannot report how much has been sent.
 export function uploadCv(
