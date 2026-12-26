@@ -1,8 +1,12 @@
 import type { Review } from "../ai/reviewSchema.js";
+import type { Language } from "../language.js";
 
 export type Turn = { id: string; question: string; answer: string; stopped: boolean };
 
-export type Session = { cvText: string; review: Review | null; turns: Turn[] };
+// One review for each language the user has read it in.
+export type Reviews = Partial<Record<Language, Review>>;
+
+export type Session = { cvText: string; reviews: Reviews; turns: Turn[] };
 
 // A session is deleted after this many seconds without activity.
 export const SESSION_TTL_SECONDS = 1_800;

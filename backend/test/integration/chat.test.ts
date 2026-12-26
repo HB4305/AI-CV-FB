@@ -7,6 +7,7 @@ import { ProviderError, type AiProvider } from "../../src/ai/types.js";
 import { MemoryRateLimiter } from "../../src/rateLimit.js";
 import { fakeProvider } from "../helpers/fakeProvider.js";
 import { makePdf } from "../helpers/makePdf.js";
+import { VALID_REVIEW } from "../helpers/review.js";
 import { LONG_CV, sessionIdOf, testApp, upload, type TestAgent } from "../helpers/testApp.js";
 
 const HELLO = { chunks: ["Add ", "numbers."] };
@@ -59,6 +60,23 @@ describe("POST /api/chat", () => {
     expect(await turnsOf(agent)).toEqual([
       { id: turnId, question: "How can I improve?", answer: "Add numbers.", stopped: false },
     ]);
+  });
+
+  it("answers in the language of the page, with the review in that language", async () => {
+    const gemini = fakeProvider("gemini", [HELLO]);
+    const { agent, store } = testApp({ providers: [gemini] });
+    const id = sessionIdOf(await upload(agent, pdf));
+    const vietnamese = { ...VALID_REVIEW, verdict: "CV rõ ràng." };
+    await store.update(id, (session) => ({
+      ...session,
+      reviews: { en: VALID_REVIEW, vi: vietnamese },
+    }));
+
+    await agent.post("/api/chat").send({ turnId: randomUUID(), question: "How?", language: "vi" });
+
+    const messages = gemini.calls[0]!.messages;
+    expect(messages[0]!.content).toContain("Answer in Vietnamese");
+    expect(messages[2]!.content).toBe(JSON.stringify(vietnamese));
   });
 
   it("sends the CV and the earlier turn with the next question", async () => {

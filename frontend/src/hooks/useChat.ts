@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { streamChat } from "../api/chatStream";
 import { toApiError } from "../api/client";
-import type { ApiError, Turn } from "../api/types";
+import type { ApiError, Language, Turn } from "../api/types";
 
 export type ChatTurnView = {
   id: string;
@@ -16,7 +16,8 @@ function fromSaved({ id, question, answer, stopped }: Turn): ChatTurnView {
   return { id, question, answer, status: stopped ? "stopped" : "done" };
 }
 
-export function useChat(initialTurns: Turn[]) {
+// A question is answered in the language of the page when it is asked, or asked again.
+export function useChat(initialTurns: Turn[], language: Language) {
   const [turns, setTurns] = useState<ChatTurnView[]>(() => initialTurns.map(fromSaved));
   // The request that is running. A ref, because two clicks can come before the next render,
   // and the server must get one question at a time.
@@ -33,7 +34,7 @@ export function useChat(initialTurns: Turn[]) {
     const request = { id, controller };
     running.current = request;
     try {
-      for await (const event of streamChat({ turnId: id, question }, controller.signal)) {
+      for await (const event of streamChat({ turnId: id, question, language }, controller.signal)) {
         if (controller.signal.aborted) return;
         if (event.type === "delta") {
           change(id, (turn) => ({ answer: turn.answer + event.text, status: "streaming" }));

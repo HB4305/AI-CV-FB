@@ -1,7 +1,7 @@
 // Which screen the app is on, and the actions that move between screens.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { deleteSession, fetchReview, fetchSession, toApiError, uploadCv } from "../api/client";
-import type { ApiError, Review, Turn } from "../api/types";
+import type { ApiError, Language, Reviews, Turn } from "../api/types";
 
 // One phase at a time, and each carries only what its screen needs.
 export type SessionState =
@@ -10,7 +10,7 @@ export type SessionState =
   | { phase: "reading"; file: { name: string; size: number }; percent: number }
   | { phase: "reviewing"; truncated: boolean }
   | { phase: "reviewFailed"; error: ApiError; truncated: boolean }
-  | { phase: "ready"; review: Review; turns: Turn[]; truncated: boolean };
+  | { phase: "ready"; reviews: Reviews; turns: Turn[]; truncated: boolean };
 
 const MAX_FILE_BYTES = 4 * 1024 * 1024;
 
@@ -28,8 +28,12 @@ function checkFile(file: File): ApiError | null {
   return null;
 }
 
-export function useSession() {
+export function useSession(language: Language) {
   const [state, setState] = useState<SessionState>({ phase: "loading" });
+  // Why the review could not be written in a second language.
+  const [failure, setFailure] = useState<{ language: Language; error: ApiError }>();
+  // For a review asked for right after loading, without loading again when the language changes.
+  const firstLanguage = useRef(language);
   // Cancels the upload or review that is running, so a late result changes nothing.
   const running = useRef<AbortController | null>(null);
 
@@ -40,17 +44,22 @@ export function useSession() {
   }, []);
 
   // Called from events, never from a render, so each review is asked for once.
-  const runReview = useCallback(async (truncated: boolean, signal: AbortSignal) => {
-    setState({ phase: "reviewing", truncated });
-    try {
-      const review = await fetchReview(signal);
-      if (!signal.aborted) setState({ phase: "ready", review, turns: [], truncated });
-    } catch (error) {
-      if (!signal.aborted) {
-        setState({ phase: "reviewFailed", error: toApiError(error), truncated });
+  const runReview = useCallback(
+    async (language: Language, truncated: boolean, signal: AbortSignal) => {
+      setState({ phase: "reviewing", truncated });
+      try {
+        const review = await fetchReview(language, signal);
+        if (!signal.aborted) {
+          setState({ phase: "ready", reviews: { [language]: review }, turns: [], truncated });
+        }
+      } catch (error) {
+        if (!signal.aborted) {
+          setState({ phase: "reviewFailed", error: toApiError(error), truncated });
+        }
       }
-    }
-  }, []);
+    },
+    [],
+  );
 
   // After a reload, shows the saved review and chat again.
   useEffect(() => {
@@ -60,11 +69,12 @@ export function useSession() {
       (session) => {
         if (left) return;
         if (!session) setState({ phase: "upload" });
-        else if (!session.review) void runReview(false, start());
-        else {
-          const { review, turns } = session;
+        else if (Object.keys(session.reviews).length === 0) {
+          void runReview(firstLanguage.current, false, start());
+        } else {
+          const { reviews, turns } = session;
           // The server does not keep "truncated", so that note is gone after a reload.
-          setState({ phase: "ready", review, turns, truncated: false });
+          setState({ phase: "ready", reviews, turns, truncated: false });
         }
       },
       (error: unknown) => {
@@ -77,13 +87,34 @@ export function useSession() {
     };
   }, [runReview, start]);
 
+  // The page changed to a language there is no review in yet: ask for it.
+  const missing = state.phase === "ready" && !state.reviews[language];
+  const failed = missing && failure?.language === language ? failure.error : undefined;
+
+  useEffect(() => {
+    if (!missing || failed) return;
+    const controller = new AbortController();
+    fetchReview(language, controller.signal).then(
+      (review) => {
+        if (controller.signal.aborted) return;
+        setState((now) =>
+          now.phase === "ready" ? { ...now, reviews: { ...now.reviews, [language]: review } } : now,
+        );
+      },
+      (error: unknown) => {
+        if (!controller.signal.aborted) setFailure({ language, error: toApiError(error) });
+      },
+    );
+    return () => controller.abort();
+  }, [missing, failed, language]);
+
   async function send(file: File, signal: AbortSignal) {
     const reading = { phase: "reading", file: { name: file.name, size: file.size } } as const;
     setState({ ...reading, percent: 0 });
     try {
       const onProgress = (percent: number) => setState({ ...reading, percent });
       const { truncated } = await uploadCv(file, onProgress, signal);
-      if (!signal.aborted) await runReview(truncated, signal);
+      if (!signal.aborted) await runReview(language, truncated, signal);
     } catch (error) {
       if (!signal.aborted) setState({ phase: "upload", error: toApiError(error) });
     }
@@ -96,7 +127,7 @@ export function useSession() {
   }
 
   function retryReview() {
-    if (state.phase === "reviewFailed") void runReview(state.truncated, start());
+    if (state.phase === "reviewFailed") void runReview(language, state.truncated, start());
   }
 
   // Deletes first and clears the screen after. If deleting fails, this throws and
@@ -104,8 +135,15 @@ export function useSession() {
   async function reset() {
     await deleteSession();
     running.current?.abort();
+    setFailure(undefined);
     setState({ phase: "upload" });
   }
 
-  return { state, upload, retryReview, reset };
+  const translation = {
+    pending: missing && !failed,
+    error: failed,
+    retry: () => setFailure(undefined),
+  };
+
+  return { state, upload, retryReview, reset, translation };
 }

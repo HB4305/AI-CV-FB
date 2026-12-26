@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ApiError } from "../api/types";
+import { useText } from "../i18n";
 
 type Props = { error: ApiError; action?: { label: string; onClick: () => void } };
 
@@ -21,19 +22,21 @@ function useSecondsLeft(seconds: number): number {
 // The button waits as long as the server asked for.
 function ActionButton({ label, onClick, wait }: NonNullable<Props["action"]> & { wait: number }) {
   const left = useSecondsLeft(wait);
-  const time = left < 60 ? `${left} s` : `${Math.ceil(left / 60)} min`;
+  const text = useText();
+  const time = left < 60 ? `${left} s` : text.minutes(Math.ceil(left / 60));
 
   return (
     <button type="button" className="button mt-3 bg-white" disabled={left > 0} onClick={onClick}>
-      {left > 0 ? `${label} in ${time}` : label}
+      {left > 0 ? text.retryIn(label, time) : label}
     </button>
   );
 }
 
 export function ErrorNotice({ error, action }: Props) {
+  const message = useText().errors[error.code] ?? error.message;
   return (
     <div role="alert" className="rounded-xl border border-red-700 bg-red-50 p-4 text-red-900">
-      <p>{error.message}</p>
+      <p>{message}</p>
       {action && <ActionButton {...action} wait={error.retryAfterSeconds ?? 0} />}
     </div>
   );

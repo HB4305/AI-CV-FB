@@ -1,7 +1,7 @@
 // Asks a question and reads the answer as it is written. EventSource can only GET, so the
 // Server-Sent Events are read from a fetch response here.
 import { readAnswer, unreachable } from "./client";
-import type { ApiError, ChatEvent } from "./types";
+import type { ApiError, ChatEvent, Language } from "./types";
 
 const INTERRUPTED: ApiError = {
   code: "AI_INTERRUPTED",
@@ -9,7 +9,7 @@ const INTERRUPTED: ApiError = {
   retryable: true,
 };
 
-type Question = { turnId: string; question: string };
+type Question = { turnId: string; question: string; language: Language };
 
 // Returns once the answer starts. A refused question throws a RequestError.
 async function ask(input: Question, signal: AbortSignal): Promise<Response> {

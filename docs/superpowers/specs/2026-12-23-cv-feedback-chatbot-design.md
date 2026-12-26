@@ -9,6 +9,9 @@ Status: **approved on 23 December 2026**.
 (`@cf/google/gemma-4-26b-a4b-it`), not Groq, because signing up for Groq failed. Where this document
 says Groq below, it describes the first design.
 
+**Added on 2026-12-26:** the page is in English or Vietnamese. Requests for a review or a chat answer
+carry `language`, the answer is written in it, and a session keeps one review per language.
+
 Numbers marked "(proposed)" are defaults suggested by the AI assistant, not values from the brief.
 
 ## 1. Goals

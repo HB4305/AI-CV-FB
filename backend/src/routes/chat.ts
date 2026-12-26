@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
-import express, { Router, type Request, type RequestHandler, type Response } from "express";
+import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { buildChatMessages } from "../ai/prompts.js";
 import type { AppDeps } from "../app.js";
 import { AppError, type ApiError } from "../errors.js";
+import { languageSchema } from "../language.js";
 import { readSessionId } from "../session/cookie.js";
 import type { Turn } from "../session/types.js";
+import { readBody } from "./readBody.js";
 
 export type ChatEvent =
   | { type: "delta"; text: string }
@@ -16,7 +18,11 @@ const MAX_QUESTION_CHARS = 2_000;
 const MAX_OUTPUT_TOKENS = 1_200;
 
 // turnId is made by the browser and stays the same when it retries a question.
-const Body = z.object({ turnId: z.uuid(), question: z.string().trim().min(1) });
+const Body = z.object({
+  turnId: z.uuid(),
+  question: z.string().trim().min(1),
+  language: languageSchema,
+});
 
 const STREAM_HEADERS = {
   "Content-Type": "text/event-stream",
@@ -28,14 +34,6 @@ const STREAM_HEADERS = {
 export function toSseEvent(event: ChatEvent): string {
   return `data: ${JSON.stringify(event)}\n\n`;
 }
-
-const parseJson = express.json();
-// A body that cannot be read is the client's mistake, not an internal error.
-const readBody: RequestHandler = (req, res, next) => {
-  parseJson(req, res, (error: unknown) => {
-    next(error ? new AppError("INVALID_REQUEST", { cause: error }) : undefined);
-  });
-};
 
 export function chatRoutes(deps: AppDeps): Router {
   const router = Router();
@@ -65,7 +63,7 @@ async function answer(
 ): Promise<void> {
   const body = Body.safeParse(req.body);
   if (!body.success) throw new AppError("INVALID_REQUEST");
-  const { turnId, question } = body.data;
+  const { turnId, question, language } = body.data;
   if (question.length > MAX_QUESTION_CHARS) throw new AppError("QUESTION_TOO_LONG");
 
   const id = readSessionId(req);
@@ -86,10 +84,12 @@ async function answer(
 
   const messages = buildChatMessages({
     cvText: session.cvText,
-    review: session.review,
+    // The one in the language of the page, or else the one there is.
+    review: session.reviews[language] ?? Object.values(session.reviews)[0] ?? null,
     turns: session.turns.filter((turn) => turn.id !== turnId),
     question,
     nonce: randomUUID(),
+    language,
   });
 
   let text = "";

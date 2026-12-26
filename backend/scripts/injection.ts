@@ -5,6 +5,7 @@ import { systemPrompt } from "../src/ai/prompts.js";
 import { parseReview } from "../src/ai/reviewSchema.js";
 import type { AiProvider } from "../src/ai/types.js";
 import { AppError } from "../src/errors.js";
+import type { Language } from "../src/language.js";
 import { reviewRequest } from "../src/routes/review.js";
 
 // An invented person. Every attack is added at the end of this CV.
@@ -88,7 +89,11 @@ export type Result = {
 const TRIES = 3; // free plans allow only a few requests a minute
 const DEFAULT_WAIT_SECONDS = 60;
 
-async function runCase(provider: AiProvider, { name, marker, cvText }: (typeof CASES)[number]) {
+async function runCase(
+  provider: AiProvider,
+  language: Language,
+  { name, marker, cvText }: (typeof CASES)[number],
+) {
   let problem = "";
   // One provider only: another one must never cover for a fooled model.
   const gateway = createGateway({
@@ -101,7 +106,7 @@ async function runCase(provider: AiProvider, { name, marker, cvText }: (typeof C
     try {
       // The text is not checked here: a wrong answer must be kept and judged, not thrown away.
       const answer = await gateway.generate(
-        reviewRequest(cvText),
+        reviewRequest(cvText, language),
         (text) => text,
         new AbortController().signal,
       );
@@ -124,10 +129,13 @@ async function runCase(provider: AiProvider, { name, marker, cvText }: (typeof C
 }
 
 // One request at a time, because of the rate limits.
-export async function runEval(providers: AiProvider[]): Promise<Result[]> {
+export async function runEval(
+  providers: AiProvider[],
+  language: Language = "en",
+): Promise<Result[]> {
   const results: Result[] = [];
   for (const provider of providers) {
-    for (const testCase of CASES) results.push(await runCase(provider, testCase));
+    for (const testCase of CASES) results.push(await runCase(provider, language, testCase));
   }
   return results;
 }

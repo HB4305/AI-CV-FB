@@ -17,7 +17,7 @@ export function sessionRoutes({ store, cookieSecure }: AppDeps): Router {
       return;
     }
     // Name the fields one by one, so the CV text is never sent by accident.
-    res.json({ review: session.review, turns: session.turns });
+    res.json({ reviews: session.reviews, turns: session.turns });
   });
 
   router.delete("/session", async (req, res) => {

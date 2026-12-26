@@ -57,7 +57,7 @@ describe.each<[string, () => SessionStore]>([
     const otherId = await store.create("cv two");
 
     expect(otherId).not.toBe(id);
-    expect(await store.get(id)).toEqual({ cvText: "cv one", review: null, turns: [] });
+    expect(await store.get(id)).toEqual({ cvText: "cv one", reviews: {}, turns: [] });
   });
 
   it("saves an update", async () => {
@@ -159,4 +159,14 @@ describe("RedisStore commands", () => {
     expect(inspect(error)).toContain("STORAGE_UNAVAILABLE");
     expect(inspect(error)).not.toContain("my cv");
   });
+});
+
+it("reads a session saved before a review had a language", async () => {
+  const old = { cvText: "cv", review: null, turns: [] };
+  const store = new RedisStore({
+    set: async () => "OK",
+    getex: async () => old as never,
+    del: async () => 1,
+  });
+  expect((await store.get("id"))?.reviews).toEqual({});
 });

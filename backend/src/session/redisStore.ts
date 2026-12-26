@@ -21,14 +21,16 @@ export class RedisStore implements SessionStore {
 
   async create(cvText: string): Promise<string> {
     const id = randomUUID();
-    const session: Session = { cvText, review: null, turns: [] };
+    const session: Session = { cvText, reviews: {}, turns: [] };
     await run(this.redis.set(keyOf(id), session, { ex: SESSION_TTL_SECONDS }));
     return id;
   }
 
   // GETEX reads the session and restarts its timer in one command.
   async get(id: string): Promise<Session | null> {
-    return run(this.redis.getex(keyOf(id), { ex: SESSION_TTL_SECONDS }));
+    const session = await run(this.redis.getex(keyOf(id), { ex: SESSION_TTL_SECONDS }));
+    // A session saved before reviews had a language has none here.
+    return session && { ...session, reviews: session.reviews ?? {} };
   }
 
   async update(id: string, change: (session: Session) => Session): Promise<boolean> {

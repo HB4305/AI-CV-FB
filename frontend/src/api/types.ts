@@ -1,6 +1,8 @@
 // The shapes the API sends. The frontend does not import backend code, so they are written
 // twice. Keep them the same as in backend/src: errors.ts, ai/reviewSchema.ts,
-// session/types.ts and routes/chat.ts.
+// session/types.ts, language.ts and routes/chat.ts.
+
+export type Language = "en" | "vi";
 
 export type ErrorCode =
   | "NO_FILE"
@@ -18,7 +20,10 @@ export type ErrorCode =
   | "AI_UNAVAILABLE"
   | "AI_INTERRUPTED"
   | "STORAGE_UNAVAILABLE"
-  | "INTERNAL";
+  | "INTERNAL"
+  // The two below are made here and never sent by the server.
+  | "UNREACHABLE"
+  | "DELETE_FAILED";
 
 export type ApiError = {
   code: ErrorCode;
@@ -35,6 +40,9 @@ export type Review = {
   fixes: Point[];
   rewrittenBullets: { original: string; rewritten: string; reason: string }[];
 };
+
+// One review for each language the user has read it in.
+export type Reviews = Partial<Record<Language, Review>>;
 
 export type Turn = { id: string; question: string; answer: string; stopped: boolean };
 

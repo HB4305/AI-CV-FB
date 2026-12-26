@@ -15,6 +15,7 @@ import {
 
 beforeEach(stubXhr);
 afterEach(() => {
+  localStorage.clear();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -22,7 +23,8 @@ afterEach(() => {
 const NOTICE =
   "Your CV text is deleted when you start over or close the chat, or after 30 minutes of inactivity. We send it to Google Gemini or Cloudflare to generate feedback. On the free tier, Google may use this content to improve its products.";
 
-const session = (review: unknown) => () => json({ review, turns: [] });
+const session = (review: unknown) => () =>
+  json({ reviews: review ? { en: review } : {}, turns: [] });
 const button = (name: string) => screen.findByRole("button", { name });
 const uploadInput = () => screen.findByLabelText(/choose a pdf/i);
 
@@ -120,7 +122,10 @@ test("asks for a new upload when retrying cannot help", async () => {
 });
 
 const saved = (answer: string) => () =>
-  json({ review: REVIEW, turns: [{ id: "a", question: "Before?", answer, stopped: false }] });
+  json({
+    reviews: { en: REVIEW },
+    turns: [{ id: "a", question: "Before?", answer, stopped: false }],
+  });
 const CHIP = "Which bullets need numbers?";
 const question = () => screen.getByRole("textbox", { name: "Ask about your CV" });
 
@@ -311,4 +316,99 @@ test("offers no retry for an error that retrying cannot fix", async () => {
 
   expect(await screen.findByRole("alert")).toHaveTextContent("message for INVALID_REQUEST");
   expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+});
+
+const REVIEW_VI = { ...REVIEW, verdict: "CV rõ ràng nhưng cần thêm số liệu." };
+const bodyOf = (init?: RequestInit) => JSON.parse(init?.body as string) as unknown;
+
+test("switches the page to Vietnamese and back, and remembers the choice", async () => {
+  stubFetch({ "GET /api/session": noContent });
+  render(<App />);
+  await uploadInput();
+
+  fireEvent.click(await button("Tiếng Việt"));
+
+  expect(screen.getByRole("heading", { name: "Nhận xét CV" })).toBeInTheDocument();
+  expect(screen.getByLabelText(/chọn file pdf/i)).toBeInTheDocument();
+  expect(screen.getByText(/CV của bạn được xóa/)).toBeInTheDocument();
+  expect(document.documentElement.lang).toBe("vi");
+  expect(localStorage.getItem("language")).toBe("vi");
+
+  fireEvent.click(await button("English"));
+
+  expect(await uploadInput()).toBeInTheDocument();
+  expect(document.documentElement.lang).toBe("en");
+});
+
+test("starts in Vietnamese when that was chosen before", async () => {
+  localStorage.setItem("language", "vi");
+  stubFetch({ "GET /api/session": noContent });
+
+  render(<App />);
+
+  expect(await screen.findByLabelText(/chọn file pdf/i)).toBeInTheDocument();
+});
+
+test("gets the review in the other language once, and keeps both", async () => {
+  const asked: unknown[] = [];
+  const { count } = stubFetch({
+    "GET /api/session": session(REVIEW),
+    "POST /api/review": (init) => {
+      asked.push(bodyOf(init));
+      return json(REVIEW_VI);
+    },
+  });
+  render(<App />);
+  await button("Close chat");
+
+  fireEvent.click(await button("Tiếng Việt"));
+
+  expect(await screen.findByText(REVIEW_VI.verdict)).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Đánh giá chung" })).toBeInTheDocument();
+  expect(asked).toEqual([{ language: "vi" }]);
+
+  fireEvent.click(await button("English"));
+  expect(screen.getByText(REVIEW.verdict)).toBeInTheDocument();
+  fireEvent.click(await button("Tiếng Việt"));
+  expect(screen.getByText(REVIEW_VI.verdict)).toBeInTheDocument();
+  expect(count("POST /api/review")).toBe(1);
+});
+
+test("keeps the old review and offers a retry when the other language fails", async () => {
+  const answers = [apiError("AI_UNAVAILABLE", 503, true), json(REVIEW_VI)];
+  stubFetch({
+    "GET /api/session": session(REVIEW),
+    "POST /api/review": () => answers.shift() as Response,
+  });
+  render(<App />);
+  await button("Close chat");
+
+  fireEvent.click(await button("Tiếng Việt"));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Dịch vụ AI không phản hồi");
+  expect(screen.getByText(REVIEW.verdict)).toBeInTheDocument();
+  fireEvent.click(await button("Thử lại"));
+  expect(await screen.findByText(REVIEW_VI.verdict)).toBeInTheDocument();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+test("asks questions in the language of the page", async () => {
+  localStorage.setItem("language", "vi");
+  const asked: unknown[] = [];
+  const stream = fakeStream();
+  stubFetch({
+    "GET /api/session": () => json({ reviews: { vi: REVIEW_VI }, turns: [] }),
+    "POST /api/chat": (init) => {
+      asked.push(bodyOf(init));
+      return stream.open(init);
+    },
+  });
+  render(<App />);
+
+  fireEvent.click(await button("Mục nào cần thêm số liệu?"));
+
+  expect(screen.getByText("Đang suy nghĩ…")).toBeInTheDocument();
+  expect(asked).toMatchObject([{ question: "Mục nào cần thêm số liệu?", language: "vi" }]);
+  stream.send({ type: "delta", text: "Mục đầu." }, { type: "done" });
+  expect(await screen.findByText("Mục đầu.")).toBeInTheDocument();
 });

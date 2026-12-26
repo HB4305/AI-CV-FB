@@ -1,6 +1,6 @@
 // Every request to the API. A request that fails throws a RequestError with a message
 // that can be shown to the user as it is.
-import type { ApiError, Review, Turn } from "./types";
+import type { ApiError, Language, Review, Reviews, Turn } from "./types";
 
 export class RequestError extends Error {
   constructor(readonly error: ApiError) {
@@ -22,7 +22,7 @@ function failed(message: string): RequestError {
 }
 
 export function unreachable(): RequestError {
-  return failed(UNREACHABLE);
+  return new RequestError({ code: "UNREACHABLE", message: UNREACHABLE, retryable: true });
 }
 
 // Anything that was caught, as an error that can be shown.
@@ -54,11 +54,20 @@ export function readAnswer<T>(status: number, text: string): T {
   throw failed(UNEXPECTED);
 }
 
-async function request<T>(method: string, path: string, signal?: AbortSignal): Promise<T> {
+async function request<T>(
+  method: string,
+  path: string,
+  signal?: AbortSignal,
+  body?: object,
+): Promise<T> {
   let status: number;
   let text: string;
   try {
-    const response = await fetch(path, { method, signal });
+    const response = await fetch(path, {
+      method,
+      signal,
+      ...(body && { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+    });
     status = response.status;
     text = await response.text();
   } catch (error) {
@@ -100,11 +109,11 @@ export function uploadCv(
   });
 }
 
-export function fetchReview(signal: AbortSignal): Promise<Review> {
-  return request<Review>("POST", "/api/review", signal);
+export function fetchReview(language: Language, signal: AbortSignal): Promise<Review> {
+  return request<Review>("POST", "/api/review", signal, { language });
 }
 
-type SavedSession = { review: Review | null; turns: Turn[] };
+type SavedSession = { reviews: Reviews; turns: Turn[] };
 
 export async function fetchSession(): Promise<SavedSession | null> {
   return (await request<SavedSession | undefined>("GET", "/api/session")) ?? null;

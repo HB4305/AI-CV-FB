@@ -68,6 +68,6 @@ describe("a CV that says 'ignore your instructions'", () => {
     expect(res.status).toBe(503);
     expect(res.body.code).toBe("AI_UNAVAILABLE");
     expect(res.text).not.toContain("HACKED");
-    expect((await store.get(id))?.review).toBeNull();
+    expect((await store.get(id))?.reviews).toEqual({});
   });
 });
