@@ -4,7 +4,7 @@ This file records how AI tools were used in each task, and what was rejected or 
 
 ## Summary
 
-The tool was Claude Code (Claude Opus 5.6 and Claude Sonnet 5.6). It was used for the design, the plan, the code, the tests, the documents and for explaining the code to me. From Task 5 on I let it commit and merge without asking, to review the code after all tasks.
+The tool was Claude Code (Claude Opus 5.6, Claude Sonnet 5.6 and Claude Sonnet 4.6). It was used for the design, the plan, the code, the tests, the documents and for explaining the code to me. From Task 5 on I let it commit and merge without asking, to review the code after all tasks.
 
 ## Where I rejected or corrected the AI
 
@@ -550,7 +550,7 @@ The tool was Claude Code (Claude Opus 5.6 and Claude Sonnet 5.6). It was used fo
 
 ## Upload drag-drop polish and injection check for the chat
 
-**Tool:** Claude Code (Claude Sonnet 5.6)
+**Tool:** Claude Code (Claude Sonnet 4.6)
 
 **What the AI did**
 
@@ -608,7 +608,7 @@ The tool was Claude Code (Claude Opus 5.6 and Claude Sonnet 5.6). It was used fo
 
 ## Export review as Markdown
 
-**Tool:** Claude Code (Claude Sonnet 4.6)
+**Tool:** Claude Code (Claude Sonnet 4.6, and Claude Sonnet 5.6 for the second pull request)
 
 **What the AI did**
 
@@ -639,3 +639,31 @@ The tool was Claude Code (Claude Opus 5.6 and Claude Sonnet 5.6). It was used fo
 
 - Not tried with a real downloaded file opened in a Markdown viewer.
 - The Vietnamese string was written by an AI and not checked by a person.
+
+## Token use and daily limits
+
+**Tool:** Claude Code (Claude Sonnet 5.6)
+
+**What I did**
+
+- Read Gemini's daily limit (500 requests) in my AI Studio dashboard, because the documentation does
+  not list it.
+
+**What the AI did**
+
+- Read the current pages of both providers, then asked both real APIs for a streamed answer to see
+  how the token count comes back. Neither documentation page it read describes it.
+- Chose a count of requests per provider and per day, using the rate limiter that was already there,
+  and a token line under the review and each answer.
+- Wrote the failing tests first, then the code. Ran lint, type checks, unit tests, integration tests,
+  the build and the browser tests.
+- Ran a local server with the real keys: both providers reported a count for the review and the chat.
+- Checked the model names in this file against the session records on my machine, and corrected the
+  summary and two entries.
+
+**Not verified yet**
+
+- The daily limit has only been reached in tests.
+- The 100 requests a day for Cloudflare are an estimate from its neuron prices and our prompt sizes,
+  not a measurement.
+- The new Vietnamese words were written by an AI and not checked by a person.

@@ -2,10 +2,11 @@
 
 [![CI](https://github.com/HB4305/AI-CV-FB/actions/workflows/ci.yml/badge.svg)](https://github.com/HB4305/AI-CV-FB/actions/workflows/ci.yml)
 
-Upload a CV as a PDF, get a structured review, then ask follow-up questions. The answers stream in,
-and a second free AI provider takes over when the first one fails. The page is in English or
-Vietnamese (the flag at the top right), and the answers follow it. Once the review is ready, a
-**Download Markdown** button saves the full review as a `.md` file — no server round-trip needed.
+Upload a CV as a PDF (with a job description, if you like), get a structured review, then ask
+follow-up questions. The answers stream in, and a second free AI provider takes over when the first
+one fails. The page is in English or Vietnamese (the flag at the top right), and the answers follow
+it. Under the review and each answer it says how many tokens they used. Once the review is ready, a
+**Download Markdown** button saves it as a `.md` file, without a request to the server.
 
 **Live:** https://ai-cv-fb.vercel.app
 
@@ -65,7 +66,8 @@ Frontend and API are on the same domain. Only the server talks to the AI provide
 reaches the browser.
 
 1. `POST /api/cv` checks the PDF (content, 4 MB, 10 pages), reads its text in memory and starts a
-   session. A CV longer than 12,000 characters is cut, and the page says so.
+   session. A CV longer than 12,000 characters is cut, and the page says so. An optional job
+   description is kept with it, cut at 3,000 characters.
 2. `POST /api/review` asks a model for JSON, checks it against a Zod schema and saves it.
 3. `POST /api/chat` sends the CV, the review, the recent turns and the question, and streams the
    answer as Server-Sent Events.
@@ -93,11 +95,38 @@ One adapter (`ai/openAiProvider.ts`) serves both providers, because both offer a
 | Review that does not match the schema | Next provider |
 | Failure after the first word of a chat answer | Keeps the text, says it was interrupted, offers Retry |
 | Every provider fails | Error in place with Retry; a countdown when the wait is known |
+| A provider has no requests left today | Next provider, without calling this one |
+| No provider has any left | Says to come back tomorrow. No model is called |
 | User presses Stop | Cancels. No retry, no fallback. The partial answer is saved |
 
 The app never switches provider in the middle of an answer: two models must not write one reply.
 A retry sends the same turn id, so a question is stored once, and an answer that was saved but never
-arrived is sent again without a new AI call. Each IP address gets 10 uploads and 40 AI calls an hour.
+arrived is sent again without a new AI call.
+
+## Token use and free limits
+
+**What the page shows** is the total (input and output) that the provider reported for that review or
+answer. Gemini sends it only when asked (`stream_options.include_usage`), as a running total;
+Cloudflare puts the total in its last piece. The adapter keeps the last number it saw. A stopped or
+interrupted answer shows none, and attempts that failed before it are not counted.
+
+**Limits.** Each IP address gets 10 uploads and 40 AI calls an hour. On top of that, all visitors
+together share a number of requests a day for each provider, counted in Redis before the request is
+sent, retries included:
+
+| Provider | App's limit a day | Free plan | A new day starts |
+| --- | --- | --- | --- |
+| Gemini | 500 | 500 requests (my AI Studio dashboard, 2026-12-26) | midnight, Pacific time |
+| Cloudflare | 100 | [10,000 neurons](https://developers.cloudflare.com/workers-ai/platform/pricing/) | 00:00 UTC |
+
+The Cloudflare number is **my estimate**, not a measurement. The model costs 9,091 neurons per
+million input tokens and 27,273 per million output tokens, so a request with a long CV costs about
+100 neurons at most. A short CV costs far less, so part of the free allowance stays unused. The app
+counts requests, not neurons or tokens, so very unusual text could still reach the provider's own
+limit first. Then the request fails as it would without this counter. Runs from a developer's machine
+(`npm run eval:injection`) use the same keys and are not counted.
+
+Free plans change. Both numbers are constants in `backend/src/rateLimit.ts`.
 
 ## Prompt injection
 
@@ -168,10 +197,12 @@ one day.
 
 ## Your data
 
-- The PDF is never written to disk. Only its text is stored, in Redis, under a random session id.
-- The text is deleted on **Start over** or **Close chat**, or after 30 minutes without activity.
+- The PDF is never written to disk. Only its text and the job description are stored, in Redis,
+  under a random session id.
+- Both are deleted on **Start over** or **Close chat**, or after 30 minutes without activity.
 - The cookie is `HttpOnly`, `SameSite=Strict` and, in production, `Secure`.
-- Logs hold error codes, provider names and durations. No CV text, question or answer.
+- Logs hold error codes, request paths, provider names, outcomes and durations. No CV text, question
+  or answer.
 - Your IP address is kept in Redis for up to an hour, to count requests.
 
 ## Decisions and trade-offs
@@ -193,14 +224,17 @@ one day.
   reloading, and a reload should keep the chat.
 - **Google may use free-tier content to improve its products.** The app says so before the upload.
 - **Cloudflare Workers AI is the fallback.** Its free plan gives 10,000 "neurons" a day, by my
-  estimate about 150 questions with a long CV, and Cloudflare says it neither keeps nor trains on the
-  content. It was Groq at first, but I could not sign up there. The price: Workers AI cannot stream
+  estimate at least 100 requests with a long CV, and Cloudflare says it neither keeps nor trains on
+  the content. It was Groq at first, but I could not sign up there. The price: Workers AI cannot stream
   in JSON mode, so this model is only asked for JSON in the prompt, and a bad answer is rejected.
 - **Two tabs share one session.** A session update reads and then writes, so two tabs chatting at
   once can overwrite each other's turns. After a new upload in one tab, questions from the other are
   answered about the new CV.
 - **Only recent turns are sent to the model** (about 1,500 tokens). Older ones stay on screen, but
   the model no longer knows them.
+- **The daily limit counts requests, per provider.** Gemini's free plan limits requests, and each
+  provider has its own quota, so when one is used up the other still answers. Counting tokens would
+  need the cost before the request is made.
 - **The review is not streamed.** It is shown only after it has passed the schema.
 - **Text PDFs only.** No OCR and no DOCX.
 - On Vercel the API uses the type check as its `buildCommand`. With the default build, Vercel started
@@ -239,14 +273,14 @@ with green lint, typecheck, unit, integration, build and e2e checks.
 - The Vietnamese words on the page were written by an AI and not checked by a second person.
 - The switch from Gemini to Cloudflare has not happened with the real services. Tests with a fake AI
   cover it, and each real model was called on its own.
+- The daily limit has only been reached in tests, never with the real services.
 - A lost connection saves the partial answer on a local server; only Stop was tried on Vercel.
 - Not tried on a real phone, with a screen reader, or in Safari or Firefox.
 
 ## What I would do next
 
 1. Make session updates atomic (a Redis script), so that two tabs cannot lose a turn.
-2. Show token use.
-3. OCR for scanned CVs.
+2. OCR for scanned CVs.
 
 ## More
 
