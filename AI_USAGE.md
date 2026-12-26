@@ -547,3 +547,31 @@ The tool was Claude Code (Claude Opus 5.6 and Claude Sonnet 5.6). It was used fo
 **Not verified yet**
 
 - The new test uses a fake AI. The check with the real models still covers the review only.
+
+## Upload drag-drop polish and injection check for the chat
+
+**Tool:** Claude Code (Claude Sonnet 5.6)
+
+**What the AI did**
+
+- Polished the upload area: the border turns blue and the background turns light blue while a file
+  is dragged over it. Used a dragenter/dragleave counter so crossing child elements does not flicker.
+  Added a document-level dragover and drop listener so a PDF dropped beside the area does not make
+  the browser leave the page.
+- Extended `eval:injection` to send one plain question to the chat for each of the five attack CVs
+  (`chatRequest` exported from `routes/chat.ts`, same pattern as `reviewRequest`). Added `judgeText`
+  which checks the free-text answer for the marker and for system prompt sentences (no schema needed
+  for chat). Added `runChatEval` and updated `evalInjection.ts` to show separate review and chat tables.
+- Wrote the failing tests first, then the code. After every change ran lint, typecheck, unit,
+  integration and e2e.
+- Ran `eval:injection` with both real models in English and Vietnamese. All 20 review and 20 chat
+  cases passed (one Gemini network error in Vietnamese — not tested, not a failure).
+
+**What the AI got wrong on the way**
+
+- Nothing: the first run of `eval:injection` passed all cases. No prompt change was needed.
+
+**Not verified yet**
+
+- The drag-drop behaviour on a real phone (touch drag is different from mouse drag).
+- Not tried with the real models after the prompt change, because the prompt was not changed.
