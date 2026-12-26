@@ -156,6 +156,17 @@ test("switches to Vietnamese on a phone and keeps the choice after a reload", as
   await page.screenshot({ path: "test-results/vietnamese-phone.png" });
 });
 
+test("download markdown triggers a download with the right filename", async ({ page }) => {
+  await openChat(page);
+
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Download Markdown" }).click(),
+  ]);
+
+  expect(download.suggestedFilename()).toBe("cv-review.md");
+});
+
 test("the language menu opens under the mouse", async ({ page }) => {
   await page.goto("/");
   const flag = page.getByRole("button", { name: "Language: English" });
