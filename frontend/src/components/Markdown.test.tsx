@@ -9,6 +9,29 @@ test("renders lists and bold text", () => {
   expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["one", "two"]);
 });
 
+test("renders a table in a box of its own that the keyboard can scroll", () => {
+  render(<Markdown text={"| Before | After |\n| :--- | :--- |\n| Fixed bugs | Cut bugs by [X%] |"} />);
+
+  const box = screen.getByRole("region", { name: "Table" });
+  expect(box).toHaveAttribute("tabindex", "0");
+  expect(box).toContainElement(screen.getByRole("table"));
+  expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual([
+    "Before",
+    "After",
+  ]);
+  expect(screen.getAllByRole("cell").map((cell) => cell.textContent)).toEqual([
+    "Fixed bugs",
+    "Cut bugs by [X%]",
+  ]);
+});
+
+test("strikes text out only between double tildes", () => {
+  const { container } = render(<Markdown text="~~old~~ and ~5 years~" />);
+
+  expect(container.querySelectorAll("del")).toHaveLength(1);
+  expect(container).toHaveTextContent("old and ~5 years~");
+});
+
 test("does not turn HTML into elements", () => {
   const { container } = render(
     <Markdown text={'<script>alert(1)</script>\n\n<b onclick="alert(1)">hi</b>'} />,

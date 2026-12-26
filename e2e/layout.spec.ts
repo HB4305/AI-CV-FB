@@ -57,6 +57,20 @@ for (const size of SIZES) {
   });
 }
 
+test("a wide table scrolls in its own box on a phone, not the chat", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await openChat(page);
+  await ask(page, "[table] before and after");
+
+  const table = conversation(page).getByRole("region", { name: "Table" });
+  await expect(table.getByRole("cell", { name: "Fixed bugs" })).toBeVisible();
+  const hidden = (e: Element) => e.scrollWidth - e.clientWidth;
+  expect(await table.evaluate(hidden)).toBeGreaterThan(0);
+  expect(await conversation(page).evaluate(hidden)).toBe(0);
+  await expectPageFits(page);
+  await expectNoAxeViolations(page);
+});
+
 test("scrolling up during an answer is not undone by new text", async ({ page }) => {
   await openChat(page);
   await ask(page, "[slow] scroll test");
