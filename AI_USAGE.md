@@ -685,6 +685,9 @@ The tool was Claude Code (Claude Opus 5.6, Claude Sonnet 5.6 and Claude Sonnet 4
 - Ran a local server with the real keys: both providers reported a count for the review and the chat.
 - Merged the changes of the review above, made in another session while this one was working, and ran
   all checks again.
+- After the merge, broke the new code on purpose in 22 ways. Five passed every check, among them
+  removing the line in `index.ts` that switches the daily limit on. Added five tests, and all 22 are
+  now caught.
 
 **Not verified yet**
 
