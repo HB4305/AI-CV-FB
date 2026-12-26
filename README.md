@@ -264,7 +264,8 @@ with green lint, typecheck, unit, integration, build and e2e checks.
   A real rate limit, timeout or 5xx is covered only by tests with a fake AI.
 - The daily limit has only been reached in tests, never with the real services.
 - A lost connection saves the partial answer on a local server; only Stop was tried on Vercel.
-- Not tried on a real phone, with a screen reader, or in Safari or Firefox.
+- On a real phone, I tried it only on an iPhone with Safari. Not tried with a screen reader or in
+  Firefox.
 
 ## What I would do next
 
