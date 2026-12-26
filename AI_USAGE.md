@@ -429,3 +429,22 @@ The tool was Claude Code (Claude Opus 5.6 and Claude Sonnet 5.6). It was used fo
 
 - No request has been sent to Cloudflare, because there is no account token yet. So it is not known that its OpenAI-style endpoint accepts these settings.
 
+
+## After Task 13: first runs with real keys
+
+**Tool:** Claude Code (Claude Sonnet 5.6)
+
+**What the AI did**
+
+- On 2026-12-26 ran `npm run eval:injection` against both real models and read all ten answers. All passed, so `SYSTEM_PROMPT` was not changed.
+- Streamed one Vietnamese chat question from each provider on a local server. Both answered in Vietnamese.
+- On production, with an invented Vietnamese CV in a phone-sized Chromium window: upload, review, a long question, Stop, reload, a second question and Start over. The stopped answer was still there after the reload, and the old cookie then got 410.
+- Found that Stop reaches the server late on Vercel, and wrote that in the README.
+
+**What I did**
+
+- Created the Gemini and Cloudflare keys, added them to `.env` and Vercel, and redeployed.
+
+**Not verified yet**
+
+- Everything under "Not checked yet" in the README.
