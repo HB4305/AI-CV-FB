@@ -7,9 +7,9 @@ type Entry = { session: Session; expiresAt: number };
 export class MemoryStore implements SessionStore {
   private readonly entries = new Map<string, Entry>();
 
-  async create(cvText: string): Promise<string> {
+  async create(cvText: string, jobDescription?: string): Promise<string> {
     const id = randomUUID();
-    this.write(id, { cvText, reviews: {}, turns: [] });
+    this.write(id, { cvText, jobDescription, reviews: {}, turns: [] });
     return id;
   }
 

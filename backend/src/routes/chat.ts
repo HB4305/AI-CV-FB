@@ -32,7 +32,12 @@ const STREAM_HEADERS = {
 };
 
 // What a model gets for one chat turn. The injection check sends exactly the same.
-export function chatRequest(cvText: string, question: string, language?: Language): AiRequest {
+export function chatRequest(
+  cvText: string,
+  question: string,
+  language?: Language,
+  jobDescription?: string,
+): AiRequest {
   return {
     messages: buildChatMessages({
       cvText,
@@ -41,6 +46,7 @@ export function chatRequest(cvText: string, question: string, language?: Languag
       question,
       nonce: randomUUID(),
       language,
+      jobDescription,
     }),
     maxOutputTokens: MAX_OUTPUT_TOKENS,
   };
@@ -106,6 +112,7 @@ async function answer(
     question,
     nonce: randomUUID(),
     language,
+    jobDescription: session.jobDescription,
   });
 
   let text = "";
