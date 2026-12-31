@@ -1,6 +1,7 @@
 // The words of the privacy page. Every sentence describes what the code does: change them together
-// with the session (30 minutes), the hourly limit (IP address), the cookie, the logs, the daily
-// totals (backend/src/stats.ts) and the companies in backend/src/ai/providers.ts. And change the date.
+// with the session (30 minutes), the hourly limits (IP address and uploaded CV), the cookie, the logs,
+// the daily totals (backend/src/stats.ts) and the companies in backend/src/ai/providers.ts. And change
+// the date.
 import type { Language } from "../api/types";
 
 export const CONTACT_EMAIL = "hoaichaobai@gmail.com";
@@ -30,7 +31,7 @@ const en: PrivacyText = {
         title: "What we use",
         points: [
           "The text of your CV, the job description if you add one, and your questions: only to write the review and the answers.",
-          "Your IP address: only to limit how many requests one address can make in an hour.",
+          "Your IP address, and how many times the AI is asked about your CV: only to limit the number of requests in an hour.",
           "Totals of what happens in the app: uploads, reviews, questions, errors and your answers to “Was this helpful?”. They are not linked to you and contain nothing from your CV or your chat.",
           "One cookie, which connects your browser to your CV, and your choice of language, saved in your browser. There are no ads and no tracking.",
         ],
@@ -41,7 +42,7 @@ const en: PrivacyText = {
           "The PDF file is never saved. We read its text and drop the file.",
           "The text of the CV, the job description, the review and the chat are deleted when you press Start over or Close chat, or after 30 minutes of inactivity.",
           "The totals are kept for 90 days.",
-          "Your IP address is deleted from our database after an hour at most.",
+          "Your IP address and these counts are deleted from our database after an hour at most.",
           "Our logs contain error codes and times. They never contain your CV, your questions or the answers.",
         ],
       },
@@ -104,7 +105,7 @@ const vi: PrivacyText = {
         title: "Chúng tôi dùng gì",
         points: [
           "Nội dung chữ trong CV, mô tả công việc nếu bạn thêm vào, và câu hỏi của bạn: chỉ để viết nhận xét và câu trả lời.",
-          "Địa chỉ IP: chỉ để giới hạn số yêu cầu mỗi giờ từ một địa chỉ.",
+          "Địa chỉ IP và số lần AI được hỏi về CV của bạn: chỉ để giới hạn số yêu cầu mỗi giờ.",
           "Số đếm tổng về những gì xảy ra trong ứng dụng: lượt tải CV, nhận xét, câu hỏi, lỗi và câu trả lời của bạn cho “Có hữu ích không?”. Các số này không gắn với bạn và không có nội dung nào từ CV hay cuộc trò chuyện.",
           "Một cookie để nối trình duyệt với CV của bạn, và ngôn ngữ bạn chọn, lưu trong trình duyệt. Không có quảng cáo và không theo dõi bạn.",
         ],
@@ -115,7 +116,7 @@ const vi: PrivacyText = {
           "File PDF không bao giờ được lưu. Chúng tôi chỉ đọc chữ trong file rồi bỏ file đi.",
           "Nội dung CV, mô tả công việc, nhận xét và cuộc trò chuyện được xóa khi bạn bấm Làm lại từ đầu hoặc Đóng chat, hoặc sau 30 phút không hoạt động.",
           "Các số đếm tổng được giữ 90 ngày.",
-          "Địa chỉ IP được xóa khỏi cơ sở dữ liệu của chúng tôi sau tối đa một giờ.",
+          "Địa chỉ IP và các số lần này được xóa khỏi cơ sở dữ liệu của chúng tôi sau tối đa một giờ.",
           "Nhật ký hệ thống chỉ có mã lỗi và thời gian, không bao giờ có CV, câu hỏi hay câu trả lời.",
         ],
       },

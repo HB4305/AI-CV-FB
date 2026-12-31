@@ -6,6 +6,7 @@ import type { AiRequest } from "../ai/types.js";
 import type { AppDeps } from "../app.js";
 import { AppError, type ApiError } from "../errors.js";
 import { languageSchema, type Language } from "../language.js";
+import { limitAiCall } from "../rateLimit.js";
 import { readSessionId } from "../session/cookie.js";
 import type { Session, Turn } from "../session/types.js";
 import { readBody } from "./readBody.js";
@@ -100,8 +101,7 @@ async function answer(
     return;
   }
 
-  const { allowed, retryAfterSeconds } = await limiter.hit("ai", req.ip ?? "unknown");
-  if (!allowed) throw new AppError("TOO_MANY_REQUESTS", { retryAfterSeconds });
+  await limitAiCall(limiter, id, req.ip ?? "unknown");
 
   // A question asked again must not see its own earlier turn.
   const turns = session.turns.filter((turn) => turn.id !== turnId);
