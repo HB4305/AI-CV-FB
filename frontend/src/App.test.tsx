@@ -21,7 +21,7 @@ afterEach(() => {
 });
 
 const NOTICE =
-  "Your CV is not used to train AI. We send your CV, your job description and your questions to Cloudflare, whose AI writes the answers. Cloudflare says that it does not keep them or train on them. Our server deletes your CV text and job description when you start over, or after 30 minutes of inactivity. The review and the chat, which can quote your CV, are kept for 30 days so that the site owner can read them and improve the answers.";
+  "Your CV is not used to train AI. We send your CV, your job description and your questions to Cloudflare, whose AI writes the answers. Cloudflare says that it does not keep them or train on them. Our server deletes your CV text and job description when you start over, or after 30 minutes of inactivity. The review and the chat, which can quote your CV, are kept for 30 days so that the site owner can read them, grouped by browser, and improve the answers.";
 
 const session = (review: unknown) => () =>
   json({ reviews: review ? { en: review } : {}, turns: [] });
@@ -119,6 +119,39 @@ test("says how long to wait when the uploads of this hour are used up", async ()
   await pick(new File(["x"], "cv.docx"));
   expect(screen.getByRole("alert")).toHaveTextContent(/^This file is not a PDF/);
   expect(screen.getByRole("alert")).not.toHaveTextContent("You can try again");
+});
+
+test("warns about a file that does not look like a CV, and reviews it only when asked", async () => {
+  const { count } = stubFetch({
+    "GET /api/session": noContent,
+    "POST /api/review": () => json(REVIEW),
+  });
+  render(<App />);
+  await send();
+
+  FakeXhr.sent[0]?.respond(201, { fileName: "cv.pdf", truncated: false, looksLikeCv: false });
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("This file does not look like a CV");
+  expect(count("POST /api/review")).toBe(0);
+  // One button for one thing: "Choose another file" is the way back.
+  expect(screen.queryByRole("button", { name: "Start over" })).not.toBeInTheDocument();
+
+  fireEvent.click(await button("Review it anyway"));
+  expect(await screen.findByRole("heading", { name: "Verdict" })).toBeInTheDocument();
+});
+
+test("goes back from the warning to the upload, deleting the file and keeping the job", async () => {
+  const { count } = stubFetch({ "GET /api/session": noContent, "DELETE /api/session": noContent });
+  render(<App />);
+  fireEvent.change(await jobBox(), { target: { value: "Backend developer" } });
+  await send();
+  FakeXhr.sent[0]?.respond(201, { fileName: "cv.pdf", truncated: false, looksLikeCv: false });
+
+  fireEvent.click(await button("Choose another file"));
+
+  expect(await jobBox()).toHaveValue("Backend developer");
+  expect(count("DELETE /api/session")).toBe(1);
+  expect(reviewButton()).not.toBeInTheDocument(); // the file is forgotten
 });
 
 const jobBox = () => screen.findByLabelText<HTMLTextAreaElement>(/job description/i);

@@ -91,8 +91,8 @@ export class MemoryHistoryStore implements HistoryStore {
   async get(id: string): Promise<Conversation | null> {
     const entry = this.entries.get(id);
     if (!entry || entry.updatedAt <= cutoff()) return null;
-    const { visitor: _, ...conversation } = entry;
-    return structuredClone(conversation);
+    const { updatedAt, reviews, turns } = entry; // the browser is not part of a conversation
+    return structuredClone({ id, updatedAt, reviews, turns });
   }
 
   async delete(id: string): Promise<void> {

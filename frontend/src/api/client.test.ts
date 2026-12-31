@@ -130,7 +130,7 @@ describe("uploadCv", () => {
     expect(sent().method).toBe("POST");
     expect(sent().url).toBe("/api/cv");
     // Without it the server keeps no history of this CV.
-    expect(sent().headers).toEqual({ "X-Privacy-Notice": "history" });
+    expect(sent().headers).toEqual({ "X-Privacy-Notice": "history-visitor" });
     expect(sent().body?.get("cv")).toBeInstanceOf(File);
     expect((sent().body?.get("cv") as File).name).toBe("cv.pdf");
     expect(onProgress).toHaveBeenCalledWith(45);
