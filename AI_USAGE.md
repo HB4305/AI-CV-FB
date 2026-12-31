@@ -952,3 +952,14 @@ The tool was Claude Code (Claude Opus 5.6, Claude Sonnet 5.6 and Claude Sonnet 4
 
 **Not checked:** whether this notice is enough consent under Vietnam's data protection law. No
 lawyer has read it.
+
+## Postgres and admin page, step 6: the admin page
+
+**Tool:** Claude Code (Claude Sonnet 5.6)
+
+**What the AI did**
+
+- Wrote the tests and then `/admin/` in Vietnamese, with the same colours and buttons as the app:
+  login, the prompt with its versions, the chat history and the password.
+- A browser test walks through it at phone width with an accessibility scan. It sent me pictures
+  made with an invented CV.

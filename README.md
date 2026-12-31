@@ -139,6 +139,24 @@ So a day is enough for roughly 200 to 380 reviews by Gemma. Runs from a develope
 (`npm run eval:injection`) use the same neurons and are not counted. Prices and free plans change:
 the prices are constants in `backend/src/ai/providers.ts`.
 
+## The admin page
+
+`/admin/` (in Vietnamese) is for the site owner:
+
+- **Prompt:** read and change the system prompt. The next review or question uses it, without a
+  deploy. The last 20 versions are listed, and one button goes back to the prompt in the code. Read
+  what a changed prompt does with `npm run eval:injection -- --saved`: the rules against instructions
+  hidden in a CV are part of it.
+- **Lịch sử:** the reviews and chats of the last 30 days, and a button to delete one.
+- **Mật khẩu:** change it. Other browsers are logged out.
+
+There is no sign-up. With `DATABASE_URL` in `.env.admin`, `npm run admin:create -- <name>` creates an
+admin and shows a random password once; run it again to reset a password. Without a database,
+`npm run dev` prints a password for http://localhost:5173/admin/ that works until it stops.
+
+A login is an `HttpOnly`, `SameSite=Strict` cookie for `/api/admin` only and lasts 8 hours. Passwords
+are stored as scrypt hashes, and one address may try 10 an hour.
+
 ## Watching the app
 
 **Daily totals** (`backend/src/stats.ts`), kept for 90 days: uploads, reviews, translations,
