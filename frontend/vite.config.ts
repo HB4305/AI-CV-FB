@@ -5,6 +5,8 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: { proxy: { "/api": "http://localhost:3001" } },
+  // Two pages: the app, and /privacy/.
+  build: { rollupOptions: { input: ["index.html", "privacy/index.html"] } },
   test: {
     environment: "jsdom",
     globals: true,

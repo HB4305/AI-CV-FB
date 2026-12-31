@@ -19,6 +19,10 @@
     @apply min-h-11 min-w-11 cursor-pointer rounded-lg border border-slate-500 px-4 font-medium hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-default disabled:opacity-60 aria-disabled:cursor-default aria-disabled:opacity-60;
   }
 
+  .link {
+    @apply text-blue-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700;
+  }
+
   /* Tailwind removes the browser's styles, so an answer's Markdown gets them back here. */
   .markdown {
     @apply space-y-3;
