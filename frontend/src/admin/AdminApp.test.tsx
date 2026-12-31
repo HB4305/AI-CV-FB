@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { apiError, json, noContent, REVIEW, stubFetch } from "../test/fakeServer";
 import { AdminApp } from "./AdminApp";
@@ -12,7 +12,20 @@ const loggedIn = {
 };
 const ID = "a".repeat(32);
 
+const summary = (id: string, firstQuestion: string) => ({
+  id,
+  updatedAt: "2031-03-05T10:00:00.000Z",
+  questionCount: 1,
+  firstQuestion,
+});
+const group = (visitor: string | null, ...conversations: ReturnType<typeof summary>[]) => ({
+  visitor,
+  updatedAt: "2031-03-05T10:00:00.000Z",
+  conversations,
+});
+
 afterEach(() => {
+  localStorage.clear();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -163,7 +176,7 @@ test("keeps the text that was not saved when the login has ended", async () => {
 test("says when there is no chat yet", async () => {
   stubFetch({
     ...loggedIn,
-    "GET /api/admin/conversations?page=0": () => json({ items: [], hasMore: false }),
+    "GET /api/admin/conversations?page=0": () => json({ groups: [], hasMore: false }),
   });
   render(<AdminApp />);
   await editor();
@@ -178,12 +191,7 @@ test("shows one conversation, and asks before deleting it", async () => {
   const { count } = stubFetch({
     ...loggedIn,
     "GET /api/admin/conversations?page=0": () =>
-      json({
-        items: kept
-          ? [{ id: ID, updatedAt: "2031-03-05T10:00:00.000Z", questionCount: 1, firstQuestion: "How?" }]
-          : [],
-        hasMore: false,
-      }),
+      json({ groups: kept ? [group(null, summary(ID, "How?"))] : [], hasMore: false }),
     [`GET /api/admin/conversations/${ID}`]: () =>
       json({
         id: ID,
@@ -214,6 +222,51 @@ test("shows one conversation, and asks before deleting it", async () => {
   click("Xóa cuộc này");
 
   expect(await screen.findByText("Chưa có cuộc chat nào.")).toBeInTheDocument();
+});
+
+test("shows the chats of one browser together, under a short name", async () => {
+  stubFetch({
+    ...loggedIn,
+    "GET /api/admin/conversations?page=0": () =>
+      json({
+        groups: [
+          group("0a1b2c3d".repeat(4), summary(ID, "First?"), summary("b".repeat(32), "Second?")),
+          group(null, summary("c".repeat(32), "Old?")),
+        ],
+        hasMore: false,
+      }),
+  });
+  render(<AdminApp />);
+  await editor();
+
+  click("Lịch sử");
+
+  const known = await screen.findByRole("region", { name: "Trình duyệt 0A1B2C · 2 cuộc chat" });
+  expect(within(known).getByRole("button", { name: /First\?/ })).toBeInTheDocument();
+  expect(within(known).getByRole("button", { name: /Second\?/ })).toBeInTheDocument();
+  const unknown = screen.getByRole("region", { name: "Chưa rõ trình duyệt · 1 cuộc chat" });
+  expect(within(unknown).getByRole("button", { name: /Old\?/ })).toBeInTheDocument();
+});
+
+test("is in Vietnamese until another language is chosen, and remembers it", async () => {
+  stubFetch(loggedIn);
+  const view = render(<AdminApp />);
+  await editor();
+
+  fireEvent.click(screen.getByRole("button", { name: "Ngôn ngữ: Tiếng Việt" }));
+  click("English");
+
+  expect(screen.getByRole("heading", { name: "Admin" })).toBeInTheDocument();
+  expect(screen.getByRole("textbox", { name: "AI prompt" })).toHaveValue(PROMPT);
+  for (const name of ["Prompt", "History", "Password", "Log out", "Save", "Restore default"]) {
+    expect(screen.getByRole("button", { name })).toBeInTheDocument();
+  }
+  expect(document.documentElement.lang).toBe("en");
+  expect(document.title).toBe("Admin - CV Feedback");
+
+  view.unmount();
+  render(<AdminApp />);
+  expect(await screen.findByRole("textbox", { name: "AI prompt" })).toBeInTheDocument();
 });
 
 test("changes the password only when both new ones are the same", async () => {

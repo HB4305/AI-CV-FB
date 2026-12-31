@@ -174,15 +174,16 @@ export const useText = () => TEXT[useLanguage()];
 
 const STORAGE_KEY = "language";
 
-// What the user chose before, or else Vietnamese for a Vietnamese browser and English for others.
-export function initialLanguage(): Language {
+// What the user chose before, or else `fallback`, or else Vietnamese for a Vietnamese browser and
+// English for others.
+export function initialLanguage(fallback?: Language): Language {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved === "en" || saved === "vi") return saved;
   } catch {
     // A browser may refuse its storage. Then the choice is just not remembered.
   }
-  return navigator.language.startsWith("vi") ? "vi" : "en";
+  return fallback ?? (navigator.language.startsWith("vi") ? "vi" : "en");
 }
 
 export function saveLanguage(language: Language): void {

@@ -1,18 +1,20 @@
 import { useEffect, useState } from "react";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { fetchPrompt, resetPrompt, savePrompt, type AdminPrompt } from "./api";
-import { dateText, FIELD, useProblem } from "./shared";
+import { FIELD, useProblem } from "./shared";
+import { useAdminText, useFormats } from "./text";
 
 const MAX_CHARS = 8_000;
-const count = (n: number) => n.toLocaleString("vi-VN");
 
 type Props = { loggedIn: boolean; onExpired: () => void };
 
 export function PromptEditor({ loggedIn, onExpired }: Props) {
+  const text = useAdminText();
+  const { dateText, numberText } = useFormats();
   const [saved, setSaved] = useState<AdminPrompt>();
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState("");
+  const [done, setDone] = useState<"" | "saved" | "defaultRestored">("");
   const { problem, setProblem, report } = useProblem(onExpired);
   const loaded = saved !== undefined;
 
@@ -26,7 +28,7 @@ export function PromptEditor({ loggedIn, onExpired }: Props) {
   }, [loggedIn, loaded, report]);
 
   // Sends a change, then reads what is in use now.
-  async function change(send: () => Promise<void>, message: string) {
+  async function change(send: () => Promise<void>, message: "saved" | "defaultRestored") {
     setBusy(true);
     setDone("");
     setProblem(undefined);
@@ -44,37 +46,31 @@ export function PromptEditor({ loggedIn, onExpired }: Props) {
   }
 
   if (!saved) {
-    return problem ? <ErrorNotice error={problem} /> : <p role="status">Đang tải…</p>;
+    return problem ? <ErrorNotice error={problem} /> : <p role="status">{text.loading}</p>;
   }
 
-  const text = draft.trim();
-  const tooLong = text.length > MAX_CHARS;
+  const trimmed = draft.trim();
+  const tooLong = trimmed.length > MAX_CHARS;
 
   function save() {
-    const risky =
-      !text.includes("cv_") &&
-      !window.confirm(
-        "Bản này không còn nhắc thẻ cv_. AI có thể nghe theo lệnh giấu trong CV của người dùng. Vẫn lưu?",
-      );
+    const risky = !trimmed.includes("cv_") && !window.confirm(text.confirmRisky);
     if (risky) return;
-    void change(() => savePrompt(text), "Đã lưu. Nhận xét và câu hỏi kế tiếp sẽ dùng bản này.");
+    void change(() => savePrompt(trimmed), "saved");
   }
 
   function reset() {
-    if (!window.confirm("Dùng lại prompt mặc định trong code? Bản đang dùng vẫn còn trong danh sách."))
-      return;
-    void change(resetPrompt, "Đã dùng lại prompt mặc định.");
+    if (!window.confirm(text.confirmDefault)) return;
+    void change(resetPrompt, "defaultRestored");
   }
 
   return (
     <div className="space-y-4">
       <div className="space-y-1">
         <label htmlFor="prompt" className="block text-sm font-medium text-slate-700">
-          Prompt của AI
+          {text.promptLabel}
         </label>
         <p id="prompt-note" className="text-sm text-slate-600">
-          Đang dùng: {saved.isDefault ? "bản mặc định trong code" : "bản bạn đã lưu"}. Ngày hôm nay và
-          ngôn ngữ trả lời được thêm tự động phía sau.
+          {saved.isDefault ? text.inUseDefault : text.inUseSaved} {text.addedAutomatically}
         </p>
         <textarea
           id="prompt"
@@ -88,7 +84,7 @@ export function PromptEditor({ loggedIn, onExpired }: Props) {
           }}
         />
         <p className={tooLong ? "text-sm text-red-800" : "text-sm text-slate-600"}>
-          {count(text.length)} / {count(MAX_CHARS)} ký tự
+          {text.characters(numberText(trimmed.length), numberText(MAX_CHARS))}
         </p>
       </div>
 
@@ -96,10 +92,10 @@ export function PromptEditor({ loggedIn, onExpired }: Props) {
         <button
           type="button"
           className="button bg-white"
-          disabled={busy || !text || tooLong || text === saved.prompt.trim()}
+          disabled={busy || !trimmed || tooLong || trimmed === saved.prompt.trim()}
           onClick={save}
         >
-          Lưu
+          {text.save}
         </button>
         <button
           type="button"
@@ -107,27 +103,27 @@ export function PromptEditor({ loggedIn, onExpired }: Props) {
           disabled={busy || (saved.isDefault && draft === saved.prompt)}
           onClick={reset}
         >
-          Khôi phục mặc định
+          {text.restoreDefault}
         </button>
       </div>
       {done && (
         <p role="status" className="rounded-xl bg-green-100 p-3 text-green-950">
-          {done}
+          {text[done]}
         </p>
       )}
       {problem && <ErrorNotice error={problem} />}
 
       {saved.versions.length > 0 && (
         <section className="space-y-2">
-          <h2 className="text-lg font-semibold">Các bản đã lưu</h2>
+          <h2 className="text-lg font-semibold">{text.versions}</h2>
           <ul className="divide-y divide-slate-200 rounded-xl border border-slate-300 bg-white">
             {saved.versions.map((version) => (
               <li key={version.id} className="space-y-2 p-3 wrap-anywhere">
                 <p className="text-sm text-slate-600">
-                  Bản {version.id} · {dateText(version.createdAt)} · {version.createdBy}
+                  {text.version(version.id)} · {dateText(version.createdAt)} · {version.createdBy}
                 </p>
                 {version.body === null ? (
-                  <p>Dùng lại bản mặc định</p>
+                  <p>{text.backToDefault}</p>
                 ) : (
                   <p className="line-clamp-2">{version.body}</p>
                 )}
@@ -139,13 +135,13 @@ export function PromptEditor({ loggedIn, onExpired }: Props) {
                     setDone("");
                   }}
                 >
-                  Dùng lại bản {version.id}
+                  {text.useVersion(version.id)}
                 </button>
               </li>
             ))}
           </ul>
           <p className="text-sm text-slate-600">
-            “Dùng lại” chỉ đưa chữ vào ô ở trên. Bấm Lưu để áp dụng.
+            {text.versionNote}
           </p>
         </section>
       )}
