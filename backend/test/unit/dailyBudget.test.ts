@@ -2,58 +2,28 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   MemoryCounter,
   NEURONS_A_DAY,
-  RedisCounter,
+  PostgresCounter,
   reserveNeurons,
   type Counter,
 } from "../../src/dailyBudget.js";
-
-// A small stand-in for Redis. Commands run together when exec() is called.
-function fakeRedis() {
-  const values = new Map<string, number>();
-  const expiries = new Map<string, number>();
-  const exec = vi.fn(async (queue: (() => number)[]) => queue.map((command) => command()));
-
-  function multi() {
-    const queue: (() => number)[] = [];
-    const transaction = {
-      incrby(key: string, amount: number) {
-        queue.push(() => {
-          if (!Number.isInteger(amount)) throw new Error("ERR value is not an integer");
-          values.set(key, (values.get(key) ?? 0) + amount);
-          return values.get(key)!;
-        });
-        return transaction;
-      },
-      expire(key: string, seconds: number, _option: "NX") {
-        queue.push(() => {
-          if (expiries.has(key)) return 0;
-          expiries.set(key, seconds);
-          return 1;
-        });
-        return transaction;
-      },
-      exec: () => exec(queue),
-    };
-    return transaction;
-  }
-  return { multi, exec, values, expiries };
-}
+import { createDb, type Db } from "../../src/db.js";
+import { testDb } from "../helpers/testDb.js";
 
 beforeEach(() => {
-  vi.useFakeTimers();
+  vi.useFakeTimers({ toFake: ["Date"] }); // the test database needs real timers
   vi.setSystemTime(new Date("2026-12-31T12:00:00Z"));
 });
 afterEach(() => {
   vi.useRealTimers();
 });
 
-describe.each<[string, () => Counter]>([
-  ["MemoryCounter", () => new MemoryCounter()],
-  ["RedisCounter", () => new RedisCounter(fakeRedis())],
+describe.each<[string, () => Promise<Counter>]>([
+  ["MemoryCounter", async () => new MemoryCounter()],
+  ["PostgresCounter", async () => new PostgresCounter(await testDb())],
 ])("the neurons of the day, with %s", (_name, createCounter) => {
   let counter: Counter;
-  beforeEach(() => {
-    counter = createCounter();
+  beforeEach(async () => {
+    counter = await createCounter();
   });
 
   it("are 10,000, for all visitors together", async () => {
@@ -113,28 +83,41 @@ describe.each<[string, () => Counter]>([
   });
 });
 
-describe("RedisCounter storage", () => {
-  it("keeps one number a day, for two days", async () => {
-    const redis = fakeRedis();
-    await reserveNeurons(new RedisCounter(redis), 10.5);
+describe("PostgresCounter storage", () => {
+  // A database that can be switched off.
+  async function switchable() {
+    const real = await testDb();
+    const state = { down: false };
+    const db: Db = createDb(async (text, params) => {
+      if (state.down) throw new Error("connection refused");
+      return real.query(text, params);
+    });
+    return { db, real, state };
+  }
 
-    expect([...redis.values]).toEqual([["neurons:2026-12-31", 11]]);
-    expect([...redis.expiries]).toEqual([["neurons:2026-12-31", 172_800]]);
+  it("keeps one number a day", async () => {
+    const db = await testDb();
+    await reserveNeurons(new PostgresCounter(db), 10.5);
+    await reserveNeurons(new PostgresCounter(db), 1);
+
+    expect(await db.query("select day::text as day, used from app.neurons")).toEqual([
+      { day: "2026-12-31", used: 12 },
+    ]);
   });
 
-  it("reports STORAGE_UNAVAILABLE when Redis fails before the request", async () => {
-    const redis = fakeRedis();
-    redis.exec.mockRejectedValue(new Error("connection refused"));
+  it("reports STORAGE_UNAVAILABLE when the database fails before the request", async () => {
+    const { db, state } = await switchable();
+    state.down = true;
 
-    await expect(reserveNeurons(new RedisCounter(redis), 10)).rejects.toMatchObject({
+    await expect(reserveNeurons(new PostgresCounter(db), 10)).rejects.toMatchObject({
       code: "STORAGE_UNAVAILABLE",
     });
   });
 
-  it("does not spoil a finished answer when Redis fails after it", async () => {
-    const redis = fakeRedis();
-    const settle = await reserveNeurons(new RedisCounter(redis), 10);
-    redis.exec.mockRejectedValue(new Error("connection refused"));
+  it("does not spoil a finished answer when the database fails after it", async () => {
+    const { db, state } = await switchable();
+    const settle = await reserveNeurons(new PostgresCounter(db), 10);
+    state.down = true;
 
     await expect(settle!(5)).resolves.toBeUndefined();
   });

@@ -1,6 +1,7 @@
 // Daily totals of what happens in the app, for its owner. Only names of events are stored: no IP
 // address, no session id and no text from a CV, a question or an answer.
-import { AppError, type ErrorCode } from "./errors.js";
+import type { Db } from "./db.js";
+import type { ErrorCode } from "./errors.js";
 
 export type Vote = `feedback:${"review" | "answer"}:${"yes" | "no"}`;
 type Counted = "upload" | "review" | "translation" | "question" | "first_question" | Vote;
@@ -89,35 +90,26 @@ export class MemoryTallyStore implements TallyStore {
   }
 }
 
-// The part of the Upstash client this store needs.
-interface Transaction {
-  hincrby(key: string, field: string, amount: number): Transaction;
-  expire(key: string, seconds: number, option: "NX"): Transaction;
-  exec(): Promise<unknown[]>;
-}
+export class PostgresTallyStore implements TallyStore {
+  private readonly db: Db;
 
-export class RedisTallyStore implements TallyStore {
-  private readonly redis: {
-    multi(): Transaction;
-    hgetall(key: string): Promise<Record<string, unknown> | null>;
-  };
-
-  constructor(redis: RedisTallyStore["redis"]) {
-    this.redis = redis;
+  constructor(db: Db) {
+    this.db = db;
   }
 
   async increment(key: string, field: string, ttlSeconds: number): Promise<void> {
-    await this.redis.multi().hincrby(key, field, 1).expire(key, ttlSeconds, "NX").exec();
+    await this.db.query(
+      `insert into app.tallies as t (key, field, count, expires_at) values ($1, $2, 1, $3::timestamptz)
+       on conflict (key, field) do update set count = t.count + 1`,
+      [key, field, new Date(Date.now() + ttlSeconds * 1_000).toISOString()],
+    );
   }
 
   async read(key: string): Promise<Record<string, number>> {
-    try {
-      const fields = await this.redis.hgetall(key);
-      return Object.fromEntries(
-        Object.entries(fields ?? {}).map(([name, value]) => [name, Number(value)]),
-      );
-    } catch {
-      throw new AppError("STORAGE_UNAVAILABLE");
-    }
+    const rows = await this.db.query<{ field: string; count: number }>(
+      "select field, count from app.tallies where key = $1 and expires_at > $2::timestamptz",
+      [key, new Date().toISOString()],
+    );
+    return Object.fromEntries(rows.map(({ field, count }) => [field, count]));
   }
 }

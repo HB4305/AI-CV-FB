@@ -1,9 +1,7 @@
-import { AppError } from "./errors.js";
+import type { Db } from "./db.js";
 
 // Cloudflare's free plan, for all visitors and both models together. A new day starts at 00:00 UTC.
 export const NEURONS_A_DAY = 10_000;
-// The key has the date in it, so its expiry only has to clean it up.
-const TWO_DAYS = 172_800;
 
 export interface Counter {
   // Adds a whole number, which may be negative, and returns the new total.
@@ -44,30 +42,21 @@ export class MemoryCounter implements Counter {
   }
 }
 
-// The part of the Upstash client this counter needs: commands sent and run together.
-interface Transaction {
-  incrby(key: string, amount: number): Transaction;
-  expire(key: string, seconds: number, option: "NX"): Transaction;
-  exec(): Promise<unknown[]>;
-}
+export class PostgresCounter implements Counter {
+  private readonly db: Db;
 
-export class RedisCounter implements Counter {
-  private readonly redis: { multi(): Transaction };
-
-  constructor(redis: { multi(): Transaction }) {
-    this.redis = redis;
+  constructor(db: Db) {
+    this.db = db;
   }
 
   async add(key: string, amount: number): Promise<number> {
-    try {
-      const [total] = await this.redis
-        .multi()
-        .incrby(key, amount)
-        .expire(key, TWO_DAYS, "NX")
-        .exec();
-      return Number(total);
-    } catch {
-      throw new AppError("STORAGE_UNAVAILABLE");
-    }
+    const day = key.slice(key.indexOf(":") + 1); // "neurons:2026-12-31"
+    const rows = await this.db.query<{ used: number }>(
+      `insert into app.neurons as n (day, used) values ($1::text::date, $2::int)
+       on conflict (day) do update set used = n.used + excluded.used
+       returning used`,
+      [day, amount],
+    );
+    return rows[0]!.used;
   }
 }

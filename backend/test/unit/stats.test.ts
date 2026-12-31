@@ -1,43 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  MemoryTallyStore,
-  RedisTallyStore,
-  Stats,
-  type TallyStore,
-} from "../../src/stats.js";
-
-// A small stand-in for Redis hashes.
-function fakeRedis() {
-  const hashes = new Map<string, Record<string, number>>();
-  const expiries = new Map<string, number>();
-  const exec = vi.fn(async (queue: (() => void)[]) => queue.map((command) => command()));
-  const hgetall = vi.fn(async (key: string) => hashes.get(key) ?? null);
-
-  function multi() {
-    const queue: (() => void)[] = [];
-    const transaction = {
-      hincrby(key: string, field: string, amount: number) {
-        queue.push(() => {
-          const hash = hashes.get(key) ?? {};
-          hashes.set(key, { ...hash, [field]: (hash[field] ?? 0) + amount });
-        });
-        return transaction;
-      },
-      expire(key: string, seconds: number, _option: "NX") {
-        queue.push(() => {
-          if (!expiries.has(key)) expiries.set(key, seconds);
-        });
-        return transaction;
-      },
-      exec: () => exec(queue),
-    };
-    return transaction;
-  }
-  return { multi, hgetall, exec, hashes, expiries };
-}
+import { createDb, type Db } from "../../src/db.js";
+import { MemoryTallyStore, PostgresTallyStore, Stats, type TallyStore } from "../../src/stats.js";
+import { testDb } from "../helpers/testDb.js";
 
 beforeEach(() => {
-  vi.useFakeTimers();
+  vi.useFakeTimers({ toFake: ["Date"] }); // the test database needs real timers
   vi.setSystemTime(new Date("2026-12-31T12:30:00Z"));
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -46,13 +13,13 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe.each<[string, () => TallyStore]>([
-  ["MemoryTallyStore", () => new MemoryTallyStore()],
-  ["RedisTallyStore", () => new RedisTallyStore(fakeRedis())],
+describe.each<[string, () => Promise<TallyStore>]>([
+  ["MemoryTallyStore", async () => new MemoryTallyStore()],
+  ["PostgresTallyStore", async () => new PostgresTallyStore(await testDb())],
 ])("Stats with %s", (_name, createStore) => {
   let stats: Stats;
-  beforeEach(() => {
-    stats = new Stats(createStore());
+  beforeEach(async () => {
+    stats = new Stats(await createStore());
   });
 
   it("adds up what happened on each day, newest day first", async () => {
@@ -99,21 +66,35 @@ describe.each<[string, () => TallyStore]>([
 });
 
 describe("Stats storage", () => {
-  it("keeps a day for 90 days and an hour for 2", async () => {
-    const redis = fakeRedis();
-    new Stats(new RedisTallyStore(redis)).error("INTERNAL");
+  const down: Db = createDb(async () => {
+    throw new Error("connection refused: stats upload");
+  });
 
-    expect([...redis.expiries]).toEqual([
-      ["stats:2026-12-31", 90 * 86_400],
-      ["problems:2026-12-31T12", 2 * 86_400],
+  it("keeps a day for 90 days and an hour for 2", async () => {
+    const db = await testDb();
+    new Stats(new PostgresTallyStore(db)).error("INTERNAL");
+
+    expect(
+      await db.query("select key, field, count, expires_at from app.tallies order by expires_at"),
+    ).toEqual([
+      {
+        key: "problems:2026-12-31T12",
+        field: "INTERNAL",
+        count: 1,
+        expires_at: new Date("2027-01-02T12:30:00Z"),
+      },
+      {
+        key: "stats:2026-12-31",
+        field: "error:INTERNAL",
+        count: 1,
+        expires_at: new Date("2027-03-31T12:30:00Z"),
+      },
     ]);
   });
 
-  it("does not fail or wait when Redis cannot count, and keeps the work alive", async () => {
-    const redis = fakeRedis();
-    redis.exec.mockRejectedValue(new Error("connection refused: stats upload"));
+  it("does not fail or wait when the database cannot count, and keeps the work alive", async () => {
     const kept: Promise<unknown>[] = [];
-    const stats = new Stats(new RedisTallyStore(redis), (work) => void kept.push(work));
+    const stats = new Stats(new PostgresTallyStore(down), (work) => void kept.push(work));
 
     expect(() => stats.count("upload")).not.toThrow();
 
@@ -121,11 +102,8 @@ describe("Stats storage", () => {
     expect(console.error).toHaveBeenCalledWith({ code: "STATS_FAILED" });
   });
 
-  it("reports STORAGE_UNAVAILABLE when Redis cannot be read", async () => {
-    const redis = fakeRedis();
-    redis.hgetall.mockRejectedValue(new Error("connection refused"));
-
-    await expect(new Stats(new RedisTallyStore(redis)).problems()).rejects.toMatchObject({
+  it("reports STORAGE_UNAVAILABLE when the database cannot be read", async () => {
+    await expect(new Stats(new PostgresTallyStore(down)).problems()).rejects.toMatchObject({
       code: "STORAGE_UNAVAILABLE",
     });
   });

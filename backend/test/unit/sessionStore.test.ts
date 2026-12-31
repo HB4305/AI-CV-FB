@@ -1,55 +1,29 @@
 import { inspect } from "node:util";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createDb, type Db } from "../../src/db.js";
 import { MemoryStore } from "../../src/session/memoryStore.js";
-import { RedisStore } from "../../src/session/redisStore.js";
-import type { Session, SessionStore } from "../../src/session/types.js";
+import { PostgresStore } from "../../src/session/postgresStore.js";
+import type { SessionStore } from "../../src/session/types.js";
+import { testDb } from "../helpers/testDb.js";
 
 const turn = { id: "t1", question: "Q", answer: "A", stopped: false };
 
-// A small stand-in for Redis that follows the same rules for expiry and XX.
-function fakeRedis() {
-  const entries = new Map<string, { json: string; expiresAt: number }>();
-
-  function read(key: string): string | null {
-    const entry = entries.get(key);
-    return entry && Date.now() < entry.expiresAt ? entry.json : null;
-  }
-
-  function write(key: string, json: string, seconds: number) {
-    entries.set(key, { json, expiresAt: Date.now() + seconds * 1_000 });
-  }
-
-  return {
-    set: vi.fn(async (key: string, value: Session, options: { ex: number; xx?: true }) => {
-      if (options.xx && read(key) === null) return null;
-      write(key, JSON.stringify(value), options.ex);
-      return "OK";
-    }),
-    getex: vi.fn(async (key: string, options: { ex: number }): Promise<Session | null> => {
-      const json = read(key);
-      if (json === null) return null;
-      write(key, json, options.ex);
-      return JSON.parse(json);
-    }),
-    del: vi.fn(async (key: string) => Number(entries.delete(key))),
-  };
-}
-
-// Fake timers also control Date.now(), so a test can skip 30 minutes instantly.
+// Fake timers also control Date.now(), so a test can skip 30 minutes instantly. Only the clock is
+// faked: the test database needs real timers.
 beforeEach(() => {
-  vi.useFakeTimers();
+  vi.useFakeTimers({ toFake: ["Date"] });
 });
 afterEach(() => {
   vi.useRealTimers();
 });
 
-describe.each<[string, () => SessionStore]>([
-  ["MemoryStore", () => new MemoryStore()],
-  ["RedisStore", () => new RedisStore(fakeRedis())],
+describe.each<[string, () => Promise<SessionStore>]>([
+  ["MemoryStore", async () => new MemoryStore()],
+  ["PostgresStore", async () => new PostgresStore(await testDb())],
 ])("%s", (_name, createStore) => {
   let store: SessionStore;
-  beforeEach(() => {
-    store = createStore();
+  beforeEach(async () => {
+    store = await createStore();
   });
 
   it("creates an empty session with its own id", async () => {
@@ -65,6 +39,15 @@ describe.each<[string, () => SessionStore]>([
 
     expect(await store.update(id, (s) => ({ ...s, turns: [...s.turns, turn] }))).toBe(true);
     expect((await store.get(id))?.turns).toEqual([turn]);
+  });
+
+  it("keeps both turns when two requests save at once", async () => {
+    const id = await store.create("cv");
+    const add = (turnId: string) =>
+      store.update(id, (s) => ({ ...s, turns: [...s.turns, { ...turn, id: turnId }] }));
+
+    expect(await Promise.all([add("a"), add("b")])).toEqual([true, true]);
+    expect((await store.get(id))!.turns.map((t) => t.id).sort()).toEqual(["a", "b"]);
   });
 
   it("does not change when the caller edits a session it read", async () => {
@@ -121,52 +104,55 @@ describe.each<[string, () => SessionStore]>([
   });
 });
 
-describe("RedisStore commands", () => {
-  it("updates only an existing key", async () => {
-    const redis = fakeRedis();
-    const store = new RedisStore(redis);
-    const id = await store.create("cv");
-    await store.update(id, (s) => s);
+describe("PostgresStore storage", () => {
+  let db: Db;
+  let store: PostgresStore;
+  beforeEach(async () => {
+    db = await testDb();
+    store = new PostgresStore(db);
+  });
 
-    expect(redis.set).toHaveBeenLastCalledWith("session:" + id, expect.anything(), {
-      xx: true,
-      ex: 1800,
+  it("never stores the session id itself", async () => {
+    const id = await store.create("cv");
+
+    const rows = await db.query("select * from app.sessions");
+    expect(rows).toHaveLength(1);
+    expect(JSON.stringify(rows)).not.toContain(id);
+  });
+
+  // The CV is cut at 12,000 characters, which can split an emoji. jsonb refuses half of one, and
+  // it refuses the null character.
+  it("saves text that jsonb would refuse", async () => {
+    const id = await store.create("a\u0000b\ud83dc", "d\udc00");
+    await store.update(id, (s) => ({ ...s, turns: [{ ...turn, question: "q\u0000\ud83d" }] }));
+
+    expect(await store.get(id)).toEqual({
+      cvText: "ab\ufffdc",
+      jobDescription: "d\ufffd",
+      reviews: {},
+      turns: [{ ...turn, question: "q\ufffd" }],
     });
   });
 
-  it("reports STORAGE_UNAVAILABLE when Redis fails", async () => {
-    const redis = fakeRedis();
-    const store = new RedisStore(redis);
-    const id = await store.create("cv");
-    const down = new Error("connection refused");
-    redis.set.mockRejectedValue(down);
-    redis.getex.mockRejectedValue(down);
-    redis.del.mockRejectedValue(down);
+  it("keeps a whole emoji as it is", async () => {
+    const id = await store.create("done \ud83d\ude00");
 
-    const expected = { code: "STORAGE_UNAVAILABLE" };
-    await expect(store.create("cv")).rejects.toMatchObject(expected);
-    await expect(store.get(id)).rejects.toMatchObject(expected);
-    await expect(store.update(id, (s) => s)).rejects.toMatchObject(expected);
-    await expect(store.delete(id)).rejects.toMatchObject(expected);
+    expect((await store.get(id))?.cvText).toBe("done \ud83d\ude00");
   });
 
-  it("does not keep the Redis error, because it can contain the CV", async () => {
-    const redis = fakeRedis();
-    // Upstash puts the whole rejected command, with the CV text, in its error message.
-    redis.set.mockRejectedValue(new Error('ERR quota, command was: ["set","session:1","my cv"]'));
+  it("reports STORAGE_UNAVAILABLE without the CV when the database fails", async () => {
+    const down = new PostgresStore(
+      createDb(async () => {
+        throw new Error("could not write my cv");
+      }),
+    );
 
-    const error: unknown = await new RedisStore(redis).create("my cv").catch((e: unknown) => e);
+    const error: unknown = await down.create("my cv").catch((e: unknown) => e);
     expect(inspect(error)).toContain("STORAGE_UNAVAILABLE");
     expect(inspect(error)).not.toContain("my cv");
+    const expected = { code: "STORAGE_UNAVAILABLE" };
+    await expect(down.get("id")).rejects.toMatchObject(expected);
+    await expect(down.update("id", (s) => s)).rejects.toMatchObject(expected);
+    await expect(down.delete("id")).rejects.toMatchObject(expected);
   });
-});
-
-it("reads a session saved before a review had a language", async () => {
-  const old = { cvText: "cv", review: null, turns: [] };
-  const store = new RedisStore({
-    set: async () => "OK",
-    getex: async () => old as never,
-    del: async () => 1,
-  });
-  expect((await store.get("id"))?.reviews).toEqual({});
 });

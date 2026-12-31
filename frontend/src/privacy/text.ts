@@ -50,7 +50,7 @@ const en: PrivacyText = {
         title: "Who else gets it",
         points: [
           "Cloudflare runs the AI that writes the answers. It says that it does not keep what we send and does not train AI on it.",
-          "Upstash stores the text until it is deleted. Vercel runs the website, and as any web host it sees your IP address.",
+          "Supabase stores the text until it is deleted. Vercel runs the website, and as any web host it sees your IP address.",
           "These companies can process data outside Vietnam, for example in the United States.",
           "We do not sell your data or give it to anyone else, such as employers.",
         ],
@@ -124,7 +124,7 @@ const vi: PrivacyText = {
         title: "Ai khác nhận được dữ liệu",
         points: [
           "Cloudflare chạy AI viết câu trả lời. Công ty này cam kết không giữ lại nội dung chúng tôi gửi và không dùng nó để huấn luyện AI.",
-          "Upstash lưu nội dung cho đến khi được xóa. Vercel chạy trang web và, như mọi dịch vụ web, thấy địa chỉ IP của bạn.",
+          "Supabase lưu nội dung cho đến khi được xóa. Vercel chạy trang web và, như mọi dịch vụ web, thấy địa chỉ IP của bạn.",
           "Các công ty này có thể xử lý dữ liệu bên ngoài Việt Nam, ví dụ tại Hoa Kỳ.",
           "Chúng tôi không bán dữ liệu và không đưa cho ai khác, chẳng hạn nhà tuyển dụng.",
         ],

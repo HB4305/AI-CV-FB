@@ -1,66 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createDb } from "../../src/db.js";
 import {
   MemoryRateLimiter,
-  RedisRateLimiter,
+  PostgresRateLimiter,
   type Bucket,
   type RateLimiter,
 } from "../../src/rateLimit.js";
+import { testDb } from "../helpers/testDb.js";
 
 const MINUTE = 60_000;
-
-// A small stand-in for Redis counters. Commands run together when exec() is called.
-function fakeRedis() {
-  const counters = new Map<string, { count: number; expiresAt: number }>();
-
-  function read(key: string) {
-    const counter = counters.get(key);
-    return counter && Date.now() < counter.expiresAt ? counter : undefined;
-  }
-
-  const commands = {
-    incr(key: string): number {
-      const counter = read(key) ?? { count: 0, expiresAt: Infinity };
-      counter.count += 1;
-      counters.set(key, counter);
-      return counter.count;
-    },
-    // NX sets the expiry only if the key does not have one yet.
-    expire(key: string, seconds: number, _option: "NX"): number {
-      const counter = read(key);
-      if (!counter || counter.expiresAt !== Infinity) return 0;
-      counter.expiresAt = Date.now() + seconds * 1_000;
-      return 1;
-    },
-    ttl(key: string): number {
-      const counter = read(key);
-      return counter ? Math.round((counter.expiresAt - Date.now()) / 1_000) : -2;
-    },
-  };
-
-  const exec = vi.fn(async (queue: (() => number)[]) => queue.map((command) => command()));
-
-  function multi() {
-    const queue: (() => number)[] = [];
-    const transaction = {
-      incr(key: string) {
-        queue.push(() => commands.incr(key));
-        return transaction;
-      },
-      expire(key: string, seconds: number, option: "NX") {
-        queue.push(() => commands.expire(key, seconds, option));
-        return transaction;
-      },
-      ttl(key: string) {
-        queue.push(() => commands.ttl(key));
-        return transaction;
-      },
-      exec: () => exec(queue),
-    };
-    return transaction;
-  }
-
-  return { multi, exec, counters };
-}
 
 async function hitTimes(limiter: RateLimiter, times: number, bucket: Bucket, ip: string) {
   let last = await limiter.hit(bucket, ip);
@@ -69,19 +17,19 @@ async function hitTimes(limiter: RateLimiter, times: number, bucket: Bucket, ip:
 }
 
 beforeEach(() => {
-  vi.useFakeTimers();
+  vi.useFakeTimers({ toFake: ["Date"] }); // the test database needs real timers
 });
 afterEach(() => {
   vi.useRealTimers();
 });
 
-describe.each<[string, () => RateLimiter]>([
-  ["MemoryRateLimiter", () => new MemoryRateLimiter()],
-  ["RedisRateLimiter", () => new RedisRateLimiter(fakeRedis())],
+describe.each<[string, () => Promise<RateLimiter>]>([
+  ["MemoryRateLimiter", async () => new MemoryRateLimiter()],
+  ["PostgresRateLimiter", async () => new PostgresRateLimiter(await testDb())],
 ])("%s", (_name, createLimiter) => {
   let limiter: RateLimiter;
-  beforeEach(() => {
-    limiter = createLimiter();
+  beforeEach(async () => {
+    limiter = await createLimiter();
   });
 
   it.each([
@@ -124,18 +72,35 @@ describe.each<[string, () => RateLimiter]>([
   });
 });
 
-describe("RedisRateLimiter storage", () => {
-  it("uses one key per bucket and IP", async () => {
-    const redis = fakeRedis();
-    await new RedisRateLimiter(redis).hit("upload", "1.1.1.1");
-    expect([...redis.counters.keys()]).toEqual(["limit:upload:1.1.1.1"]);
+describe("PostgresRateLimiter storage", () => {
+  // A session id in this table would open the session to whoever can read it.
+  it("keeps one row per bucket and visitor, without saying who", async () => {
+    vi.setSystemTime(new Date("2031-03-05T10:00:00Z"));
+    const db = await testDb();
+    const limiter = new PostgresRateLimiter(db);
+    await limiter.hit("upload", "1.1.1.1");
+    await limiter.hit("upload", "1.1.1.1");
+    await limiter.hit("cv", "secret-session-id");
+
+    const rows = await db.query<{ key: string; count: number; expires_at: Date }>(
+      "select key, count, expires_at from app.rate_limits order by count desc",
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toEqual({
+      key: expect.stringMatching(/^limit:upload:[0-9a-f]{64}$/),
+      count: 2,
+      expires_at: new Date("2031-03-05T11:00:00Z"),
+    });
+    expect(JSON.stringify(rows)).not.toContain("secret-session-id");
+    expect(JSON.stringify(rows)).not.toContain("1.1.1.1");
   });
 
-  it("reports STORAGE_UNAVAILABLE when Redis fails", async () => {
-    const redis = fakeRedis();
-    redis.exec.mockRejectedValue(new Error("connection refused"));
+  it("reports STORAGE_UNAVAILABLE when the database fails", async () => {
+    const down = createDb(async () => {
+      throw new Error("connection refused");
+    });
 
-    await expect(new RedisRateLimiter(redis).hit("upload", "1.1.1.1")).rejects.toMatchObject({
+    await expect(new PostgresRateLimiter(down).hit("upload", "1.1.1.1")).rejects.toMatchObject({
       code: "STORAGE_UNAVAILABLE",
     });
   });

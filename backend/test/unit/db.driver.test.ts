@@ -3,7 +3,11 @@
 import { readFile } from "node:fs/promises";
 import postgres from "postgres";
 import { beforeAll, describe, expect, it } from "vitest";
+import { PostgresCounter } from "../../src/dailyBudget.js";
 import { connectDb } from "../../src/db.js";
+import { PostgresRateLimiter } from "../../src/rateLimit.js";
+import { PostgresStore } from "../../src/session/postgresStore.js";
+import { PostgresTallyStore } from "../../src/stats.js";
 import { SCHEMA } from "../helpers/testDb.js";
 
 const url = process.env.TEST_DATABASE_URL;
@@ -25,5 +29,28 @@ describe.skipIf(!url)("connectDb with a real Postgres", () => {
     );
 
     expect(rows).toEqual([{ data: { words: ["xin chào"] }, at: when, n: 7 }]);
+  });
+
+  it("runs every store", async () => {
+    const db = connectDb(url!);
+    const store = new PostgresStore(db);
+    const limiter = new PostgresRateLimiter(db);
+    const counter = new PostgresCounter(db);
+    const tallies = new PostgresTallyStore(db);
+    const turn = { id: "t1", question: "Q", answer: "A", stopped: false };
+
+    const id = await store.create("cv");
+    expect(await store.update(id, (s) => ({ ...s, turns: [turn] }))).toBe(true);
+    expect(await store.get(id)).toEqual({ cvText: "cv", reviews: {}, turns: [turn] });
+    await store.delete(id);
+    expect(await store.get(id)).toBeNull();
+
+    const who = `visitor-${Date.now()}`; // a database that is used twice starts a new counter
+    expect(await limiter.hit("upload", who)).toEqual({ allowed: true, retryAfterSeconds: 0 });
+    const before = await counter.add("neurons:2031-03-05", 0);
+    expect(await counter.add("neurons:2031-03-05", 5)).toBe(before + 5);
+    await tallies.increment(`stats:${who}`, "upload", 60);
+    await tallies.increment(`stats:${who}`, "upload", 60);
+    expect(await tallies.read(`stats:${who}`)).toEqual({ upload: 2 });
   });
 });

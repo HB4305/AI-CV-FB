@@ -7,6 +7,16 @@ export type Db = {
   query<Row = Record<string, unknown>>(text: string, params?: unknown[]): Promise<Row[]>;
 };
 
+// The text to store in a jsonb column. Postgres refuses the null character and half of a
+// character pair, which appears when a long CV is cut in the middle of an emoji.
+export function toJson(value: unknown): string {
+  return JSON.stringify(value, (_key, item: unknown) =>
+    typeof item === "string"
+      ? item.replaceAll("\u0000", "").replace(/\p{Surrogate}/gu, "\ufffd")
+      : item,
+  );
+}
+
 type Run = (text: string, params: unknown[]) => Promise<unknown[]>;
 
 // Fail fast, so a user never waits long for a broken database.

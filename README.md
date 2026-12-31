@@ -31,8 +31,8 @@ Open http://localhost:5173. The API runs on port 3001.
 
 Put a Cloudflare account ID and an API token for Workers AI in `.env`
 ([how to get them](https://developers.cloudflare.com/workers-ai/get-started/rest-api/)), then restart. Without a
-key, upload works but the review says that the AI service is not responding. Redis is not needed
-locally: sessions are kept in memory.
+key, upload works but the review says that the AI service is not responding. A database is not needed
+locally: data is kept in memory.
 
 ### Environment variables
 
@@ -40,19 +40,24 @@ locally: sessions are kept in memory.
 | --- | --- | --- |
 | `CLOUDFLARE_ACCOUNT_ID` | for AI features | Both models, together with the token |
 | `CLOUDFLARE_API_TOKEN` | for AI features | Same |
-| `UPSTASH_REDIS_REST_URL` | in production | Sessions, rate limit and neuron counters |
-| `UPSTASH_REDIS_REST_TOKEN` | in production | Same |
+| `DATABASE_URL` | in production | Supabase Postgres: sessions, limits, neuron counter and daily totals |
 | `PORT` | no | API port, default 3001. The dev server expects 3001 |
 
-To deploy, import the repository into Vercel (`vercel.json` defines the two services), add the keys
-and the two Upstash variables, and redeploy. After that, every merge to `main` deploys.
+To deploy:
+
+1. Create a [Supabase](https://supabase.com) project, in Singapore (the API runs there, see
+   `vercel.json`). Under **Connect**, copy the **Transaction pooler** connection string.
+2. Put it in `DATABASE_URL` in a file `.env.admin` at the root (git ignores it) and run
+   `npm run db:migrate`. This creates the tables and a job that deletes what has expired.
+3. Import the repository into Vercel (`vercel.json` defines the two services), add the keys and
+   `DATABASE_URL`, and redeploy. After that, every merge to `main` deploys.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
   B["Browser<br/>React, Vite"] -- "/api, httpOnly cookie" --> E["Express"]
-  E --> R[("Redis<br/>session, 30 min")]
+  E --> R[("Supabase Postgres<br/>session, 30 min")]
   E --> G["AI gateway<br/>timeouts, retry, fallback"]
   G -- first --> A["Gemma 4<br/>Cloudflare Workers AI"]
   G -- fallback --> F["Llama 4 Scout<br/>Cloudflare Workers AI"]
@@ -115,7 +120,7 @@ have. A refused file counts as an upload. After the last one, the page says how 
 
 **The free plan.** Cloudflare gives [10,000 neurons](https://developers.cloudflare.com/workers-ai/platform/pricing/)
 a day, for all visitors and both models together. A new day starts at 00:00 UTC. The app counts them in
-Redis (`backend/src/dailyBudget.ts`):
+Postgres (`backend/src/dailyBudget.ts`):
 
 1. Before a request, retries included, it reserves the most that the request can cost. If that is
    not left, the model is not called.
@@ -136,12 +141,12 @@ the prices are constants in `backend/src/ai/providers.ts`.
 
 ## Watching the app
 
-**Daily totals** (`backend/src/stats.ts`), kept in Redis for 90 days: uploads, reviews, translations,
+**Daily totals** (`backend/src/stats.ts`), kept for 90 days: uploads, reviews, translations,
 questions, sessions with a first question, errors by code and the answers to "Was this helpful?". They
 count events, not people, and hold nothing about who or what. Days are UTC.
 
-To read them, put `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` in a file `.env.admin` (git
-ignores it) and run `npm run stats`. Or open the keys `stats:<date>` in the Upstash data browser.
+To read them, put `DATABASE_URL` in `.env.admin` and run `npm run stats`. Or open the table
+`app.tallies` in the Supabase SQL editor.
 
 **Alerts.** `.github/workflows/watch.yml` asks `/api/status` once an hour. It answers 503 after 3 or
 more server errors (AI, storage, internal, daily limit) in this hour and the one before it. Then, or
@@ -215,8 +220,9 @@ For users, the page [/privacy/](https://ai-cv-fb.vercel.app/privacy/) says this 
 terms and a contact. Its words are in `frontend/src/privacy/text.ts`: change them, and the date, whenever
 something below changes.
 
-- The PDF is never written to disk. Only its text is stored, in Redis, under a random session id,
-  together with the job description if there is one.
+- The PDF is never written to disk. Only its text is stored, in Postgres, with the job description
+  if there is one. The row is found by a hash of the session id, so reading the table opens nobody's
+  session. The tables are not offered by Supabase's public API.
 - Both are deleted on **Start over**, or after 30 minutes without activity.
 - The cookie is `HttpOnly`, `SameSite=Strict` and, in production, `Secure`.
 - Logs hold error codes, request paths, provider names, outcomes and durations. No CV text, question
@@ -225,14 +231,15 @@ something below changes.
   [does not keep them or train on them](https://developers.cloudflare.com/workers-ai/platform/data-usage/).
 - What happens in the app is counted by day, without anything that points to a person
   ([Watching the app](#watching-the-app)).
-- Your IP address is kept in Redis for up to an hour, to count requests. So is the number of AI calls
-  made for your CV.
+- For up to an hour, requests are counted under a hash of your IP address, and AI calls under a hash
+  of your session id.
 
 ## Decisions and trade-offs
 
-- **Redis, not PostgreSQL or no database.** The data is short-lived and should expire by itself.
-  PostgreSQL needs a cleanup job; with no database the browser would resend the CV with every
-  question and the server would have nothing to delete. The price is one more service that can fail.
+- **PostgreSQL on Supabase.** The app started on Redis, where data expires by itself. An admin page
+  needs accounts, saved prompts and a history that can be listed, which is natural in SQL. The price:
+  a cleanup job (`pg_cron`, every minute), and Supabase's free plan has no backups and pauses a
+  project after a week without use (the hourly status check counts as use).
 - **Own gateway over `fetch`, no AI SDK.** Retry and fallback are the hard part, and I want to be
   able to explain and change them. The price is parsing the stream myself.
 - **The model is told today's date** (in UTC). Without it, both models took the present to be 2024:
@@ -252,9 +259,9 @@ something below changes.
   [How the models were compared](docs/superpowers/specs/2026-12-31-cloudflare-only-design.md).
 - **No JSON mode.** Workers AI cannot stream in JSON mode, so the models are only asked for JSON in the
   prompt, and a bad answer is rejected.
-- **Two tabs share one session.** A session update reads and then writes, so two tabs chatting at
-  once can overwrite each other's turns. After a new upload in one tab, questions from the other are
-  answered about the new CV.
+- **Two tabs share one session.** A change is saved only if nobody else has saved since it was read,
+  and is tried again otherwise, so two tabs cannot lose a turn. After a new upload in one tab,
+  questions from the other are answered about the new CV.
 - **Only recent turns are sent to the model** (about 1,500 tokens). Older ones stay on screen, but
   the model no longer knows them.
 - **The daily limit reserves first and corrects later.** Counting only after an answer would let many
@@ -300,15 +307,14 @@ with green lint, typecheck, unit, integration, build and e2e checks.
 - Each model was tried with the real service, but the switch from Gemma to Llama only in tests with a
   fake AI.
 - The daily limit has only been reached in tests, never with the real services.
-- The totals in the real Redis were not read, and no alert email has been received yet.
+- No alert email has been received yet.
 - A lost connection saves the partial answer on a local server; only Stop was tried on Vercel.
 - On a real phone, I tried it only on an iPhone with Safari. Not tried with a screen reader or in
   Firefox.
 
 ## What I would do next
 
-1. Make session updates atomic (a Redis script), so that two tabs cannot lose a turn.
-2. OCR for scanned CVs.
+1. OCR for scanned CVs.
 
 ## More
 

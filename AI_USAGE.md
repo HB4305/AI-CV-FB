@@ -898,3 +898,17 @@ The tool was Claude Code (Claude Opus 5.6, Claude Sonnet 5.6 and Claude Sonnet 4
   uses it yet.
 - Tests run on PGlite, a Postgres inside Node. CI also starts a real Postgres and tries the driver
   that runs on Vercel.
+
+## Postgres and admin page, step 2: all data in Postgres
+
+**Tool:** Claude Code (Claude Sonnet 5.6)
+
+**What the AI did**
+
+- Wrote Postgres versions of the four stores (sessions, limits, neuron counter, totals) and removed
+  Redis. Tests came first.
+- Found while doing it that Postgres, unlike Redis, refuses a character pair cut in half, which a
+  long CV with an emoji can contain, and cleaned the text before it is saved.
+- Added to the plan: the limits are counted under a hash, so the table does not hold session ids.
+
+**Not tried yet:** the real Supabase database. It needs the project that only I can create.
