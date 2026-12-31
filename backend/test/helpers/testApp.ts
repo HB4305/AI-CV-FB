@@ -2,6 +2,7 @@ import type { Express } from "express";
 import request, { type Response } from "supertest";
 import { MemoryAdminStore } from "../../src/admin/adminStore.js";
 import { createGateway } from "../../src/ai/gateway.js";
+import { MemoryPromptStore } from "../../src/ai/promptStore.js";
 import type { AiProvider } from "../../src/ai/types.js";
 import { createApp, type AppDeps } from "../../src/app.js";
 import { MemoryRateLimiter } from "../../src/rateLimit.js";
@@ -38,6 +39,7 @@ export function testApp(options: Options = {}): {
     keepAlive: options.keepAlive ?? (() => {}),
     stats: options.stats ?? new Stats(new MemoryTallyStore()),
     admins: options.admins ?? new MemoryAdminStore(),
+    prompts: options.prompts ?? new MemoryPromptStore(),
   });
   return { app, agent: request.agent(app), store };
 }

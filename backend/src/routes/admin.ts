@@ -3,6 +3,7 @@ import { Router, type Request } from "express";
 import { z } from "zod";
 import type { AdminAccount } from "../admin/adminStore.js";
 import { changePassword, currentAdmin, login, normalizeUsername } from "../admin/auth.js";
+import { SYSTEM_PROMPT } from "../ai/prompts.js";
 import type { AppDeps } from "../app.js";
 import { AppError } from "../errors.js";
 import { clearAdminCookie, readAdminToken, setAdminCookie } from "../session/cookie.js";
@@ -12,8 +13,15 @@ import { readBody } from "./readBody.js";
 const secret = z.string().min(1).max(200);
 const Login = z.object({ username: z.string().min(1).max(100), password: secret });
 const Passwords = z.object({ current: secret, next: z.string().min(12).max(200) });
+// The database takes no null character.
+const Prompt = z.object({
+  prompt: z
+    .string()
+    .transform((text) => text.replaceAll("\u0000", ""))
+    .pipe(z.string().trim().min(1).max(8_000)),
+});
 
-export function adminRoutes({ admins, limiter, cookieSecure }: AppDeps): Router {
+export function adminRoutes({ admins, limiter, prompts, cookieSecure }: AppDeps): Router {
   const router = Router();
 
   router.use((_req, res, next) => {
@@ -65,6 +73,32 @@ export function adminRoutes({ admins, limiter, cookieSecure }: AppDeps): Router 
     const token = await changePassword(admins, admin, body.data.current, body.data.next);
     if (!token) throw new AppError("ADMIN_LOGIN_FAILED");
     setAdminCookie(res, token, cookieSecure);
+    res.status(204).end();
+  });
+
+  router.get("/prompt", async (req, res) => {
+    await requireAdmin(req);
+    const [saved, versions] = await Promise.all([prompts.current(), prompts.versions()]);
+    res.json({
+      prompt: saved ?? SYSTEM_PROMPT,
+      isDefault: saved === null,
+      defaultPrompt: SYSTEM_PROMPT,
+      versions,
+    });
+  });
+
+  router.put("/prompt", readBody, async (req, res) => {
+    const { username } = await requireAdmin(req);
+    const body = Prompt.safeParse(req.body);
+    if (!body.success) throw new AppError("INVALID_REQUEST");
+    await prompts.save(body.data.prompt, username);
+    res.status(204).end();
+  });
+
+  // Back to the prompt in the code.
+  router.delete("/prompt", async (req, res) => {
+    const { username } = await requireAdmin(req);
+    await prompts.save(null, username);
     res.status(204).end();
   });
 

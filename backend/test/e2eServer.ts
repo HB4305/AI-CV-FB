@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import express from "express";
 import { MemoryAdminStore } from "../src/admin/adminStore.js";
 import { createGateway } from "../src/ai/gateway.js";
+import { MemoryPromptStore } from "../src/ai/promptStore.js";
 import { ProviderError, type AiProvider } from "../src/ai/types.js";
 import { createApp } from "../src/app.js";
 import { MemoryStore } from "../src/session/memoryStore.js";
@@ -59,6 +60,7 @@ const app = createApp({
   keepAlive: () => {},
   stats: new Stats(new MemoryTallyStore()),
   admins: new MemoryAdminStore(),
+  prompts: new MemoryPromptStore(),
 });
 app.use(express.static(fileURLToPath(new URL("../../frontend/dist", import.meta.url))));
 

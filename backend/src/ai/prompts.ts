@@ -25,10 +25,15 @@ For anything else, say only that you can help with the CV and career questions. 
 answer to the other question, not even briefly or after declining.
 Keep your answers short.`;
 
-// The fixed text, the language of the page and today's date. Without the date, a model takes today
+// The base text, the language of the page and today's date. Without the date, a model takes today
 // to be the day its training data ends: it calls recent dates the future and new versions fake.
-export function systemPrompt(language: Language = "en", today = new Date()): string {
-  return `${SYSTEM_PROMPT}
+// `base` is SYSTEM_PROMPT, unless an admin saved another prompt.
+export function systemPrompt(
+  language: Language = "en",
+  today = new Date(),
+  base = SYSTEM_PROMPT,
+): string {
+  return `${base}
 
 Today's date is ${today.toISOString().slice(0, 10)}, long after your training data ends. Compare the dates in the
 CV with this date: one before it is in the past. Count durations and "Present" up to it.
@@ -62,9 +67,10 @@ export function buildReviewMessages(
   language: Language = "en",
   other?: SavedReview,
   jobDescription?: string,
+  base?: string,
 ): AiMessage[] {
   const messages: AiMessage[] = [
-    { role: "system", content: systemPrompt(language) },
+    { role: "system", content: systemPrompt(language, new Date(), base) },
     dataMessage("cv", cvText, nonce),
   ];
   if (jobDescription) messages.push(dataMessage("jd", jobDescription, nonce));
@@ -88,10 +94,11 @@ export function buildChatMessages(input: {
   nonce: string;
   language?: Language;
   jobDescription?: string;
+  base?: string;
 }): AiMessage[] {
-  const { cvText, review, turns, question, nonce, language, jobDescription } = input;
+  const { cvText, review, turns, question, nonce, language, jobDescription, base } = input;
   const messages: AiMessage[] = [
-    { role: "system", content: systemPrompt(language) },
+    { role: "system", content: systemPrompt(language, new Date(), base) },
     dataMessage("cv", cvText, nonce),
   ];
   if (jobDescription) messages.push(dataMessage("jd", jobDescription, nonce));

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { z } from "zod";
 import { buildReviewMessages } from "../ai/prompts.js";
+import { currentPrompt } from "../ai/promptStore.js";
 import { parseReview, REVIEW_JSON_SCHEMA } from "../ai/reviewSchema.js";
 import type { AiRequest } from "../ai/types.js";
 import type { AppDeps } from "../app.js";
@@ -15,17 +16,24 @@ import { readBody } from "./readBody.js";
 const Body = z.object({ language: languageSchema });
 
 // What a model gets for one review. The injection check uses this too.
-export function reviewRequest(session: Session, language: Language): AiRequest {
+export function reviewRequest(session: Session, language: Language, base?: string): AiRequest {
   const { cvText, jobDescription, reviews } = session;
   const other = Object.values(reviews)[0];
   return {
-    messages: buildReviewMessages(cvText, randomUUID(), language, other, jobDescription),
+    messages: buildReviewMessages(
+      cvText,
+      randomUUID(),
+      language,
+      other,
+      jobDescription,
+      base,
+    ),
     maxOutputTokens: 2_000,
     json: { name: "review", schema: REVIEW_JSON_SCHEMA },
   };
 }
 
-export function reviewRoutes({ store, limiter, ai, stats }: AppDeps): Router {
+export function reviewRoutes({ store, limiter, ai, stats, prompts }: AppDeps): Router {
   const router = Router();
 
   router.post("/review", readBody, async (req, res) => {
@@ -44,10 +52,11 @@ export function reviewRoutes({ store, limiter, ai, stats }: AppDeps): Router {
       return;
     }
     await limitAiCall(limiter, id, req.ip ?? "unknown");
+    const base = await currentPrompt(prompts);
 
     let tokens = 0; // adds up, because a rejected answer may come before the good one
     const review = await ai.generate(
-      { ...reviewRequest(session, language), onUsage: (used) => (tokens += used.tokens) },
+      { ...reviewRequest(session, language, base), onUsage: (used) => (tokens += used.tokens) },
       parseReview,
       // Never aborted: a finished review is saved even if the browser has left.
       new AbortController().signal,
