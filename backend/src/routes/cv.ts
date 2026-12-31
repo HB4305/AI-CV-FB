@@ -47,7 +47,10 @@ export function cvRoutes({ store, limiter, cookieSecure, stats }: AppDeps): Rout
     const oldId = readSessionId(req);
     if (oldId) await store.delete(oldId);
 
-    setSessionCookie(res, await store.create(text, jobDescription), cookieSecure);
+    // Sent by a page that shows the notice about the history. A tab that was opened before the
+    // notice changed does not send it, so nothing of its CV is kept.
+    const keepHistory = req.get("X-Privacy-Notice") === "history";
+    setSessionCookie(res, await store.create(text, jobDescription, keepHistory), cookieSecure);
     stats.count("upload");
     res.status(201).json({ fileName: req.file.originalname, truncated });
   });

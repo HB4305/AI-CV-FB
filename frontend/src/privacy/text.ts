@@ -1,7 +1,7 @@
 // The words of the privacy page. Every sentence describes what the code does: change them together
 // with the session (30 minutes), the hourly limits (IP address and uploaded CV), the cookie, the logs,
-// the daily totals (backend/src/stats.ts) and the companies in backend/src/ai/providers.ts. And change
-// the date.
+// the daily totals (backend/src/stats.ts), the history (backend/src/history) and the companies in
+// backend/src/ai/providers.ts. And change the date.
 import type { Language } from "../api/types";
 
 export const CONTACT_EMAIL = "hoaichaobai@gmail.com";
@@ -30,7 +30,7 @@ const en: PrivacyText = {
       {
         title: "What we use",
         points: [
-          "The text of your CV, the job description if you add one, and your questions: only to write the review and the answers.",
+          "The text of your CV, the job description if you add one, and your questions: to write the review and the answers. The site owner reads the saved reviews and chats to improve the answers.",
           "Your IP address, and how many times the AI is asked about your CV: only to limit the number of requests in an hour.",
           "Totals of what happens in the app: uploads, reviews, questions, errors and your answers to “Was this helpful?”. They are not linked to you and contain nothing from your CV or your chat.",
           "One cookie, which connects your browser to your CV, and your choice of language, saved in your browser. There are no ads and no tracking.",
@@ -40,7 +40,8 @@ const en: PrivacyText = {
         title: "How long we keep it",
         points: [
           "The PDF file is never saved. We read its text and drop the file.",
-          "The text of the CV, the job description, the review and the chat are deleted when you press Start over, or after 30 minutes of inactivity.",
+          "The text of the CV and the job description are deleted when you press Start over, or after 30 minutes of inactivity.",
+          "The review and the chat, which can quote your CV, are kept for 30 days and then deleted. Start over does not delete them. They are saved without your file name or IP address.",
           "The totals are kept for 90 days.",
           "Your IP address and these counts are deleted from our database after an hour at most.",
           "Our logs contain error codes and times. They never contain your CV, your questions or the answers.",
@@ -58,9 +59,9 @@ const en: PrivacyText = {
       {
         title: "Your choices",
         points: [
-          "You can delete everything yourself at any time with Start over.",
+          "Start over deletes your CV and job description at once. It does not delete the saved review and chat.",
           "You can remove your phone number, address or date of birth from the CV before you upload it. The review does not need them.",
-          "You can ask us what we have about you, or ask us to correct or delete it. There are no accounts, so 30 minutes after your last visit there is normally nothing left to find.",
+          "To have a saved review or chat deleted before the 30 days are over, or to ask what we have about you, write to us. There are no accounts or names, so tell us when you used the app and what you asked.",
         ],
       },
     ],
@@ -104,7 +105,7 @@ const vi: PrivacyText = {
       {
         title: "Chúng tôi dùng gì",
         points: [
-          "Nội dung chữ trong CV, mô tả công việc nếu bạn thêm vào, và câu hỏi của bạn: chỉ để viết nhận xét và câu trả lời.",
+          "Nội dung chữ trong CV, mô tả công việc nếu bạn thêm vào, và câu hỏi của bạn: để viết nhận xét và câu trả lời. Chủ trang đọc các nhận xét và cuộc trò chuyện được lưu để cải thiện câu trả lời.",
           "Địa chỉ IP và số lần AI được hỏi về CV của bạn: chỉ để giới hạn số yêu cầu mỗi giờ.",
           "Số đếm tổng về những gì xảy ra trong ứng dụng: lượt tải CV, nhận xét, câu hỏi, lỗi và câu trả lời của bạn cho “Có hữu ích không?”. Các số này không gắn với bạn và không có nội dung nào từ CV hay cuộc trò chuyện.",
           "Một cookie để nối trình duyệt với CV của bạn, và ngôn ngữ bạn chọn, lưu trong trình duyệt. Không có quảng cáo và không theo dõi bạn.",
@@ -114,7 +115,8 @@ const vi: PrivacyText = {
         title: "Chúng tôi giữ trong bao lâu",
         points: [
           "File PDF không bao giờ được lưu. Chúng tôi chỉ đọc chữ trong file rồi bỏ file đi.",
-          "Nội dung CV, mô tả công việc, nhận xét và cuộc trò chuyện được xóa khi bạn bấm Làm lại, hoặc sau 30 phút không hoạt động.",
+          "Nội dung CV và mô tả công việc được xóa khi bạn bấm Làm lại, hoặc sau 30 phút không hoạt động.",
+          "Nhận xét và cuộc trò chuyện, có thể trích vài phần trong CV, được giữ 30 ngày rồi xóa. Nút Làm lại không xóa chúng. Chúng được lưu không kèm tên file hay địa chỉ IP.",
           "Các số đếm tổng được giữ 90 ngày.",
           "Địa chỉ IP và các số lần này được xóa khỏi cơ sở dữ liệu của chúng tôi sau tối đa một giờ.",
           "Nhật ký hệ thống chỉ có mã lỗi và thời gian, không bao giờ có CV, câu hỏi hay câu trả lời.",
@@ -132,9 +134,9 @@ const vi: PrivacyText = {
       {
         title: "Lựa chọn của bạn",
         points: [
-          "Bạn có thể tự xóa mọi thứ bất cứ lúc nào bằng nút Làm lại.",
+          "Nút Làm lại xóa CV và mô tả công việc ngay. Nút này không xóa nhận xét và cuộc trò chuyện đã lưu.",
           "Bạn có thể bỏ số điện thoại, địa chỉ hoặc ngày sinh khỏi CV trước khi tải lên. Nhận xét không cần những thông tin này.",
-          "Bạn có thể hỏi chúng tôi đang giữ gì về bạn, hoặc yêu cầu sửa hay xóa. Ứng dụng không có tài khoản, nên 30 phút sau lần dùng cuối, thường không còn gì để tìm.",
+          "Muốn xóa nhận xét hoặc cuộc trò chuyện đã lưu trước 30 ngày, hoặc hỏi chúng tôi đang giữ gì về bạn, hãy viết cho chúng tôi. Ứng dụng không có tài khoản hay tên, nên hãy cho biết bạn dùng lúc nào và đã hỏi gì.",
         ],
       },
     ],

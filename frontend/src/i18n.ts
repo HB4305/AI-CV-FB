@@ -24,7 +24,7 @@ const en = {
   uploading: (percent: number) => `Uploading ${percent}%`,
   readingCv: "Reading your CV…",
   privacy:
-    "Your CV is not used to train AI. We send your CV, your job description and your questions to Cloudflare, whose AI writes the answers. Cloudflare says that it does not keep them or train on them. Our server deletes your CV, the review and the chat when you start over, or after 30 minutes of inactivity.",
+    "Your CV is not used to train AI. We send your CV, your job description and your questions to Cloudflare, whose AI writes the answers. Cloudflare says that it does not keep them or train on them. Our server deletes your CV text and job description when you start over, or after 30 minutes of inactivity. The review and the chat, which can quote your CV, are kept for 30 days so that the site owner can read them and improve the answers.",
   agree: "By uploading a CV, you agree to this and to our terms.",
   privacyLink: "Privacy and terms (opens in a new tab)",
   truncated: "Your CV is long, so we only read the first 12,000 characters.",
@@ -117,7 +117,7 @@ const vi: typeof en = {
   uploading: (percent) => `Đang tải lên ${percent}%`,
   readingCv: "Đang đọc CV…",
   privacy:
-    "CV của bạn không được dùng để huấn luyện AI. CV, mô tả công việc và câu hỏi của bạn được gửi tới Cloudflare để AI viết câu trả lời. Cloudflare cam kết không lưu lại và không dùng chúng để huấn luyện AI. Máy chủ của chúng tôi xóa CV, nhận xét và cuộc trò chuyện khi bạn bấm Làm lại, hoặc sau 30 phút không hoạt động.",
+    "CV của bạn không được dùng để huấn luyện AI. CV, mô tả công việc và câu hỏi của bạn được gửi tới Cloudflare để AI viết câu trả lời. Cloudflare cam kết không lưu lại và không dùng chúng để huấn luyện AI. Máy chủ của chúng tôi xóa nội dung CV và mô tả công việc khi bạn bấm Làm lại, hoặc sau 30 phút không hoạt động. Nhận xét và cuộc trò chuyện, có thể trích vài phần trong CV, được giữ 30 ngày để chủ trang đọc và cải thiện câu trả lời.",
   agree: "Khi tải CV lên, bạn đồng ý với những điều này và với điều khoản của chúng tôi.",
   privacyLink: "Riêng tư và điều khoản (mở tab mới)",
   truncated: "CV của bạn dài nên chỉ 12.000 ký tự đầu được đọc.",

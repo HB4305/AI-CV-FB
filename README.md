@@ -224,6 +224,9 @@ something below changes.
   if there is one. The row is found by a hash of the session id, so reading the table opens nobody's
   session. The tables are not offered by Supabase's public API.
 - Both are deleted on **Start over**, or after 30 minutes without activity.
+- The review and the chat, which can quote the CV, are also kept for 30 days so that the admin can
+  read them (`backend/src/history`). They have no file name or IP address, and **Start over** does
+  not delete them. Only CVs sent by a page that shows the notice about this are kept.
 - The cookie is `HttpOnly`, `SameSite=Strict` and, in production, `Secure`.
 - Logs hold error codes, request paths, provider names, outcomes and durations. No CV text, question
   or answer.

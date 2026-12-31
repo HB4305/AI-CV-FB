@@ -8,6 +8,7 @@ import { createApp } from "./app.js";
 import { loadConfig } from "./config.js";
 import { MemoryCounter, PostgresCounter, reserveNeurons } from "./dailyBudget.js";
 import { connectDb } from "./db.js";
+import { MemoryHistoryStore, PostgresHistoryStore } from "./history/historyStore.js";
 import { MemoryRateLimiter, PostgresRateLimiter } from "./rateLimit.js";
 import { MemoryStore } from "./session/memoryStore.js";
 import { PostgresStore } from "./session/postgresStore.js";
@@ -32,6 +33,7 @@ if (!db) {
 
 const app = createApp({
   admins,
+  history: db ? new PostgresHistoryStore(db) : new MemoryHistoryStore(),
   prompts: db ? new PostgresPromptStore(db) : new MemoryPromptStore(),
   store: db ? new PostgresStore(db) : new MemoryStore(),
   limiter: db ? new PostgresRateLimiter(db) : new MemoryRateLimiter(),

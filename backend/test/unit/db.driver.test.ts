@@ -5,6 +5,7 @@ import postgres from "postgres";
 import { beforeAll, describe, expect, it } from "vitest";
 import { PostgresAdminStore } from "../../src/admin/adminStore.js";
 import { PostgresPromptStore } from "../../src/ai/promptStore.js";
+import { historyIdOf, PostgresHistoryStore } from "../../src/history/historyStore.js";
 import { PostgresCounter } from "../../src/dailyBudget.js";
 import { connectDb } from "../../src/db.js";
 import { PostgresRateLimiter } from "../../src/rateLimit.js";
@@ -65,5 +66,15 @@ describe.skipIf(!url)("connectDb with a real Postgres", () => {
     await prompts.save("Be brief.", who);
     expect(await prompts.current()).toBe("Be brief.");
     expect((await prompts.versions())[0]).toMatchObject({ body: "Be brief.", createdBy: who });
+
+    const history = new PostgresHistoryStore(db);
+    const conversation = historyIdOf(who);
+    await history.save(conversation, { reviews: {}, turns: [turn] });
+    expect(await history.get(conversation)).toMatchObject({ reviews: {}, turns: [turn] });
+    expect((await history.list(0)).items).toContainEqual(
+      expect.objectContaining({ id: conversation, questionCount: 1, firstQuestion: "Q" }),
+    );
+    await history.delete(conversation);
+    expect(await history.get(conversation)).toBeNull();
   });
 });

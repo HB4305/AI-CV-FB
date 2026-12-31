@@ -39,3 +39,14 @@ test("has the same sections and points in both languages", () => {
     );
   expect(shape("vi")).toEqual(shape("en"));
 });
+
+// Start over does not delete the history, so the page must not say that it deletes everything.
+test("says that reviews and chats are kept for 30 days, in both languages", () => {
+  const points = (language: "en" | "vi") =>
+    PRIVACY[language].privacy.sections.flatMap((section) => section.points).join(" ");
+
+  expect(points("en")).toContain("are kept for 30 days and then deleted. Start over does not delete them.");
+  expect(points("vi")).toContain("được giữ 30 ngày rồi xóa. Nút Làm lại không xóa chúng.");
+  expect(points("en")).not.toContain("delete everything");
+  expect(points("vi")).not.toContain("xóa mọi thứ");
+});

@@ -3,6 +3,7 @@ import type { AdminStore } from "./admin/adminStore.js";
 import type { AiGateway } from "./ai/gateway.js";
 import type { PromptStore } from "./ai/promptStore.js";
 import { toApiError } from "./errors.js";
+import type { HistoryStore } from "./history/historyStore.js";
 import type { RateLimiter } from "./rateLimit.js";
 import { adminRoutes } from "./routes/admin.js";
 import { chatRoutes, toSseEvent } from "./routes/chat.js";
@@ -21,6 +22,7 @@ export type AppDeps = {
   stats: Stats;
   admins: AdminStore;
   prompts: PromptStore;
+  history: HistoryStore;
   cookieSecure: boolean;
   // Keeps the server running until `work` is done, even after the response has gone.
   keepAlive: (work: Promise<unknown>) => void;

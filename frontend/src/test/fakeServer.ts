@@ -96,6 +96,7 @@ export class FakeXhr {
   method = "";
   url = "";
   body: FormData | null = null;
+  headers: Record<string, string> = {};
   status = 0;
   responseText = "";
   aborted = false;
@@ -107,6 +108,10 @@ export class FakeXhr {
   open(method: string, url: string) {
     this.method = method;
     this.url = url;
+  }
+
+  setRequestHeader(name: string, value: string) {
+    this.headers[name] = value;
   }
 
   send(body: FormData) {
