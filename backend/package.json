@@ -9,18 +9,21 @@
     "eval:injection": "tsx --env-file-if-exists=../.env scripts/evalInjection.ts",
     "typecheck": "tsc --noEmit",
     "test:unit": "vitest run test/unit --passWithNoTests",
-    "test:integration": "vitest run test/integration"
+    "test:integration": "vitest run test/integration",
+    "db:migrate": "tsx --env-file-if-exists=../.env.admin scripts/migrate.ts"
   },
   "dependencies": {
     "@upstash/redis": "^1.41.1",
     "@vercel/functions": "^4.0.8",
     "express": "^5.3.0",
     "multer": "^2.5.0",
+    "postgres": "^4.4.0",
     "unpdf": "^3.1.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@cantoo/pdf-lib": "^2.11.1",
+    "@electric-sql/pglite": "^0.6.4",
     "@types/express": "^5.0.6",
     "@types/multer": "^2.3.0",
     "@types/node": "^22.20.8",

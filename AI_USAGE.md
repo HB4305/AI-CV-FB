@@ -881,3 +881,20 @@ The tool was Claude Code (Claude Opus 5.6, Claude Sonnet 5.6 and Claude Sonnet 4
 
 - Proposed a button, showed a sketch, and after my yes wrote the tests first and then the code.
 - Sent me pictures of the screen before putting it on the live app.
+
+## Postgres and admin page, step 1: the database layer
+
+**Tool:** Claude Code (Claude Sonnet 5.6)
+
+**What I did**
+
+- Asked for Postgres on Supabase and an `/admin` page where I can change the system prompt and read
+  the chat history without a deploy. I asked for a plan before any code.
+- Chose to keep the history of every user, a login of our own, and editing the whole prompt.
+
+**What the AI did**
+
+- Wrote the design and the plan, then the tables and a small database layer. Nothing in the app
+  uses it yet.
+- Tests run on PGlite, a Postgres inside Node. CI also starts a real Postgres and tries the driver
+  that runs on Vercel.

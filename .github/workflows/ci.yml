@@ -11,6 +11,16 @@ jobs:
   check:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
+    # A throwaway database, to test the driver that talks to Supabase.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     strategy:
       fail-fast: false
       matrix:
@@ -28,6 +38,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run ${{ matrix.script }}
+        env:
+          # Only the unit tests of the database driver use it.
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
 
   # The browser tests. Chromium only, and no API keys: the AI is a fake.
   e2e:

@@ -1,0 +1,39 @@
+// The database: Supabase Postgres, or PGlite in tests. Values are never part of the SQL text.
+// JSON is passed as text ($1::text::jsonb), so that both drivers send it the same way.
+import postgres from "postgres";
+import { AppError } from "./errors.js";
+
+export type Db = {
+  query<Row = Record<string, unknown>>(text: string, params?: unknown[]): Promise<Row[]>;
+};
+
+type Run = (text: string, params: unknown[]) => Promise<unknown[]>;
+
+// Fail fast, so a user never waits long for a broken database.
+const TIMEOUT_MS = 3_000;
+
+export function createDb(run: Run): Db {
+  return {
+    async query<Row>(text: string, params: unknown[] = []): Promise<Row[]> {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const late = new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => reject(new Error("timeout")), TIMEOUT_MS);
+      });
+      try {
+        return (await Promise.race([run(text, params), late])) as Row[];
+      } catch {
+        // Drop the original error: a database can quote a value in it, with the CV or an IP address.
+        throw new AppError("STORAGE_UNAVAILABLE");
+      } finally {
+        clearTimeout(timer);
+      }
+    },
+  };
+}
+
+// `url` is the "Transaction pooler" connection string of Supabase. That pooler has no prepared
+// statements, and each instance of the server needs only a few connections.
+export function connectDb(url: string): Db {
+  const sql = postgres(url, { prepare: false, max: 3, idle_timeout: 20, connect_timeout: 3 });
+  return createDb(async (text, params) => [...(await sql.unsafe(text, params as never[]))]);
+}
