@@ -28,6 +28,18 @@ export type ConversationGroup = {
 };
 export type Conversation = { id: string; updatedAt: string; reviews: Reviews; turns: Turn[] };
 
+export type DayUsage = {
+  date: string; // UTC
+  upload: number;
+  review: number;
+  translation: number;
+  question: number;
+  asked: number; // uploads that got at least one question
+  helpful: number;
+  notHelpful: number;
+  serverErrors: number;
+};
+
 export const fetchMe = () => request<{ username: string }>("GET", "/api/admin/me");
 export const login = (username: string, password: string) =>
   request<{ username: string }>("POST", "/api/admin/login", undefined, { username, password });
@@ -39,6 +51,8 @@ export const fetchPrompt = () => request<AdminPrompt>("GET", "/api/admin/prompt"
 export const savePrompt = (prompt: string) =>
   request<void>("PUT", "/api/admin/prompt", undefined, { prompt });
 export const resetPrompt = () => request<void>("DELETE", "/api/admin/prompt");
+
+export const fetchUsage = () => request<{ days: DayUsage[] }>("GET", "/api/admin/stats");
 
 export const fetchConversations = (page: number) =>
   request<{ groups: ConversationGroup[]; hasMore: boolean }>(

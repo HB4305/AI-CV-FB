@@ -1,4 +1,4 @@
-// The page of the site owner: the prompt, the chat history and the password. Vietnamese until
+// The page of the site owner: the prompt, the chat history, the usage numbers and the password. Vietnamese until
 // another language is chosen.
 import { useCallback, useEffect, useState } from "react";
 import { toApiError } from "../api/client";
@@ -12,8 +12,9 @@ import { LoginForm } from "./LoginForm";
 import { PasswordForm } from "./PasswordForm";
 import { PromptEditor } from "./PromptEditor";
 import { ADMIN_TEXT } from "./text";
+import { UsageView } from "./UsageView";
 
-const TABS = ["prompt", "history", "password"] as const;
+const TABS = ["prompt", "history", "usage", "password"] as const;
 type Tab = (typeof TABS)[number];
 
 export function AdminApp() {
@@ -101,7 +102,7 @@ export function AdminApp() {
 
           {username && (
             <div hidden={expired} className="space-y-4">
-              <nav className="flex gap-2 border-b border-slate-300 pb-3">
+              <nav className="flex flex-wrap gap-2 border-b border-slate-300 pb-3">
                 {TABS.map((name) => (
                   <button
                     key={name}
@@ -114,11 +115,12 @@ export function AdminApp() {
                   </button>
                 ))}
               </nav>
-              {/* The prompt and the password stay when another tab is open. The history is read again. */}
+              {/* The prompt and the password stay when another tab is open. The history and the numbers are read again. */}
               <div hidden={tab !== "prompt"}>
                 <PromptEditor loggedIn={!expired} onExpired={onExpired} />
               </div>
               {tab === "history" && <HistoryList key={logins} onExpired={onExpired} />}
+              {tab === "usage" && <UsageView key={logins} onExpired={onExpired} />}
               <div hidden={tab !== "password"}>
                 <PasswordForm onExpired={onExpired} />
               </div>

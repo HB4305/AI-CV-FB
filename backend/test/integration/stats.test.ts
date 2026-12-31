@@ -1,6 +1,9 @@
 // What is counted while somebody uses the app, the vote, and the status the watcher reads.
 import { randomUUID } from "node:crypto";
+import request from "supertest";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { MemoryAdminStore } from "../../src/admin/adminStore.js";
+import { createAdmin } from "../../src/admin/auth.js";
 import { ProviderError } from "../../src/ai/types.js";
 import { MemoryTallyStore, Stats } from "../../src/stats.js";
 import { fakeProvider, type FakeStep } from "../helpers/fakeProvider.js";
@@ -135,5 +138,28 @@ describe("GET /api/status", () => {
 
     expect(res.status).toBe(503);
     expect(res.body).toEqual({ status: "problem", problems: ["AI_UNAVAILABLE"] });
+  });
+});
+
+describe("GET /api/admin/stats", () => {
+  it("shows the last 14 days to an admin, and nothing to anybody else", async () => {
+    const admins = new MemoryAdminStore();
+    const password = await createAdmin(admins, "alex");
+    const stats = new Stats(new MemoryTallyStore());
+    const { app, agent } = testApp({ admins, stats });
+    await upload(agent, pdf);
+
+    const refused = await request(app).get("/api/admin/stats");
+    expect(refused.status).toBe(401);
+    expect(refused.body).not.toHaveProperty("days");
+
+    const admin = request.agent(app);
+    await admin.post("/api/admin/login").send({ username: "alex", password });
+    const res = await admin.get("/api/admin/stats");
+
+    expect(res.status).toBe(200);
+    expect(res.headers["cache-control"]).toBe("no-store");
+    expect(res.body.days).toHaveLength(14);
+    expect(res.body.days[0]).toMatchObject({ upload: 1, review: 0 });
   });
 });

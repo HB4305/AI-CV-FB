@@ -31,7 +31,7 @@ function conversationId(req: Request): string {
 }
 
 export function adminRoutes(deps: AppDeps): Router {
-  const { admins, limiter, prompts, history, cookieSecure } = deps;
+  const { admins, limiter, prompts, history, stats, cookieSecure } = deps;
   const router = Router();
 
   router.use((_req, res, next) => {
@@ -110,6 +110,11 @@ export function adminRoutes(deps: AppDeps): Router {
     const { username } = await requireAdmin(req);
     await prompts.save(null, username);
     res.status(204).end();
+  });
+
+  router.get("/stats", async (req, res) => {
+    await requireAdmin(req);
+    res.json({ days: await stats.usage(14) });
   });
 
   router.get("/conversations", async (req, res) => {

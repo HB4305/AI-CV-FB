@@ -59,6 +59,11 @@ test("an admin reads a visitor's chat and changes the prompt", async ({ page, br
   await expect(page.getByText("A clear CV. The results need more numbers.")).toBeVisible();
   await expectAccessible(page);
 
+  await page.getByRole("button", { name: "Số liệu" }).click();
+  const totals = page.getByRole("table", { name: "Tổng cộng" });
+  await expect(totals.getByRole("row", { name: /^Tải CV [1-9]/ })).toBeVisible();
+  await expectAccessible(page);
+
   await page.getByRole("button", { name: "Mật khẩu" }).click();
   await expectAccessible(page);
 

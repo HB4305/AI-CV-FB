@@ -36,6 +36,43 @@ describe.each<[string, () => Promise<TallyStore>]>([
     ]);
   });
 
+  it("sums up each day for the admin, without the mistakes of users", async () => {
+    stats.count("upload");
+    stats.count("question");
+    stats.count("first_question");
+    stats.count("feedback:review:yes");
+    stats.count("feedback:answer:yes");
+    stats.count("feedback:answer:no");
+    stats.error("AI_UNAVAILABLE");
+    stats.error("STORAGE_UNAVAILABLE");
+    stats.error("NOT_PDF");
+    stats.error("ADMIN_LOGIN_REQUIRED");
+    const nothing = {
+      upload: 0,
+      review: 0,
+      translation: 0,
+      question: 0,
+      asked: 0,
+      helpful: 0,
+      notHelpful: 0,
+      serverErrors: 0,
+    };
+
+    expect(await stats.usage(2)).toEqual([
+      {
+        ...nothing,
+        date: "2026-12-31",
+        upload: 1,
+        question: 1,
+        asked: 1,
+        helpful: 2,
+        notHelpful: 1,
+        serverErrors: 2,
+      },
+      { ...nothing, date: "2026-12-30" },
+    ]);
+  });
+
   it("reports a server error once it has happened 3 times", async () => {
     stats.error("AI_UNAVAILABLE");
     stats.error("AI_UNAVAILABLE");
