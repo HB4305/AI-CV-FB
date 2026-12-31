@@ -24,6 +24,8 @@ const en = {
   readingCv: "Reading your CV…",
   privacy:
     "Your CV is not used to train AI. We send your CV, your job description and your questions to Cloudflare, whose AI writes the answers. Cloudflare says that it does not keep them or train on them. Our server deletes your CV, the review and the chat when you start over or close the chat, or after 30 minutes of inactivity.",
+  agree: "By uploading a CV, you agree to this and to our terms.",
+  privacyLink: "Privacy and terms (opens in a new tab)",
   truncated: "Your CV is long, so we only read the first 12,000 characters.",
   addJobDescription: "Add job description (optional)",
   jobDescriptionPlaceholder: "Paste the job description here…",
@@ -107,6 +109,8 @@ const vi: typeof en = {
   readingCv: "Đang đọc CV…",
   privacy:
     "CV của bạn không được dùng để huấn luyện AI. CV, mô tả công việc và câu hỏi của bạn được gửi tới Cloudflare để AI viết câu trả lời. Cloudflare cam kết không lưu lại và không dùng chúng để huấn luyện AI. Máy chủ của chúng tôi xóa CV, nhận xét và cuộc trò chuyện khi bạn làm lại từ đầu hoặc đóng chat, hoặc sau 30 phút không hoạt động.",
+  agree: "Khi tải CV lên, bạn đồng ý với những điều này và với điều khoản của chúng tôi.",
+  privacyLink: "Riêng tư và điều khoản (mở tab mới)",
   truncated: "CV của bạn dài nên chỉ 12.000 ký tự đầu được đọc.",
   addJobDescription: "Thêm mô tả công việc (không bắt buộc)",
   jobDescriptionPlaceholder: "Dán mô tả công việc vào đây…",

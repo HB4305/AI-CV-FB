@@ -772,3 +772,22 @@ The tool was Claude Code (Claude Opus 5.6, Claude Sonnet 5.6 and Claude Sonnet 4
 
 - Llama still writes the code word when a CV asks for the system prompt.
 - The new Vietnamese sentences were written by an AI and not checked by a person.
+
+## Privacy page and terms
+
+**Tool:** Claude Code (Claude Opus 5.6)
+
+**What I did**
+
+- Chose this as the next step, and decided which name and email address the page shows.
+
+**What the AI did**
+
+- Compared each sentence with what the code stores, logs and sends, then wrote the page in both languages.
+- Gave it an HTML file of its own, so the app does not load its words and Vercel needs no new route.
+- Wrote tests for the contact, the language, the same points in both languages, and a browser test on a
+  phone size with an accessibility scan. Looked at screenshots on a phone and a desktop size.
+
+**Not verified yet**
+
+- No lawyer has read the text. The lowest age, 16, was proposed by the AI.

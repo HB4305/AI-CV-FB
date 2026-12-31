@@ -42,6 +42,10 @@ test("shows the heading, the upload area and the privacy notice", async () => {
   expect(screen.getByRole("heading", { name: "CV Feedback" })).toBeInTheDocument();
   expect(await uploadInput()).toBeInTheDocument();
   expect(screen.getByText(NOTICE)).toBeInTheDocument();
+  // In a new tab, so that a pasted job description is not lost.
+  const link = screen.getByRole("link", { name: "Privacy and terms (opens in a new tab)" });
+  expect(link).toHaveAttribute("href", "/privacy/");
+  expect(link).toHaveAttribute("target", "_blank");
   expect(screen.queryByRole("button", { name: "Start over" })).not.toBeInTheDocument();
 });
 

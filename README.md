@@ -194,6 +194,10 @@ one day.
 
 ## Your data
 
+For users, the page [/privacy/](https://ai-cv-fb.vercel.app/privacy/) says this in both languages, with the
+terms and a contact. Its words are in `frontend/src/privacy/text.ts`: change them, and the date, whenever
+something below changes.
+
 - The PDF is never written to disk. Only its text is stored, in Redis, under a random session id,
   together with the job description if there is one.
 - Both are deleted on **Start over** or **Close chat**, or after 30 minutes without activity.
@@ -272,6 +276,7 @@ with green lint, typecheck, unit, integration, build and e2e checks.
 ## Not checked yet
 
 - The Vietnamese words on the page were written by an AI and not checked by a second person.
+- The privacy page and the terms were written by an AI and not checked by a lawyer.
 - Each model was tried with the real service, but the switch from Gemma to Llama only in tests with a
   fake AI.
 - The daily limit has only been reached in tests, never with the real services.
