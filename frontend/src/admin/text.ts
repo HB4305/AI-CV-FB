@@ -6,7 +6,7 @@ const vi = {
   title: "Quản trị",
   pageTitle: "Quản trị - Nhận xét CV",
   logOut: "Đăng xuất",
-  tabs: { prompt: "Prompt", history: "Lịch sử", password: "Mật khẩu" },
+  tabs: { prompt: "Prompt", history: "Lịch sử", usage: "Số liệu", password: "Mật khẩu" },
   loading: "Đang tải…",
   expired: "Phiên đăng nhập đã hết. Đăng nhập lại để tiếp tục, chữ bạn đang sửa vẫn còn.",
 
@@ -46,6 +46,24 @@ const vi = {
   previous: "Trang trước",
   next: "Trang sau",
 
+  usageNote:
+    "Đếm số lần dùng chức năng, chưa đếm số người vào trang. Gồm cả lượt bạn tự thử. Ngày mới bắt đầu lúc 7:00 sáng giờ Việt Nam.",
+  totals: "Tổng cộng",
+  byDay: "Từng ngày",
+  today: "Hôm nay",
+  lastDays: (count: number) => `${count} ngày`,
+  noUse: (count: number) => `Chưa có lượt dùng nào trong ${count} ngày này.`,
+  metrics: {
+    upload: "Tải CV",
+    review: "Chấm CV",
+    translation: "Dịch bài chấm",
+    asked: "CV có hỏi thêm",
+    question: "Câu hỏi",
+    helpful: "Đánh giá hữu ích",
+    notHelpful: "Đánh giá không hữu ích",
+    serverErrors: "Lỗi do app hoặc AI",
+  },
+
   currentPassword: "Mật khẩu hiện tại",
   newPassword: "Mật khẩu mới (ít nhất 12 ký tự)",
   newPasswordAgain: "Nhập lại mật khẩu mới",
@@ -60,7 +78,7 @@ const en: typeof vi = {
   title: "Admin",
   pageTitle: "Admin - CV Feedback",
   logOut: "Log out",
-  tabs: { prompt: "Prompt", history: "History", password: "Password" },
+  tabs: { prompt: "Prompt", history: "History", usage: "Usage", password: "Password" },
   loading: "Loading…",
   expired: "Your login has ended. Log in again to go on, the text you are editing is still there.",
 
@@ -100,6 +118,24 @@ const en: typeof vi = {
   previous: "Previous page",
   next: "Next page",
 
+  usageNote:
+    "Counts how often the features are used, not how many people visit. Your own tries are included. A new day starts at 00:00 UTC.",
+  totals: "Totals",
+  byDay: "Day by day",
+  today: "Today",
+  lastDays: (count) => `${count} ${count === 1 ? "day" : "days"}`,
+  noUse: (count) => `Nothing was used in these ${count} days.`,
+  metrics: {
+    upload: "CVs uploaded",
+    review: "CVs reviewed",
+    translation: "Reviews translated",
+    asked: "CVs with follow-up",
+    question: "Questions",
+    helpful: "Marked helpful",
+    notHelpful: "Marked not helpful",
+    serverErrors: "App or AI errors",
+  },
+
   currentPassword: "Current password",
   newPassword: "New password (at least 12 characters)",
   newPasswordAgain: "New password again",
@@ -120,6 +156,8 @@ export function useFormats() {
   const locale = LOCALES[useLanguage()];
   return {
     dateText: (iso: string) => new Date(iso).toLocaleString(locale),
+    // A date without a time, such as 2026-12-31, read as that day everywhere.
+    dayText: (date: string) => new Date(date).toLocaleDateString(locale, { timeZone: "UTC" }),
     numberText: (n: number) => n.toLocaleString(locale),
   };
 }

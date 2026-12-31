@@ -151,6 +151,7 @@ the prices are constants in `backend/src/ai/providers.ts`.
   hidden in a CV are part of it.
 - **Lịch sử:** the reviews and chats of the last 30 days, grouped by browser, and a button to
   delete one.
+- **Số liệu:** the daily totals below, for today, the last 14 days and day by day.
 - **Mật khẩu:** change it. Other browsers are logged out.
 
 There is no sign-up. With `DATABASE_URL` in `.env.admin`, `npm run admin:create -- <name>` creates an
@@ -166,8 +167,8 @@ are stored as scrypt hashes, and one address may try 10 an hour.
 questions, sessions with a first question, errors by code and the answers to "Was this helpful?". They
 count events, not people, and hold nothing about who or what. Days are UTC.
 
-To read them, put `DATABASE_URL` in `.env.admin` and run `npm run stats`. Or open the table
-`app.tallies` in the Supabase SQL editor.
+To read them, open the Số liệu tab of `/admin/`. It leaves out the errors that are the user's
+mistake; for every error code, put `DATABASE_URL` in `.env.admin` and run `npm run stats`.
 
 **Alerts.** `.github/workflows/watch.yml` asks `/api/status` once an hour. It answers 503 after 3 or
 more server errors (AI, storage, internal, daily limit) in this hour and the one before it. Then, or

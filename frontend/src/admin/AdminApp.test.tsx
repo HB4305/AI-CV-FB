@@ -30,6 +30,19 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const day = (date: string, counts: Record<string, number> = {}) => ({
+  date,
+  upload: 0,
+  review: 0,
+  translation: 0,
+  question: 0,
+  asked: 0,
+  helpful: 0,
+  notHelpful: 0,
+  serverErrors: 0,
+  ...counts,
+});
+
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 const type = (label: string | RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -224,6 +237,49 @@ test("shows one conversation, and asks before deleting it", async () => {
   expect(await screen.findByText("Chưa có cuộc chat nào.")).toBeInTheDocument();
 });
 
+test("shows what was used today, in all the days, and day by day", async () => {
+  stubFetch({
+    ...loggedIn,
+    "GET /api/admin/stats": () =>
+      json({
+        days: [
+          day("2031-03-05", { upload: 1_200, review: 6 }),
+          day("2031-03-04"),
+          day("2031-03-03", { upload: 2 }),
+        ],
+      }),
+  });
+  render(<AdminApp />);
+  await editor();
+
+  click("Số liệu");
+
+  const table = await screen.findByRole("table", { name: "Tổng cộng" });
+  const cells = (name: RegExp) =>
+    within(within(table).getByRole("row", { name }))
+      .getAllByRole("cell")
+      .map((cell) => cell.textContent);
+  expect(within(table).getByRole("columnheader", { name: "3 ngày" })).toBeInTheDocument();
+  expect(cells(/^Tải CV/)).toEqual(["1.200", "1.202"]);
+  expect(cells(/^Chấm CV/)).toEqual(["6", "6"]);
+  // Only the days with something are listed.
+  const days = within(screen.getByRole("region", { name: "Từng ngày" })).getAllByRole("listitem");
+  expect(days.map((item) => item.textContent)).toEqual([
+    "5/3/2031Tải CV: 1.200 · Chấm CV: 6",
+    "3/3/2031Tải CV: 2",
+  ]);
+});
+
+test("says when nothing was used yet", async () => {
+  stubFetch({ ...loggedIn, "GET /api/admin/stats": () => json({ days: [day("2031-03-05")] }) });
+  render(<AdminApp />);
+  await editor();
+
+  click("Số liệu");
+
+  expect(await screen.findByText("Chưa có lượt dùng nào trong 1 ngày này.")).toBeInTheDocument();
+});
+
 test("shows the chats of one browser together, under a short name", async () => {
   stubFetch({
     ...loggedIn,
@@ -258,7 +314,7 @@ test("is in Vietnamese until another language is chosen, and remembers it", asyn
 
   expect(screen.getByRole("heading", { name: "Admin" })).toBeInTheDocument();
   expect(screen.getByRole("textbox", { name: "AI prompt" })).toHaveValue(PROMPT);
-  for (const name of ["Prompt", "History", "Password", "Log out", "Save", "Restore default"]) {
+  for (const name of ["Prompt", "History", "Usage", "Password", "Log out", "Save", "Restore default"]) {
     expect(screen.getByRole("button", { name })).toBeInTheDocument();
   }
   expect(document.documentElement.lang).toBe("en");

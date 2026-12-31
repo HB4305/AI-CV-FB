@@ -20,6 +20,19 @@ const SERVER_ERRORS: ErrorCode[] = [
 ];
 const PROBLEM_AT = 3; // fewer can be one user pressing Retry once
 
+// What the admin page shows of one day.
+export type DayUsage = {
+  date: string;
+  upload: number;
+  review: number;
+  translation: number;
+  question: number;
+  asked: number; // uploads that got at least one question
+  helpful: number;
+  notHelpful: number;
+  serverErrors: number;
+};
+
 export interface TallyStore {
   // Adds 1 to a field of a key. The key is deleted `ttlSeconds` after its first count.
   increment(key: string, field: string, ttlSeconds: number): Promise<void>;
@@ -62,6 +75,24 @@ export class Stats {
     return Promise.all(
       dates.map(async (date) => ({ date, ...(await this.store.read(`stats:${date}`)) })),
     );
+  }
+
+  // Like `days`, with every number present. The mistakes of users are left out of the errors.
+  async usage(count: number): Promise<DayUsage[]> {
+    return (await this.days(count)).map((day) => {
+      const of = (field: string) => Number(day[field] ?? 0);
+      return {
+        date: day.date,
+        upload: of("upload"),
+        review: of("review"),
+        translation: of("translation"),
+        question: of("question"),
+        asked: of("first_question"),
+        helpful: of("feedback:review:yes") + of("feedback:answer:yes"),
+        notHelpful: of("feedback:review:no") + of("feedback:answer:no"),
+        serverErrors: SERVER_ERRORS.reduce((sum, code) => sum + of(`error:${code}`), 0),
+      };
+    });
   }
 
   // Counting must never fail a request or make it wait.
