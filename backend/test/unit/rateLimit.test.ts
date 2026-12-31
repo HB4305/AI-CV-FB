@@ -57,7 +57,7 @@ function fakeRedis() {
   return { multi, exec, counters };
 }
 
-async function hitTimes(limiter: RateLimiter, times: number, bucket: "upload" | "ai", ip: string) {
+async function hitTimes(limiter: RateLimiter, times: number, bucket: "upload" | "ai" | "feedback", ip: string) {
   let last = await limiter.hit(bucket, ip);
   for (let i = 1; i < times; i++) last = await limiter.hit(bucket, ip);
   return last;
@@ -82,6 +82,7 @@ describe.each<[string, () => RateLimiter]>([
   it.each([
     ["upload", 10],
     ["ai", 40],
+    ["feedback", 60],
   ] as const)("limits %s to %i per hour", async (bucket, limit) => {
     expect((await hitTimes(limiter, limit, bucket, "1.1.1.1")).allowed).toBe(true);
     expect((await limiter.hit(bucket, "1.1.1.1")).allowed).toBe(false);

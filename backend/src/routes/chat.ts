@@ -77,7 +77,7 @@ export function chatRoutes(deps: AppDeps): Router {
 }
 
 async function answer(
-  { store, limiter, ai }: AppDeps,
+  { store, limiter, ai, stats }: AppDeps,
   req: Request,
   res: Response,
   stop: AbortSignal,
@@ -132,5 +132,9 @@ async function answer(
   }));
   // False: the user deleted the session while the model was writing. Do not bring it back.
   if (!saved) throw new AppError("SESSION_EXPIRED");
+  if (!turn.stopped) {
+    stats.count("question");
+    if (!session.turns.length) stats.count("first_question");
+  }
   res.end(toSseEvent({ type: "done", tokens }));
 }

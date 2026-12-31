@@ -121,6 +121,10 @@ export async function fetchSession(): Promise<SavedSession | null> {
   return (await request<SavedSession | undefined>("GET", "/api/session")) ?? null;
 }
 
+export function sendFeedback(target: "review" | "answer", helpful: boolean): Promise<void> {
+  return request<void>("POST", "/api/feedback", undefined, { target, helpful });
+}
+
 export function deleteSession(): Promise<void> {
   return request<void>("DELETE", "/api/session");
 }

@@ -1,0 +1,19 @@
+# Asks the live app every hour whether users are seeing server errors. A failed run sends GitHub's
+# email to the owner of the repository. The run also fails when the site does not answer.
+name: Watch
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: >-
+          curl --fail-with-body --silent --show-error --max-time 30 --retry 3 --retry-delay 20
+          https://ai-cv-fb.vercel.app/api/status

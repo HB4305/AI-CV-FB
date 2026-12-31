@@ -5,6 +5,7 @@ import type { AiProvider } from "../../src/ai/types.js";
 import { createApp, type AppDeps } from "../../src/app.js";
 import { MemoryRateLimiter } from "../../src/rateLimit.js";
 import { MemoryStore } from "../../src/session/memoryStore.js";
+import { MemoryTallyStore, Stats } from "../../src/stats.js";
 import type { SessionStore } from "../../src/session/types.js";
 
 // An agent sends requests like a browser: it keeps cookies between them.
@@ -34,6 +35,7 @@ export function testApp(options: Options = {}): {
     cookieSecure: options.cookieSecure ?? false,
     ai: options.ai ?? createGateway({ providers: options.providers ?? [] }),
     keepAlive: options.keepAlive ?? (() => {}),
+    stats: options.stats ?? new Stats(new MemoryTallyStore()),
   });
   return { app, agent: request.agent(app), store };
 }

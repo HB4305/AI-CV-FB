@@ -84,6 +84,7 @@ test("the whole flow works with the keyboard only, and focus is always visible",
     page.getByRole("button", { name: "Close chat" }),
     conversation(page),
     page.getByRole("button", { name: "Copy" }).first(),
+    page.getByRole("button", { name: "Yes" }),
     chip,
     questionBox(page),
     page.getByRole("button", { name: "Send" }),
@@ -121,6 +122,14 @@ test("the whole flow works with the keyboard only, and focus is always visible",
   await page.keyboard.type("[slow] keyboard");
   await page.keyboard.press("Enter");
   await expect(conversation(page).getByText("Part 40 of a slow answer.")).toBeAttached();
+  // A vote under that answer. The focus moves to the thanks, which is not a stop of the Tab key:
+  // a button left at the end of the chat would scroll there, like a link.
+  const lastYes = page.getByRole("button", { name: "Yes" }).last();
+  await tabTo(page, lastYes, "Shift+Tab");
+  await expectVisibleFocus(page);
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Thanks for your feedback.")).toBeFocused();
+  await expectVisibleFocus(page);
   await tabTo(page, conversation(page), "Shift+Tab");
   await page.keyboard.press("Home");
   // Home scrolls smoothly. Wait until it has arrived.

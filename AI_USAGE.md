@@ -791,3 +791,28 @@ The tool was Claude Code (Claude Opus 5.6, Claude Sonnet 5.6 and Claude Sonnet 4
 **Not verified yet**
 
 - No lawyer has read the text. The lowest age, 16, was proposed by the AI.
+
+## Usage counts, alerts and feedback
+
+**Tool:** Claude Code (Claude Sonnet 5.6)
+
+**What I did**
+
+- Chose this as the next step.
+
+**What the AI did**
+
+- Proposed daily totals in the Redis the app already has, and an hourly GitHub Actions run as the alert,
+  so that no new company gets data and I need no new account.
+- Wrote the tests first, then the code. Ran every check and looked at the buttons on a phone size.
+
+**What was wrong and is fixed**
+
+- The new buttons at the end of the chat broke the keyboard test of "Jump to latest": tabbing onto them
+  scrolls to the end. The test now votes first.
+- On a phone the second button was on a line of its own.
+
+**Not verified yet**
+
+- The totals in the real Redis, and the alert email.
+- The new Vietnamese words were written by an AI and not checked by a person.

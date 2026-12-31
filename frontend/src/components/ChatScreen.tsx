@@ -7,6 +7,7 @@ import { useLanguage, useText } from "../i18n";
 import { buildMarkdown } from "../utils/buildMarkdown";
 import { ChatTurn } from "./ChatTurn";
 import { ErrorNotice } from "./ErrorNotice";
+import { Feedback } from "./Feedback";
 import { MessageBox } from "./MessageBox";
 import { PrivacyNotice } from "./PrivacyNotice";
 import { ReviewCards } from "./ReviewCards";
@@ -78,6 +79,8 @@ export function ChatScreen({ review, translation, savedTurns, truncated, onUploa
             />
           )}
           <ReviewCards review={review} truncated={truncated} />
+          {/* The key: a review in another language is asked about again. */}
+          <Feedback key={review.verdict} target="review" />
           <button type="button" className="button" onClick={downloadMarkdown}>
             {text.downloadMarkdown}
           </button>

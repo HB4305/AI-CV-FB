@@ -8,6 +8,7 @@ import { MemoryCounter, RedisCounter, reserveNeurons } from "./dailyBudget.js";
 import { MemoryRateLimiter, RedisRateLimiter } from "./rateLimit.js";
 import { MemoryStore } from "./session/memoryStore.js";
 import { RedisStore } from "./session/redisStore.js";
+import { MemoryTallyStore, RedisTallyStore, Stats } from "./stats.js";
 
 const config = loadConfig(process.env);
 
@@ -34,6 +35,7 @@ const app = createApp({
     // The log gets the provider, the outcome and the time only.
     log: (event) => console.log(event),
   }),
+  stats: new Stats(redis ? new RedisTallyStore(redis) : new MemoryTallyStore(), waitUntil),
   cookieSecure: config.production,
   keepAlive: waitUntil, // does nothing outside Vercel
 });
