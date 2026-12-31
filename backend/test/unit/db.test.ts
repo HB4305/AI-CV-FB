@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createDb } from "../../src/db.js";
+import { connectionOptions, createDb } from "../../src/db.js";
 import { SCHEMA, TABLES, testDb } from "../helpers/testDb.js";
 
 afterEach(() => {
@@ -64,5 +64,19 @@ describe("createDb", () => {
     await vi.advanceTimersByTimeAsync(3_000);
 
     await result;
+  });
+});
+
+// Without TLS, the text of a CV would cross the internet as it is.
+describe("connectionOptions", () => {
+  it("encrypts every connection that leaves the machine", () => {
+    const url = "postgres://user:secret@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres";
+
+    expect(connectionOptions(url)).toMatchObject({ ssl: "require", prepare: false });
+    expect(connectionOptions(url + "?sslmode=disable")).toMatchObject({ ssl: "require" });
+  });
+
+  it.each(["localhost", "127.0.0.1", "[::1]"])("does without it for a database on %s", (host) => {
+    expect(connectionOptions(`postgres://postgres:postgres@${host}:5432/postgres`).ssl).toBe(false);
   });
 });
