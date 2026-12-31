@@ -2,6 +2,7 @@
 // Nothing leaves this machine and no key is needed.
 import { fileURLToPath } from "node:url";
 import express from "express";
+import { MemoryAdminStore } from "../src/admin/adminStore.js";
 import { createGateway } from "../src/ai/gateway.js";
 import { ProviderError, type AiProvider } from "../src/ai/types.js";
 import { createApp } from "../src/app.js";
@@ -57,6 +58,7 @@ const app = createApp({
   cookieSecure: false, // plain http
   keepAlive: () => {},
   stats: new Stats(new MemoryTallyStore()),
+  admins: new MemoryAdminStore(),
 });
 app.use(express.static(fileURLToPath(new URL("../../frontend/dist", import.meta.url))));
 

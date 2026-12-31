@@ -1,7 +1,9 @@
 import express, { type ErrorRequestHandler, type Express } from "express";
+import type { AdminStore } from "./admin/adminStore.js";
 import type { AiGateway } from "./ai/gateway.js";
 import { toApiError } from "./errors.js";
 import type { RateLimiter } from "./rateLimit.js";
+import { adminRoutes } from "./routes/admin.js";
 import { chatRoutes, toSseEvent } from "./routes/chat.js";
 import { cvRoutes } from "./routes/cv.js";
 import { feedbackRoutes } from "./routes/feedback.js";
@@ -16,6 +18,7 @@ export type AppDeps = {
   limiter: RateLimiter;
   ai: AiGateway;
   stats: Stats;
+  admins: AdminStore;
   cookieSecure: boolean;
   // Keeps the server running until `work` is done, even after the response has gone.
   keepAlive: (work: Promise<unknown>) => void;
@@ -41,6 +44,7 @@ export function createApp(deps: AppDeps): Express {
     res.status(problems.length ? 503 : 200);
     res.json({ status: problems.length ? "problem" : "ok", problems });
   });
+  app.use("/api/admin", adminRoutes(deps));
   app.use("/api", cvRoutes(deps));
   app.use("/api", feedbackRoutes(deps));
   app.use("/api", sessionRoutes(deps));

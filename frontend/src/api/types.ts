@@ -21,6 +21,9 @@ export type ErrorCode =
   | "AI_UNAVAILABLE"
   | "AI_INTERRUPTED"
   | "STORAGE_UNAVAILABLE"
+  | "ADMIN_LOGIN_FAILED"
+  | "ADMIN_LOGIN_REQUIRED"
+  | "NOT_FOUND"
   | "INTERNAL"
   // The two below are made here and never sent by the server.
   | "UNREACHABLE"

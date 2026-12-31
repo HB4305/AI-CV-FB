@@ -15,6 +15,9 @@ export type ErrorCode =
   | "AI_UNAVAILABLE"
   | "AI_INTERRUPTED"
   | "STORAGE_UNAVAILABLE"
+  | "ADMIN_LOGIN_FAILED"
+  | "ADMIN_LOGIN_REQUIRED"
+  | "NOT_FOUND"
   | "INTERNAL";
 
 type ErrorInfo = { status: number; retryable: boolean; message: string };
@@ -98,6 +101,13 @@ const ERRORS: Record<ErrorCode, ErrorInfo> = {
     retryable: true,
     message: "We couldn't reach our storage. Please try again.",
   },
+  ADMIN_LOGIN_FAILED: {
+    status: 401,
+    retryable: false,
+    message: "Wrong username or password.",
+  },
+  ADMIN_LOGIN_REQUIRED: { status: 401, retryable: false, message: "Please log in again." },
+  NOT_FOUND: { status: 404, retryable: false, message: "There is nothing here." },
   INTERNAL: {
     status: 500,
     retryable: true,

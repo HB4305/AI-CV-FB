@@ -19,7 +19,8 @@
     "test:e2e": "playwright test",
     "stats": "npm run stats -w backend",
     "eval:injection": "npm run eval:injection -w backend",
-    "db:migrate": "npm run db:migrate -w backend"
+    "db:migrate": "npm run db:migrate -w backend",
+    "admin:create": "npm run admin:create -w backend --"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

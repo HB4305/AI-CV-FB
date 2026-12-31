@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test:unit": "vitest run test/unit --passWithNoTests",
     "test:integration": "vitest run test/integration",
-    "db:migrate": "tsx --env-file-if-exists=../.env.admin scripts/migrate.ts"
+    "db:migrate": "tsx --env-file-if-exists=../.env.admin scripts/migrate.ts",
+    "admin:create": "tsx --env-file-if-exists=../.env.admin scripts/createAdmin.ts"
   },
   "dependencies": {
     "@vercel/functions": "^4.0.8",

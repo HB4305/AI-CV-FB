@@ -1,4 +1,6 @@
 import { waitUntil } from "@vercel/functions";
+import { MemoryAdminStore, PostgresAdminStore } from "./admin/adminStore.js";
+import { createAdmin } from "./admin/auth.js";
 import { createGateway } from "./ai/gateway.js";
 import { createProviders, mostNeurons } from "./ai/providers.js";
 import { createApp } from "./app.js";
@@ -19,7 +21,16 @@ console.log({ aiProviders: providers.map((provider) => provider.name) });
 
 const counter = db ? new PostgresCounter(db) : new MemoryCounter();
 
+// Without a database, on a developer's machine only, there is one admin until the app stops.
+const admins = db ? new PostgresAdminStore(db) : new MemoryAdminStore();
+if (!db) {
+  void createAdmin(admins, "admin").then((password) => {
+    console.log(`Admin login for this run: admin / ${password}`);
+  });
+}
+
 const app = createApp({
+  admins,
   store: db ? new PostgresStore(db) : new MemoryStore(),
   limiter: db ? new PostgresRateLimiter(db) : new MemoryRateLimiter(),
   ai: createGateway({

@@ -37,6 +37,7 @@ describe.each<[string, () => Promise<RateLimiter>]>([
     ["ai", 200],
     ["cv", 30],
     ["feedback", 300],
+    ["login", 10],
   ] as const)("limits %s to %i per hour", async (bucket, limit) => {
     expect((await hitTimes(limiter, limit, bucket, "1.1.1.1")).allowed).toBe(true);
     expect((await limiter.hit(bucket, "1.1.1.1")).allowed).toBe(false);
