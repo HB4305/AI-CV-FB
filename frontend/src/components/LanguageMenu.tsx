@@ -65,14 +65,14 @@ export function LanguageMenu({ onChange }: { onChange: (language: Language) => v
       {open && (
         // Padding and not margin: the mouse must not leave the area on its way down.
         <div className="absolute top-full right-0 z-20 pt-2">
-          <ul className="w-48 rounded-2xl border border-line bg-sheet p-2 shadow-lg">
+          <ul className="w-48 rounded-2xl border border-slate-200 bg-white p-2 shadow-lg">
             {LANGUAGES.map((language) => (
               <li key={language}>
                 <button
                   type="button"
                   lang={language}
                   aria-current={language === current}
-                  className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 font-bold hover:bg-note focus-visible:outline-2 focus-visible:outline-pen aria-[current=true]:bg-mark"
+                  className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 font-bold hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-blue-700 aria-[current=true]:bg-blue-50"
                   onClick={() => {
                     close();
                     onChange(language);

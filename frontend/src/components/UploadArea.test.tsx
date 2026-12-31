@@ -58,7 +58,7 @@ describe("drag highlighting", () => {
 
     fireEvent.dragEnter(label);
 
-    expect(label).toHaveClass("bg-mark");
+    expect(label).toHaveClass("bg-blue-50");
   });
 
   test("removes the highlight when the drag leaves the area", () => {
@@ -68,7 +68,7 @@ describe("drag highlighting", () => {
     fireEvent.dragEnter(label);
     fireEvent.dragLeave(label);
 
-    expect(label).not.toHaveClass("bg-mark");
+    expect(label).not.toHaveClass("bg-blue-50");
   });
 
   test("no highlight flicker when dragging over a child element", () => {
@@ -80,10 +80,10 @@ describe("drag highlighting", () => {
     fireEvent.dragEnter(label);
     fireEvent.dragEnter(child);
     fireEvent.dragLeave(label);
-    expect(label).toHaveClass("bg-mark");
+    expect(label).toHaveClass("bg-blue-50");
 
     fireEvent.dragLeave(child);
-    expect(label).not.toHaveClass("bg-mark");
+    expect(label).not.toHaveClass("bg-blue-50");
   });
 
   test("removes the highlight and passes the file on drop", () => {
@@ -95,7 +95,7 @@ describe("drag highlighting", () => {
     fireEvent.dragEnter(label);
     fireEvent.drop(label, { dataTransfer: { files: [file] } });
 
-    expect(label).not.toHaveClass("bg-mark");
+    expect(label).not.toHaveClass("bg-blue-50");
     expect(onFile).toHaveBeenCalledExactlyOnceWith(file);
   });
 });

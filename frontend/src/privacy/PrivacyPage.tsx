@@ -21,9 +21,9 @@ export function PrivacyPage() {
 
   return (
     <LanguageContext value={language}>
-      <div className="safe-area sheet mx-auto min-h-dvh max-w-3xl">
-        <header className="flex items-center gap-2 border-b border-line px-4 py-3">
-          <h1 className="title mr-auto text-xl font-semibold sm:text-2xl">{text.title}</h1>
+      <div className="safe-area mx-auto max-w-3xl">
+        <header className="flex items-center gap-2 border-b border-slate-300 px-4 py-3">
+          <h1 className="mr-auto text-xl font-semibold sm:text-2xl">{text.title}</h1>
           <LanguageMenu onChange={changeLanguage} />
         </header>
         <main className="space-y-8 p-4">
@@ -44,7 +44,7 @@ export function PrivacyPage() {
               </a>
             </p>
           </section>
-          <p className="text-sm text-muted">{text.updated}</p>
+          <p className="text-sm text-slate-600">{text.updated}</p>
         </main>
       </div>
     </LanguageContext>

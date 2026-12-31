@@ -47,9 +47,9 @@ export function App() {
   return (
     <LanguageContext value={language}>
       {/* As tall as the screen: the header stays, and only the part below it scrolls. */}
-      <main className="safe-area sheet mx-auto flex h-dvh max-w-3xl flex-col">
-        <header className="flex min-h-11 flex-wrap items-center gap-2 border-b border-line px-4 py-3 short:py-1.5">
-          <h1 className="title mr-auto text-xl font-semibold sm:text-2xl">{text.title}</h1>
+      <main className="safe-area mx-auto flex h-dvh max-w-3xl flex-col">
+        <header className="flex min-h-11 flex-wrap items-center gap-2 border-b border-slate-300 px-4 py-3 short:py-1.5">
+          <h1 className="mr-auto text-xl font-semibold sm:text-2xl">{text.title}</h1>
           {/* Deletes the session. The privacy notice names this button. */}
           {hasCv && (
             <button type="button" className="button px-3 text-sm sm:px-4 sm:text-base" onClick={startOver}>

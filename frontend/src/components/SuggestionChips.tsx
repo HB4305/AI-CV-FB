@@ -13,7 +13,7 @@ export function SuggestionChips({ disabled, onPick }: Props) {
           {/* aria-disabled, not disabled: a disabled button loses the keyboard focus. */}
           <button
             type="button"
-            className="button h-full w-full bg-sheet px-2 text-sm leading-tight sm:px-4 sm:short:px-2"
+            className="button h-full w-full bg-white px-2 text-sm leading-tight sm:px-4 sm:short:px-2"
             aria-disabled={disabled}
             onClick={() => !disabled && onPick(suggestion)}
           >

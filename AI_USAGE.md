@@ -863,3 +863,8 @@ The tool was Claude Code (Claude Opus 5.6, Claude Sonnet 5.6 and Claude Sonnet 4
 **Not verified yet**
 
 - Not looked at on a real phone, and not in Safari or Firefox.
+
+**What was wrong and is fixed**
+
+- The new look (beige paper, serif headings that showed as Times New Roman) was uglier than the old
+  one, and it went live before I had seen it. The colours and fonts are the old ones again.

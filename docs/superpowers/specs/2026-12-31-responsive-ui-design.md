@@ -3,6 +3,9 @@
 Status: the owner asked for a responsive interface, guided by a design skill, and for one of
 Close chat and Start over to go. The choices below were made by the assistant.
 
+**Later the same day:** change 4, the new look, was taken out again, because the owner found it
+uglier than the old one. Changes 1 to 3 stay.
+
 The skill: `frontend-design`, from Anthropic's official Claude Code plugins.
 
 ## Found, at 320 to 1440 pixels wide

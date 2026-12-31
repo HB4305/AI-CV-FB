@@ -25,7 +25,7 @@ export function Feedback({ target }: { target: "review" | "answer" }) {
       <p
         ref={thanks}
         tabIndex={-1}
-        className="text-sm text-muted focus-visible:outline-2 focus-visible:outline-pen"
+        className="text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-blue-700"
       >
         {text.feedbackThanks}
       </p>
@@ -33,7 +33,7 @@ export function Feedback({ target }: { target: "review" | "answer" }) {
   }
   return (
     <div role="group" aria-labelledby={question} className="flex flex-wrap items-center gap-2">
-      <span id={question} className="text-sm text-muted">
+      <span id={question} className="text-sm text-slate-600">
         {text.helpfulQuestion}
       </span>
       {/* Together, so that a narrow screen never splits them. */}

@@ -22,27 +22,27 @@ export function ChatTurn({ turn, onRetry }: { turn: ChatTurnView; onRetry?: () =
     <li
       ref={item}
       tabIndex={-1}
-      className="space-y-2 wrap-anywhere focus-visible:outline-2 focus-visible:outline-pen"
+      className="space-y-2 wrap-anywhere focus-visible:outline-2 focus-visible:outline-blue-700"
     >
-      <p className="ml-8 rounded-xl bg-note p-3 whitespace-pre-wrap">
+      <p className="ml-8 rounded-xl bg-blue-100 p-3 whitespace-pre-wrap">
         <span className="sr-only">{text.you}</span>
         {turn.question}
       </p>
       <div className="space-y-2">
         {turn.answer && (
-          <div className="rounded-xl border border-line bg-sheet p-3">
+          <div className="rounded-xl border border-slate-300 bg-white p-3">
             <span className="sr-only">{text.answer}</span>
             <Markdown text={turn.answer} />
           </div>
         )}
-        {turn.tokens && <p className="text-sm text-muted">{text.tokensUsed(turn.tokens)}</p>}
+        {turn.tokens && <p className="text-sm text-slate-600">{text.tokensUsed(turn.tokens)}</p>}
         {turn.status === "done" && <Feedback target="answer" />}
         {turn.status === "waiting" && (
-          <p role="status" className="animate-pulse text-muted">
+          <p role="status" className="animate-pulse text-slate-600">
             {text.thinking}
           </p>
         )}
-        {turn.status === "stopped" && <p className="text-sm text-muted">{text.stopped}</p>}
+        {turn.status === "stopped" && <p className="text-sm text-slate-600">{text.stopped}</p>}
         {turn.error && (
           <ErrorNotice
             error={turn.error}
