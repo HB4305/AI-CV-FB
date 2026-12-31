@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createOpenAiProvider } from "../../src/ai/openAiProvider.js";
-import { ProviderError, type AiRequest } from "../../src/ai/types.js";
+import { ProviderError, type AiRequest, type Usage } from "../../src/ai/types.js";
 
 const API_KEY = "test-secret-key";
 
@@ -289,24 +289,34 @@ describe("createOpenAiProvider: token usage", () => {
   const event = (content: string, total_tokens: number, finish_reason: string | null = null) =>
     `data: ${JSON.stringify({ choices: [{ delta: { content }, finish_reason }], usage: { total_tokens } })}`;
 
-  async function reported(...events: string[]): Promise<number[]> {
-    const counts: number[] = [];
-    const onUsage = (tokens: number) => counts.push(tokens);
+  async function reported(...events: string[]): Promise<Usage[]> {
+    const counts: Usage[] = [];
+    const onUsage = (usage: Usage) => counts.push(usage);
     const provider = providerWith(answers(sse(...events)));
     const stream = provider.stream({ ...request, onUsage }, new AbortController().signal);
     await collect(stream).catch(() => {});
     return counts;
   }
 
-  // Gemini sends a running total with every piece, Cloudflare sends the total in the last one.
+  // Some providers send a running total with every piece, Cloudflare sends it in the last one.
   it("reports the last count of the answer, once", async () => {
     expect(
       await reported(event("Hi", 13), event(" there", 32, "stop"), "data: [DONE]"),
-    ).toEqual([32]);
+    ).toEqual([{ tokens: 32 }]);
   });
 
   it("keeps the count when the last piece has none", async () => {
-    expect(await reported(event("Hi", 32, "stop"), delta(""), "data: [DONE]")).toEqual([32]);
+    expect(await reported(event("Hi", 32, "stop"), delta(""), "data: [DONE]")).toEqual([
+      { tokens: 32 },
+    ]);
+  });
+
+  it("reports the neurons that Cloudflare counted", async () => {
+    const last = { choices: [], usage: { total_tokens: 32, neurons: 2.018 } };
+
+    expect(
+      await reported(event("Hi", 13, "stop"), `data: ${JSON.stringify(last)}`, "data: [DONE]"),
+    ).toEqual([{ tokens: 32, neurons: 2.018 }]);
   });
 
   it("reports nothing when the answer is cut off", async () => {

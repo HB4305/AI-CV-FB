@@ -4,12 +4,15 @@ export type AiRequest = {
   messages: AiMessage[];
   maxOutputTokens: number;
   json?: { name: string; schema: Record<string, unknown> }; // set when the answer must be JSON
-  // Gets the tokens (input and output) that the provider reports for a finished answer.
-  onUsage?: (tokens: number) => void;
+  // Gets what the provider reports for a finished answer.
+  onUsage?: (usage: Usage) => void;
 };
 
-// The real providers. Each one needs a daily limit, see rateLimit.ts.
-export type ProviderName = "gemini" | "cloudflare";
+// Tokens: input and output. Neurons: what Cloudflare counts against the free plan.
+export type Usage = { tokens: number; neurons?: number };
+
+// The real providers. Each one needs a price, see providers.ts.
+export type ProviderName = "gemma" | "llama";
 
 // Tests use other names, so any name is allowed unless the caller asks for less.
 export interface AiProvider<Name extends string = string> {

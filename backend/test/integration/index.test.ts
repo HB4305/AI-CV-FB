@@ -11,15 +11,18 @@ afterAll(() => {
   vi.restoreAllMocks();
 });
 
-const answer = { choices: [{ delta: { content: "Add numbers." }, finish_reason: "stop" }] };
+const answer = {
+  choices: [{ delta: { content: "Add numbers." }, finish_reason: "stop" }],
+  usage: { total_tokens: 450, neurons: 2_400 },
+};
 
-it("stops calling the model when the requests of the day are used up", async () => {
+it("stops calling the model when the neurons of the day are used up", async () => {
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
-  const model = vi.fn(async () => new Response(`data: ${JSON.stringify(answer)}\n\n`));
+  const model = vi.fn(async (_url: string) => new Response(`data: ${JSON.stringify(answer)}\n\n`));
   vi.stubGlobal("fetch", model);
-  // Cloudflare only, data in memory, any free port.
-  vi.stubEnv("GEMINI_API_KEY", "");
+  // Data in memory, any free port. The old Gemini key must do nothing.
+  vi.stubEnv("GEMINI_API_KEY", "old-key");
   vi.stubEnv("CLOUDFLARE_ACCOUNT_ID", "account");
   vi.stubEnv("CLOUDFLARE_API_TOKEN", "token");
   vi.stubEnv("UPSTASH_REDIS_REST_URL", "");
@@ -29,15 +32,12 @@ it("stops calling the model when the requests of the day are used up", async () 
   const agent = request.agent(app);
   await upload(agent, await makePdf({ text: LONG_CV }));
 
-  // A new address every 30 questions, so that the hourly limit for one address is not reached.
-  const ask = (number: number) =>
-    agent
-      .post("/api/chat")
-      .set("X-Forwarded-For", `10.0.0.${Math.floor(number / 30)}`)
-      .send({ turnId: randomUUID(), question: "How?" });
-  for (let number = 0; number < 100; number++) expect((await ask(number)).status).toBe(200);
-  const refused = await ask(100);
+  const ask = () => agent.post("/api/chat").send({ turnId: randomUUID(), question: "How?" });
+  // Four answers cost 9,600. The 400 that are left are enough to start a fifth, and then none.
+  for (let number = 0; number < 5; number++) expect((await ask()).status).toBe(200);
+  const refused = await ask();
 
   expect(refused.body).toMatchObject({ code: "DAILY_LIMIT_REACHED" });
-  expect(model).toHaveBeenCalledTimes(100);
+  expect(model).toHaveBeenCalledTimes(5);
+  for (const [url] of model.mock.calls) expect(url).toContain("https://api.cloudflare.com/");
 });

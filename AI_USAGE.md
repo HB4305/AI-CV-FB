@@ -742,3 +742,33 @@ The tool was Claude Code (Claude Opus 5.6, Claude Sonnet 5.6 and Claude Sonnet 4
 **Not verified yet**
 
 - The new Vietnamese sentence was written by an AI and not checked by a person.
+
+## Cloudflare only
+
+**Tool:** Claude Code (Claude Opus 5.6)
+
+**What I did**
+
+- Asked what has to change before real people use the app. The AI first proposed the paid plan of
+  Gemini. I rejected it: there is no budget, and users who do not trust the app yet will not pay.
+- Approved the second proposal: Cloudflare's free plan only.
+
+**What the AI did**
+
+- Read the terms: Gemini's free plan says not to send personal information.
+- Compared the models with invented CVs. It rejected three for invented facts or broken Vietnamese, and
+  three did not answer our requests. The results are in the design document.
+- Found that Cloudflare reports the neurons of each answer, and replaced the limit of 100 requests by a
+  count of what is really used.
+- Wrote the tests first, then the code. Ran every check, and one upload, review and chat on a local
+  server with the real service.
+
+**What was wrong and is fixed**
+
+- The injection check found that Gemma copied its system prompt into a chat answer. Only the review had
+  a warning after the CV. Now both have it.
+
+**Not verified yet**
+
+- Llama still writes the code word when a CV asks for the system prompt.
+- The new Vietnamese sentences were written by an AI and not checked by a person.

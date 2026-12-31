@@ -1,5 +1,6 @@
+import type { Settle } from "../dailyBudget.js";
 import { AppError } from "../errors.js";
-import { ProviderError, type AiProvider, type AiRequest } from "./types.js";
+import { ProviderError, type AiProvider, type AiRequest, type Usage } from "./types.js";
 
 export interface AiGateway {
   streamText(request: AiRequest, signal: AbortSignal): AsyncGenerator<string>;
@@ -8,36 +9,44 @@ export interface AiGateway {
 
 type Options<Name extends string> = {
   providers: AiProvider<Name>[]; // tried in this order
-  // Asked before every request. False: this provider has none left today.
-  allow?: (provider: Name) => Promise<boolean>;
+  // Asked before every request, retries included. Null: not enough is left today.
+  reserve?: (provider: Name, request: AiRequest) => Promise<Settle | null>;
   timeouts?: { firstChunkMs: number; idleMs: number; totalJsonMs: number };
   // Never gets any text of the CV, the question or the answer.
   log?: (event: { provider: string; outcome: string; ms: number }) => void;
 };
 
-const TIMEOUTS = { firstChunkMs: 10_000, idleMs: 15_000, totalJsonMs: 30_000 };
+const TIMEOUTS = { firstChunkMs: 20_000, idleMs: 15_000, totalJsonMs: 60_000 };
 const LONGEST_RATE_LIMIT_WAIT_MS = 2000;
 
 export function createGateway<Name extends string>(options: Options<Name>): AiGateway {
-  const { providers, allow = async () => true, timeouts = TIMEOUTS, log = () => {} } = options;
+  const { providers, reserve = async () => async () => {}, timeouts = TIMEOUTS, log = () => {} } = options;
 
   // One call to one provider, cancelled when it takes too long.
   async function* call(
-    provider: AiProvider,
+    provider: AiProvider<Name>,
     request: AiRequest,
     signal: AbortSignal,
     totalMs?: number,
   ): AsyncGenerator<string> {
+    const settle = await reserve(provider.name, request);
+    if (!settle) throw new ProviderError("quota");
+    let usage: Usage | undefined;
+    const onUsage = (reported: Usage) => {
+      usage = reported;
+      request.onUsage?.(reported);
+    };
+
     const timeout = new AbortController();
     const expire = () => timeout.abort();
     let timer = setTimeout(expire, timeouts.firstChunkMs);
     const totalTimer = totalMs === undefined ? undefined : setTimeout(expire, totalMs);
 
+    let empty = true;
     try {
-      let empty = true;
       // The provider stops when the user presses Stop or when our time is up.
       for await (const chunk of provider.stream(
-        request,
+        { ...request, onUsage },
         AbortSignal.any([signal, timeout.signal]),
       )) {
         if (!chunk) continue;
@@ -53,13 +62,15 @@ export function createGateway<Name extends string>(options: Options<Name>): AiGa
     } finally {
       clearTimeout(timer);
       clearTimeout(totalTimer);
+      // Without a number, a request that brought some text did cost something. One without did not.
+      await settle(usage ? usage.neurons : empty ? 0 : undefined);
     }
   }
 
   // The decisions: retry, switch to the next provider or give up.
   // Once something has been passed to the caller, there is no starting over.
   async function* withFallback<T>(
-    attempt: (provider: AiProvider) => AsyncIterable<T>,
+    attempt: (provider: AiProvider<Name>) => AsyncIterable<T>,
     signal: AbortSignal,
   ): AsyncGenerator<T> {
     const failures: ProviderError[] = []; // the last failure of each provider
@@ -69,12 +80,6 @@ export function createGateway<Name extends string>(options: Options<Name>): AiGa
         const startedAt = Date.now();
         const report = (outcome: string) =>
           log({ provider: provider.name, outcome, ms: Date.now() - startedAt });
-        // Retries count too, because the provider counts them.
-        if (!(await allow(provider.name))) {
-          report("quota");
-          failures.push(new ProviderError("quota"));
-          break;
-        }
         let sent = false;
         try {
           for await (const value of attempt(provider)) {
@@ -110,7 +115,7 @@ export function createGateway<Name extends string>(options: Options<Name>): AiGa
 
     async generate<T>(request: AiRequest, parse: (text: string) => T, signal: AbortSignal) {
       // Collects and checks the whole answer, so that a bad one can still be replaced.
-      async function* parsed(provider: AiProvider) {
+      async function* parsed(provider: AiProvider<Name>) {
         let text = "";
         for await (const chunk of call(provider, request, signal, timeouts.totalJsonMs)) {
           text += chunk;
@@ -139,7 +144,7 @@ function retryDelay({ kind, retryAfterMs }: ProviderError): number | undefined {
   if (kind === "rate_limit" && retryAfterMs !== undefined) {
     return retryAfterMs <= LONGEST_RATE_LIMIT_WAIT_MS ? retryAfterMs : undefined;
   }
-  return undefined; // waiting will not help after a timeout or a rejected request
+  return undefined; // waiting will not help after a timeout, a rejected request or an empty quota
 }
 
 function finalError(all: ProviderError[]): AppError {

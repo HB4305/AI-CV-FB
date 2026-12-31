@@ -1,5 +1,5 @@
 import { readSse } from "./sse.js";
-import { ProviderError, type AiProvider, type AiRequest } from "./types.js";
+import { ProviderError, type AiProvider, type AiRequest, type Usage } from "./types.js";
 
 type Options<Name extends string> = {
   name: Name;
@@ -15,10 +15,10 @@ type Options<Name extends string> = {
 type Chunk = {
   error?: unknown;
   choices?: { delta?: { content?: string | null }; finish_reason?: string | null }[];
-  usage?: { total_tokens?: number } | null;
+  usage?: { total_tokens?: number; neurons?: number } | null;
 };
 
-// Works with any API that copies OpenAI's chat completions, which Gemini and Cloudflare both do.
+// Works with any API that copies OpenAI's chat completions, which Cloudflare does.
 export function createOpenAiProvider<Name extends string>(
   options: Options<Name>,
 ): AiProvider<Name> {
@@ -30,7 +30,7 @@ export function createOpenAiProvider<Name extends string>(
       model: options.model,
       messages,
       stream: true,
-      stream_options: { include_usage: true }, // without it, Gemini sends no token counts
+      stream_options: { include_usage: true }, // some providers send no counts without it
       max_completion_tokens: maxOutputTokens,
       ...(json &&
         options.jsonSchema && { response_format: { type: "json_schema", json_schema: json } }),
@@ -56,7 +56,7 @@ export function createOpenAiProvider<Name extends string>(
         if (!response.body) throw new ProviderError("server");
 
         let finished = false;
-        let tokens: number | undefined;
+        let usage: Usage | undefined;
         for await (const data of readSse(response.body)) {
           if (data === "[DONE]") {
             finished = true;
@@ -65,15 +65,17 @@ export function createOpenAiProvider<Name extends string>(
 
           const chunk = parseChunk(data);
           if (chunk.error) throw new ProviderError("server");
-          // The last count wins: both providers end with the total of the whole answer.
-          tokens = chunk.usage?.total_tokens ?? tokens;
+          // The last count wins: it is the total of the whole answer.
+          if (chunk.usage?.total_tokens) {
+            usage = { tokens: chunk.usage.total_tokens, neurons: chunk.usage.neurons };
+          }
           const choice = chunk.choices?.[0];
           if (choice?.delta?.content) yield choice.delta.content;
           if (choice?.finish_reason) finished = true;
         }
         // The connection closed before the model said it was done: the answer is cut off.
         if (!finished) throw new ProviderError("network");
-        if (tokens) request.onUsage?.(tokens);
+        if (usage) request.onUsage?.(usage);
       } catch (error) {
         signal.throwIfAborted(); // the caller cancelled: that is not the provider's fault
         if (error instanceof ProviderError) throw error;
