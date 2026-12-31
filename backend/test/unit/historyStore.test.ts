@@ -12,6 +12,8 @@ const DAY = 86_400_000;
 const turn = (question: string) => ({ id: question, question, answer: "A", stopped: false });
 const chat = (...questions: string[]) => ({ reviews: {}, turns: questions.map(turn) });
 const id = (n: number) => historyIdOf(`session-${n}`);
+const all = async (store: HistoryStore, page = 0) =>
+  (await store.list(page)).groups.flatMap((group) => group.conversations);
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] }); // the test database needs real timers
@@ -38,20 +40,17 @@ describe.each<[string, () => Promise<HistoryStore>]>([
     later(1_000);
     await store.save(id(1), chat("first?", "second?"));
 
+    const summary = (n: number, second: number, questionCount: number, firstQuestion: string) => ({
+      id: id(n),
+      updatedAt: `2031-03-05T10:00:0${second}.000Z`,
+      questionCount,
+      firstQuestion,
+    });
+    // Without a browser number, each conversation stands alone.
     expect(await store.list(0)).toEqual({
-      items: [
-        {
-          id: id(1),
-          updatedAt: "2031-03-05T10:00:02.000Z",
-          questionCount: 2,
-          firstQuestion: "first?",
-        },
-        {
-          id: id(2),
-          updatedAt: "2031-03-05T10:00:01.000Z",
-          questionCount: 1,
-          firstQuestion: "other?",
-        },
+      groups: [
+        { visitor: null, updatedAt: "2031-03-05T10:00:02.000Z", conversations: [summary(1, 2, 2, "first?")] },
+        { visitor: null, updatedAt: "2031-03-05T10:00:01.000Z", conversations: [summary(2, 1, 1, "other?")] },
       ],
       hasMore: false,
     });
@@ -76,24 +75,41 @@ describe.each<[string, () => Promise<HistoryStore>]>([
     later(1_000);
     await store.save(id(2), chat("😀".repeat(200)));
 
-    const [long, review] = (await store.list(0)).items;
+    const [long, review] = await all(store);
     expect(review).toMatchObject({ questionCount: 0, firstQuestion: "" });
     expect(long!.firstQuestion).toBe("😀".repeat(120));
     expect((await store.get(id(1)))?.reviews).toEqual({ en: VALID_REVIEW });
   });
 
-  it("shows 20 at a time", async () => {
+  it("puts the conversations of one browser together, the latest browser first", async () => {
+    const from = (visitor: string, question: string) => ({ ...chat(question), visitor });
+    await store.save(id(1), from("aaaa", "1?"));
+    later(1_000);
+    await store.save(id(2), from("bbbb", "2?"));
+    later(1_000);
+    await store.save(id(3), from("aaaa", "3?"));
+
+    const { groups } = await store.list(0);
+
+    expect(groups.map((g) => [g.visitor, g.updatedAt, g.conversations.map((c) => c.firstQuestion)])).toEqual([
+      ["aaaa", "2031-03-05T10:00:02.000Z", ["3?", "1?"]],
+      ["bbbb", "2031-03-05T10:00:01.000Z", ["2?"]],
+    ]);
+  });
+
+  it("shows 20 browsers at a time, each with all its conversations", async () => {
+    await store.save(id(0), { ...chat("old, same browser"), visitor: "v21" });
     for (let n = 1; n <= 21; n++) {
       later(1_000);
-      await store.save(id(n), chat(`${n}?`));
+      await store.save(id(n), { ...chat(`${n}?`), visitor: `v${String(n).padStart(2, "0")}` });
     }
 
     const first = await store.list(0);
-    expect(first.items).toHaveLength(20);
-    expect(first.items[0]).toMatchObject({ firstQuestion: "21?" });
+    expect(first.groups).toHaveLength(20);
+    expect(first.groups[0]!.conversations.map((c) => c.firstQuestion)).toEqual(["21?", "old, same browser"]);
     expect(first.hasMore).toBe(true);
     const second = await store.list(1);
-    expect(second.items.map((item) => item.firstQuestion)).toEqual(["1?"]);
+    expect((await all(store, 1)).map((c) => c.firstQuestion)).toEqual(["1?"]);
     expect(second.hasMore).toBe(false);
   });
 
@@ -104,7 +120,7 @@ describe.each<[string, () => Promise<HistoryStore>]>([
     later(1_000);
 
     expect(await store.get(id(1))).toBeNull();
-    expect(await store.list(0)).toEqual({ items: [], hasMore: false });
+    expect(await store.list(0)).toEqual({ groups: [], hasMore: false });
   });
 
   it("deletes one conversation", async () => {
@@ -113,7 +129,7 @@ describe.each<[string, () => Promise<HistoryStore>]>([
     await store.delete(id(1));
 
     expect(await store.get(id(1))).toBeNull();
-    expect((await store.list(0)).items).toHaveLength(1);
+    expect(await all(store)).toHaveLength(1);
     await expect(store.delete(id(1))).resolves.toBeUndefined();
   });
 });

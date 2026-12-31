@@ -77,7 +77,8 @@ export async function request<T>(
   return readAnswer<T>(status, text);
 }
 
-type Uploaded = { fileName: string; truncated: boolean };
+// `looksLikeCv`: false when the usual parts of a CV are missing.
+type Uploaded = { fileName: string; truncated: boolean; looksLikeCv?: boolean };
 
 // XMLHttpRequest and not fetch, because fetch cannot report how much has been sent.
 export function uploadCv(
@@ -108,7 +109,7 @@ export function uploadCv(
     if (jobDescription.trim()) form.append("jobDescription", jobDescription.trim());
     xhr.open("POST", "/api/cv");
     // This page shows that reviews and chats are kept. The server keeps none without this.
-    xhr.setRequestHeader("X-Privacy-Notice", "history");
+    xhr.setRequestHeader("X-Privacy-Notice", "history-visitor");
     xhr.send(form);
   });
 }
@@ -117,7 +118,7 @@ export function fetchReview(language: Language, signal: AbortSignal): Promise<Re
   return request<Review>("POST", "/api/review", signal, { language });
 }
 
-type SavedSession = { reviews: Reviews; turns: Turn[] };
+type SavedSession = { reviews: Reviews; turns: Turn[]; looksLikeCv?: boolean };
 
 export async function fetchSession(): Promise<SavedSession | null> {
   return (await request<SavedSession | undefined>("GET", "/api/session")) ?? null;

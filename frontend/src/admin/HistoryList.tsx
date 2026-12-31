@@ -8,11 +8,10 @@ import {
   fetchConversation,
   fetchConversations,
   type Conversation,
-  type ConversationSummary,
+  type ConversationGroup,
 } from "./api";
-import { dateText, useProblem } from "./shared";
-
-const LANGUAGE_LABELS: Record<Language, string> = { vi: "tiếng Việt", en: "tiếng Anh" };
+import { useProblem } from "./shared";
+import { useAdminText, useFormats } from "./text";
 
 const shown = ({ stopped, ...turn }: Turn) => ({
   ...turn,
@@ -20,8 +19,10 @@ const shown = ({ stopped, ...turn }: Turn) => ({
 });
 
 export function HistoryList({ onExpired }: { onExpired: () => void }) {
+  const text = useAdminText();
+  const { dateText } = useFormats();
   const [page, setPage] = useState(0);
-  const [list, setList] = useState<{ items: ConversationSummary[]; hasMore: boolean }>();
+  const [list, setList] = useState<{ groups: ConversationGroup[]; hasMore: boolean }>();
   const [open, setOpen] = useState<Conversation>();
   const [reload, setReload] = useState(0);
   const { problem, setProblem, report } = useProblem(onExpired);
@@ -45,7 +46,7 @@ export function HistoryList({ onExpired }: { onExpired: () => void }) {
   }
 
   async function remove(id: string) {
-    if (!window.confirm("Xóa cuộc chat này? Không lấy lại được.")) return;
+    if (!window.confirm(text.confirmDelete)) return;
     setProblem(undefined);
     try {
       await deleteConversation(id);
@@ -64,19 +65,17 @@ export function HistoryList({ onExpired }: { onExpired: () => void }) {
       <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className="button mr-auto" onClick={() => setOpen(undefined)}>
-            ← Danh sách
+            {text.backToList}
           </button>
           <button type="button" className="button text-red-800" onClick={() => remove(open.id)}>
-            Xóa cuộc này
+            {text.deleteOne}
           </button>
         </div>
         {notice}
         <p className="text-sm text-slate-600">{dateText(open.updatedAt)}</p>
         {Object.entries(open.reviews).map(([language, review]) => (
           <section key={language} className="space-y-2">
-            <h2 className="text-lg font-semibold">
-              Nhận xét ({LANGUAGE_LABELS[language as Language]})
-            </h2>
+            <h2 className="text-lg font-semibold">{text.reviewIn[language as Language]}</h2>
             <ReviewCards review={review} truncated={false} />
           </section>
         ))}
@@ -91,36 +90,48 @@ export function HistoryList({ onExpired }: { onExpired: () => void }) {
     );
   }
 
-  if (!list) return notice || <p role="status">Đang tải…</p>;
+  if (!list) return notice || <p role="status">{text.loading}</p>;
 
   return (
     <div className="space-y-3">
       {notice}
-      <p className="text-sm text-slate-600">Các cuộc chat trong 30 ngày qua, mới nhất ở trên.</p>
-      {list.items.length === 0 && <p>Chưa có cuộc chat nào.</p>}
-      <ul className="space-y-2">
-        {list.items.map((item) => (
-          <li key={item.id}>
-            <button
-              type="button"
-              className="button w-full bg-white py-2 text-left wrap-anywhere"
-              onClick={() => show(item.id)}
-            >
-              <span className="block text-sm font-normal text-slate-600">
-                {dateText(item.updatedAt)} · {item.questionCount} câu hỏi
-              </span>
-              <span className="block">{item.firstQuestion || "Chỉ có nhận xét"}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      <p className="text-sm text-slate-600">{text.historyNote}</p>
+      {list.groups.length === 0 && <p>{text.noChats}</p>}
+      {list.groups.map(({ visitor, conversations }) => {
+        const id = `group-${visitor ?? conversations[0]!.id}`;
+        // Six characters are enough to tell browsers apart by eye.
+        const who = visitor ? text.browser(visitor.slice(0, 6).toUpperCase()) : text.unknownBrowser;
+        return (
+          <section key={id} aria-labelledby={id} className="space-y-2 rounded-xl border border-slate-300 p-3">
+            <h2 id={id} className="text-sm font-semibold">
+              {who} · {text.chats(conversations.length)}
+            </h2>
+            <ul className="space-y-2">
+              {conversations.map((item) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    className="button w-full bg-white py-2 text-left wrap-anywhere"
+                    onClick={() => show(item.id)}
+                  >
+                    <span className="block text-sm font-normal text-slate-600">
+                      {dateText(item.updatedAt)} · {text.questions(item.questionCount)}
+                    </span>
+                    <span className="block">{item.firstQuestion || text.reviewOnly}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
       {(page > 0 || list.hasMore) && (
         <div className="flex justify-between gap-2">
           <button type="button" className="button" disabled={page === 0} onClick={() => setPage(page - 1)}>
-            Trang trước
+            {text.previous}
           </button>
           <button type="button" className="button" disabled={!list.hasMore} onClick={() => setPage(page + 1)}>
-            Trang sau
+            {text.next}
           </button>
         </div>
       )}

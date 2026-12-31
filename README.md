@@ -48,7 +48,8 @@ To deploy:
 1. Create a [Supabase](https://supabase.com) project, in Singapore (the API runs there, see
    `vercel.json`). Under **Connect**, copy the **Transaction pooler** connection string.
 2. Put it in `DATABASE_URL` in a file `.env.admin` at the root (git ignores it) and run
-   `npm run db:migrate`. This creates the tables and a job that deletes what has expired.
+   `npm run db:migrate`. This creates the tables and a job that deletes what has expired. Run it
+   again before deploying a version that changes `backend/db/`.
 3. Import the repository into Vercel (`vercel.json` defines the two services), add the keys and
    `DATABASE_URL`, and redeploy. After that, every merge to `main` deploys.
 
@@ -68,7 +69,8 @@ reaches the browser.
 
 1. `POST /api/cv` checks the PDF (content, 4 MB, 10 pages), reads its text in memory and starts a
    session. A CV longer than 12,000 characters is cut, and the page says so. The job description
-   comes with the same request and is cut at 10,000.
+   comes with the same request and is cut at 10,000. If the headings of a CV are missing, the page
+   warns and asks before the review (`backend/src/cv/looksLikeCv.ts`, no AI).
 2. `POST /api/review` asks a model for JSON, checks it against a Zod schema and saves it.
 3. `POST /api/chat` sends the same texts, the review, the recent turns and the question, and streams the
    answer as Server-Sent Events.
@@ -141,13 +143,14 @@ the prices are constants in `backend/src/ai/providers.ts`.
 
 ## The admin page
 
-`/admin/` (in Vietnamese) is for the site owner:
+`/admin/` (in Vietnamese or English) is for the site owner:
 
 - **Prompt:** read and change the system prompt. The next review or question uses it, without a
   deploy. The last 20 versions are listed, and one button goes back to the prompt in the code. Read
   what a changed prompt does with `npm run eval:injection -- --saved`: the rules against instructions
   hidden in a CV are part of it.
-- **Lịch sử:** the reviews and chats of the last 30 days, and a button to delete one.
+- **Lịch sử:** the reviews and chats of the last 30 days, grouped by browser, and a button to
+  delete one.
 - **Mật khẩu:** change it. Other browsers are logged out.
 
 There is no sign-up. With `DATABASE_URL` in `.env.admin`, `npm run admin:create -- <name>` creates an
@@ -244,8 +247,9 @@ something below changes.
 - Both are deleted on **Start over**, or after 30 minutes without activity.
 - The review and the chat, which can quote the CV, are also kept for 30 days so that the admin can
   read them (`backend/src/history`). They have no file name or IP address, and **Start over** does
-  not delete them. Only CVs sent by a page that shows the notice about this are kept.
-- The cookie is `HttpOnly`, `SameSite=Strict` and, in production, `Secure`.
+  not delete them. A second cookie holds a random number for 30 days; the history keeps its hash,
+  to group the chats of one browser. Only CVs sent by a page that shows the notice about this are kept.
+- Both cookies are `HttpOnly`, `SameSite=Strict` and, in production, `Secure`.
 - Logs hold error codes, request paths, provider names, outcomes and durations. No CV text, question
   or answer.
 - Both go to Cloudflare Workers AI with each request. Cloudflare says that it

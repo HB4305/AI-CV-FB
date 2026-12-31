@@ -81,6 +81,40 @@ describe("upload", () => {
     expect(count("POST /api/review")).toBe(1);
   });
 
+  test("asks before it reviews a file that does not look like a CV", async () => {
+    const { count } = stubFetch({
+      "GET /api/session": noContent,
+      "POST /api/review": () => json(REVIEW),
+    });
+    const { result } = await renderOnUploadScreen();
+    act(() => result.current.upload(pdf()));
+
+    act(() =>
+      FakeXhr.sent[0]?.respond(201, { fileName: "cv.pdf", truncated: true, looksLikeCv: false }),
+    );
+    await waitFor(() =>
+      expect(result.current.state).toEqual({ phase: "notCv", truncated: true }),
+    );
+    expect(count("POST /api/review")).toBe(0);
+
+    await act(async () => result.current.reviewAnyway());
+    expect(result.current.state).toMatchObject({ phase: "ready", truncated: true });
+    expect(count("POST /api/review")).toBe(1);
+  });
+
+  test("shows that warning again after a reload, without asking for a review", async () => {
+    const { count } = stubFetch({
+      "GET /api/session": () => json({ reviews: {}, turns: [], looksLikeCv: false }),
+    });
+
+    const { result } = render();
+
+    await waitFor(() =>
+      expect(result.current.state).toEqual({ phase: "notCv", truncated: false }),
+    );
+    expect(count("POST /api/review")).toBe(0);
+  });
+
   test.each([
     ["over 4 MB", pdf("cv.pdf", 4 * 1024 * 1024 + 1), "FILE_TOO_LARGE"],
     ["not a PDF", new File(["x"], "cv.docx", { type: "application/msword" }), "NOT_PDF"],

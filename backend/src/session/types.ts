@@ -22,14 +22,25 @@ export type Session = {
   turns: Turn[];
   // The page showed the notice about the history before this CV was sent.
   keepHistory?: boolean;
+  // Stands for the browser in the history. Set only when the page said that it will be.
+  visitor?: string;
+  // The file did not look like a CV. The page warns until the user has it reviewed.
+  notCv?: boolean;
 };
+
+export type SessionExtra = Pick<Session, "visitor" | "notCv">;
 
 // A session is deleted after this many seconds without activity.
 export const SESSION_TTL_SECONDS = 1_800;
 
 export interface SessionStore {
   // Saves a new session and returns its random id.
-  create(cvText: string, jobDescription?: string, keepHistory?: boolean): Promise<string>;
+  create(
+    cvText: string,
+    jobDescription?: string,
+    keepHistory?: boolean,
+    extra?: SessionExtra,
+  ): Promise<string>;
   // Returns null if the session is gone. Reading restarts the 30-minute timer.
   get(id: string): Promise<Session | null>;
   // Returns false if the session is gone. It must never create the session again.

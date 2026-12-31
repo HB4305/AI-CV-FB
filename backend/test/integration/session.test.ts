@@ -32,7 +32,7 @@ describe("POST /api/cv", () => {
     const res = await upload(agent, pdf);
 
     expect(res.status).toBe(201);
-    expect(res.body).toEqual({ fileName: "cv.pdf", truncated: false });
+    expect(res.body).toEqual({ fileName: "cv.pdf", truncated: false, looksLikeCv: true });
     expect((await store.get(sessionIdOf(res)))?.cvText).toContain("Software Engineer");
   });
 

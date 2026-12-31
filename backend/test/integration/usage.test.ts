@@ -78,7 +78,9 @@ describe("token usage", () => {
     await agent.post("/api/review").send({ language: "vi" });
 
     for (const call of gemini.calls) {
-      expect(JSON.stringify(call.messages)).not.toContain("3210");
+      // The random tags around the data can hold any digits.
+      const sent = JSON.stringify(call.messages).replace(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, "");
+      expect(sent).not.toContain("3210");
     }
     expect(gemini.calls).toHaveLength(3);
   });

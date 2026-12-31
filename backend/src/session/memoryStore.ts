@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { SESSION_TTL_SECONDS, type Session, type SessionStore } from "./types.js";
+import { SESSION_TTL_SECONDS, type Session, type SessionExtra, type SessionStore } from "./types.js";
 
 type Entry = { session: Session; expiresAt: number };
 
@@ -7,9 +7,14 @@ type Entry = { session: Session; expiresAt: number };
 export class MemoryStore implements SessionStore {
   private readonly entries = new Map<string, Entry>();
 
-  async create(cvText: string, jobDescription?: string, keepHistory?: boolean): Promise<string> {
+  async create(
+    cvText: string,
+    jobDescription?: string,
+    keepHistory?: boolean,
+    extra?: SessionExtra,
+  ): Promise<string> {
     const id = randomUUID();
-    this.write(id, { cvText, jobDescription, reviews: {}, turns: [], keepHistory });
+    this.write(id, { cvText, jobDescription, reviews: {}, turns: [], keepHistory, ...extra });
     return id;
   }
 

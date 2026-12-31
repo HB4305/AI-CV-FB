@@ -38,6 +38,8 @@ create table if not exists app.conversations (
   updated_at timestamptz not null
 );
 create index if not exists conversations_newest on app.conversations (updated_at desc);
+-- The hash of a random cookie, to show the chats of one browser together.
+alter table app.conversations add column if not exists visitor text;
 
 create table if not exists app.admins (
   username text primary key,

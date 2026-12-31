@@ -33,7 +33,7 @@ const en: PrivacyText = {
           "The text of your CV, the job description if you add one, and your questions: to write the review and the answers. The site owner reads the saved reviews and chats to improve the answers.",
           "Your IP address, and how many times the AI is asked about your CV: only to limit the number of requests in an hour.",
           "Totals of what happens in the app: uploads, reviews, questions, errors and your answers to “Was this helpful?”. They are not linked to you and contain nothing from your CV or your chat.",
-          "One cookie, which connects your browser to your CV, and your choice of language, saved in your browser. There are no ads and no tracking.",
+          "Two cookies, and your choice of language, saved in your browser. One cookie connects your browser to your CV. The other holds a random number for 30 days, so that the site owner sees which saved chats came from the same browser. There are no ads, and nothing follows you to other websites.",
         ],
       },
       {
@@ -41,7 +41,7 @@ const en: PrivacyText = {
         points: [
           "The PDF file is never saved. We read its text and drop the file.",
           "The text of the CV and the job description are deleted when you press Start over, or after 30 minutes of inactivity.",
-          "The review and the chat, which can quote your CV, are kept for 30 days and then deleted. Start over does not delete them. They are saved without your file name or IP address.",
+          "The review and the chat, which can quote your CV, are kept for 30 days and then deleted. Start over does not delete them. They are saved without your file name or IP address, together with a code made from the random number in your browser.",
           "The totals are kept for 90 days.",
           "Your IP address and these counts are deleted from our database after an hour at most.",
           "Our logs contain error codes and times. They never contain your CV, your questions or the answers.",
@@ -116,7 +116,7 @@ const vi: PrivacyText = {
         points: [
           "File PDF không bao giờ được lưu. Chúng tôi chỉ đọc chữ trong file rồi bỏ file đi.",
           "Nội dung CV và mô tả công việc được xóa khi bạn bấm Làm lại, hoặc sau 30 phút không hoạt động.",
-          "Nhận xét và cuộc trò chuyện, có thể trích vài phần trong CV, được giữ 30 ngày rồi xóa. Nút Làm lại không xóa chúng. Chúng được lưu không kèm tên file hay địa chỉ IP.",
+          "Nhận xét và cuộc trò chuyện, có thể trích vài phần trong CV, được giữ 30 ngày rồi xóa. Nút Làm lại không xóa chúng. Chúng được lưu không kèm tên file hay địa chỉ IP, chỉ kèm một mã tạo từ số ngẫu nhiên trong trình duyệt của bạn.",
           "Các số đếm tổng được giữ 90 ngày.",
           "Địa chỉ IP và các số lần này được xóa khỏi cơ sở dữ liệu của chúng tôi sau tối đa một giờ.",
           "Nhật ký hệ thống chỉ có mã lỗi và thời gian, không bao giờ có CV, câu hỏi hay câu trả lời.",

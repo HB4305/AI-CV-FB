@@ -4,8 +4,10 @@ import type { ApiError } from "../api/types";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { login } from "./api";
 import { FIELD } from "./shared";
+import { useAdminText } from "./text";
 
 export function LoginForm({ onLoggedIn }: { onLoggedIn: (username: string) => void }) {
+  const text = useAdminText();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -26,7 +28,7 @@ export function LoginForm({ onLoggedIn }: { onLoggedIn: (username: string) => vo
   return (
     <form className="mx-auto max-w-sm space-y-3" onSubmit={submit}>
       <label className="block">
-        <span className="text-sm font-medium text-slate-700">Tên đăng nhập</span>
+        <span className="text-sm font-medium text-slate-700">{text.username}</span>
         <input
           className={FIELD}
           autoComplete="username"
@@ -38,7 +40,7 @@ export function LoginForm({ onLoggedIn }: { onLoggedIn: (username: string) => vo
         />
       </label>
       <label className="block">
-        <span className="text-sm font-medium text-slate-700">Mật khẩu</span>
+        <span className="text-sm font-medium text-slate-700">{text.password}</span>
         <input
           className={FIELD}
           type="password"
@@ -51,7 +53,7 @@ export function LoginForm({ onLoggedIn }: { onLoggedIn: (username: string) => vo
       </label>
       {refused && <ErrorNotice key={refused.attempt} error={refused.error} />}
       <button type="submit" className="button w-full bg-white" disabled={busy}>
-        Đăng nhập
+        {text.logIn}
       </button>
     </form>
   );

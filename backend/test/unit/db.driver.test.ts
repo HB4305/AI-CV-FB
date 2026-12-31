@@ -69,10 +69,13 @@ describe.skipIf(!url)("connectDb with a real Postgres", () => {
 
     const history = new PostgresHistoryStore(db);
     const conversation = historyIdOf(who);
-    await history.save(conversation, { reviews: {}, turns: [turn] });
+    await history.save(conversation, { reviews: {}, turns: [turn], visitor: who });
     expect(await history.get(conversation)).toMatchObject({ reviews: {}, turns: [turn] });
-    expect((await history.list(0)).items).toContainEqual(
-      expect.objectContaining({ id: conversation, questionCount: 1, firstQuestion: "Q" }),
+    expect((await history.list(0)).groups).toContainEqual(
+      expect.objectContaining({
+        visitor: who,
+        conversations: [expect.objectContaining({ id: conversation, questionCount: 1, firstQuestion: "Q" })],
+      }),
     );
     await history.delete(conversation);
     expect(await history.get(conversation)).toBeNull();

@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { toJson, type Db } from "../db.js";
 import { AppError } from "../errors.js";
-import { SESSION_TTL_SECONDS, type Session, type SessionStore } from "./types.js";
+import { SESSION_TTL_SECONDS, type Session, type SessionExtra, type SessionStore } from "./types.js";
 
 // How often a change is tried again when another request saved first.
 const ATTEMPTS = 3;
@@ -16,9 +16,21 @@ export class PostgresStore implements SessionStore {
     this.db = db;
   }
 
-  async create(cvText: string, jobDescription?: string, keepHistory?: boolean): Promise<string> {
+  async create(
+    cvText: string,
+    jobDescription?: string,
+    keepHistory?: boolean,
+    extra?: SessionExtra,
+  ): Promise<string> {
     const id = randomUUID();
-    const session: Session = { cvText, jobDescription, reviews: {}, turns: [], keepHistory };
+    const session: Session = {
+      cvText,
+      jobDescription,
+      reviews: {},
+      turns: [],
+      keepHistory,
+      ...extra,
+    };
     await this.db.query(
       "insert into app.sessions (id_hash, data, expires_at) values ($1, $2::text::jsonb, $3::timestamptz)",
       [hashOf(id), toJson(session), expiry()],

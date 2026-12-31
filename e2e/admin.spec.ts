@@ -45,6 +45,15 @@ test("an admin reads a visitor's chat and changes the prompt", async ({ page, br
   await expect(box).toHaveValue(/experienced CV reviewer/);
 
   await page.getByRole("button", { name: "Lịch sử" }).click();
+  // The visitor's chats are under a short name made from the number of its browser.
+  await expect(page.getByRole("heading", { name: /^Trình duyệt [0-9A-F]{6} · / }).first()).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Ngôn ngữ: Tiếng Việt" }).click();
+  await page.getByRole("button", { name: "English" }).click();
+  await expect(page.getByRole("heading", { name: /^Browser [0-9A-F]{6} · / }).first()).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Language: English" }).click();
+  await page.getByRole("button", { name: "Tiếng Việt" }).click();
   await page.getByRole("button", { name: question }).click();
   await expect(page.getByText(question)).toBeVisible();
   await expect(page.getByText("A clear CV. The results need more numbers.")).toBeVisible();

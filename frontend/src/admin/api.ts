@@ -20,6 +20,12 @@ export type ConversationSummary = {
   questionCount: number;
   firstQuestion: string;
 };
+// The conversations of one browser. `visitor` is null when the browser is not known.
+export type ConversationGroup = {
+  visitor: string | null;
+  updatedAt: string;
+  conversations: ConversationSummary[];
+};
 export type Conversation = { id: string; updatedAt: string; reviews: Reviews; turns: Turn[] };
 
 export const fetchMe = () => request<{ username: string }>("GET", "/api/admin/me");
@@ -35,7 +41,7 @@ export const savePrompt = (prompt: string) =>
 export const resetPrompt = () => request<void>("DELETE", "/api/admin/prompt");
 
 export const fetchConversations = (page: number) =>
-  request<{ items: ConversationSummary[]; hasMore: boolean }>(
+  request<{ groups: ConversationGroup[]; hasMore: boolean }>(
     "GET",
     `/api/admin/conversations?page=${page}`,
   );

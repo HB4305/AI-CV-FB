@@ -17,7 +17,8 @@ const DELETE_FAILED: ApiError = {
 
 export function App() {
   const [language, setLanguage] = useState(initialLanguage);
-  const { state, accepts, upload, retryReview, reset, translation } = useSession(language);
+  const { state, accepts, upload, reviewAnyway, retryReview, reset, translation } =
+    useSession(language);
   const [deleteFailed, setDeleteFailed] = useState(false);
   const [jobDescription, setJobDescription] = useState("");
   // Chosen and not sent yet: the job description can still be added.
@@ -38,15 +39,22 @@ export function App() {
     if (accepts(next)) setFile(next);
   }
 
-  async function startOver() {
+  // Deletes the CV on the server and forgets the chosen file. False: it is still there.
+  async function remove() {
     setDeleteFailed(false);
     try {
       await reset();
-      setJobDescription(""); // deleted on the server, so it goes from the page too
       setFile(undefined);
+      return true;
     } catch {
       setDeleteFailed(true);
+      return false;
     }
+  }
+
+  async function startOver() {
+    // Deleted on the server, so it goes from the page too.
+    if (await remove()) setJobDescription("");
   }
 
   const hasCv = ["reviewing", "reviewFailed", "ready"].includes(state.phase);
@@ -110,6 +118,21 @@ export function App() {
                 )}
                 <PrivacyNotice />
               </>
+            )}
+
+            {/* The job description stays: only the file was wrong. */}
+            {state.phase === "notCv" && (
+              <div role="alert" className="space-y-3 rounded-xl bg-amber-100 p-4 text-amber-950">
+                <p>{text.notCv}</p>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className="button bg-white" onClick={remove}>
+                    {text.chooseAnother}
+                  </button>
+                  <button type="button" className="button" onClick={reviewAnyway}>
+                    {text.reviewAnyway}
+                  </button>
+                </div>
+              </div>
             )}
 
             {state.phase === "reviewing" && <p role="status">{text.writingReview}</p>}

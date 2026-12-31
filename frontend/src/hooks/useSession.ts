@@ -8,6 +8,7 @@ export type SessionState =
   | { phase: "loading" }
   | { phase: "upload"; error?: ApiError }
   | { phase: "reading"; file: { name: string; size: number }; percent: number }
+  | { phase: "notCv"; truncated: boolean } // waits for the user to decide
   | { phase: "reviewing"; truncated: boolean }
   | { phase: "reviewFailed"; error: ApiError; truncated: boolean }
   | { phase: "ready"; reviews: Reviews; turns: Turn[]; truncated: boolean };
@@ -69,6 +70,7 @@ export function useSession(language: Language) {
       (session) => {
         if (left) return;
         if (!session) setState({ phase: "upload" });
+        else if (session.looksLikeCv === false) setState({ phase: "notCv", truncated: false });
         else if (Object.keys(session.reviews).length === 0) {
           void runReview(firstLanguage.current, false, start());
         } else {
@@ -113,8 +115,11 @@ export function useSession(language: Language) {
     setState({ ...reading, percent: 0 });
     try {
       const onProgress = (percent: number) => setState({ ...reading, percent });
-      const { truncated } = await uploadCv(file, jobDescription, onProgress, signal);
-      if (!signal.aborted) await runReview(language, truncated, signal);
+      const uploaded = await uploadCv(file, jobDescription, onProgress, signal);
+      const { truncated, looksLikeCv } = uploaded;
+      if (signal.aborted) return;
+      if (looksLikeCv === false) setState({ phase: "notCv", truncated });
+      else await runReview(language, truncated, signal);
     } catch (error) {
       if (!signal.aborted) setState({ phase: "upload", error: toApiError(error) });
     }
@@ -137,6 +142,10 @@ export function useSession(language: Language) {
     if (state.phase === "reviewFailed") void runReview(language, state.truncated, start());
   }
 
+  function reviewAnyway() {
+    if (state.phase === "notCv") void runReview(language, state.truncated, start());
+  }
+
   // Deletes first and clears the screen after. If deleting fails, this throws and
   // nothing changes, because the CV is still on the server.
   async function reset() {
@@ -152,5 +161,5 @@ export function useSession(language: Language) {
     retry: () => setFailure(undefined),
   };
 
-  return { state, accepts, upload, retryReview, reset, translation };
+  return { state, accepts, upload, reviewAnyway, retryReview, reset, translation };
 }
