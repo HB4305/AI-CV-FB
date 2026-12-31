@@ -42,12 +42,12 @@ describe("a job description sent with the CV", () => {
     expect(new Set(tags).size).toBe(2);
   });
 
-  it("is cut at 3,000 characters", async () => {
+  it("is cut at 10,000 characters", async () => {
     const { agent, store } = testApp();
 
-    const id = sessionIdOf(await upload(agent, pdf, "cv.pdf", "x".repeat(3_001)));
+    const id = sessionIdOf(await upload(agent, pdf, "cv.pdf", "x".repeat(10_001)));
 
-    expect((await store.get(id))?.jobDescription).toBe("x".repeat(3_000));
+    expect((await store.get(id))?.jobDescription).toBe("x".repeat(10_000));
   });
 
   it("is optional: spaces count as nothing", async () => {
