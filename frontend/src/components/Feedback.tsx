@@ -25,14 +25,14 @@ export function Feedback({ target }: { target: "review" | "answer" }) {
       <p
         ref={thanks}
         tabIndex={-1}
-        className="text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-blue-700"
+        className="text-right text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-blue-700"
       >
         {text.feedbackThanks}
       </p>
     );
   }
   return (
-    <div role="group" aria-labelledby={question} className="flex flex-wrap items-center gap-2">
+    <div role="group" aria-labelledby={question} className="flex flex-wrap items-center justify-end gap-2">
       <span id={question} className="text-sm text-slate-600">
         {text.helpfulQuestion}
       </span>
