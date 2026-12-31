@@ -1,6 +1,6 @@
 import { AppError } from "./errors.js";
 
-export type Bucket = "upload" | "ai";
+export type Bucket = "upload" | "ai" | "feedback";
 type HitResult = { allowed: boolean; retryAfterSeconds: number };
 
 export interface RateLimiter {
@@ -14,6 +14,7 @@ const HOUR = 3_600;
 const LIMITS: Record<Bucket, { max: number; seconds: number }> = {
   upload: { max: 10, seconds: HOUR },
   ai: { max: 40, seconds: HOUR },
+  feedback: { max: 60, seconds: HOUR },
 };
 
 function keyOf(bucket: Bucket, who: string): string {

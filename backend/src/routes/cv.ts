@@ -24,7 +24,7 @@ const receiveFile: RequestHandler = (req, res, next) => {
   });
 };
 
-export function cvRoutes({ store, limiter, cookieSecure }: AppDeps): Router {
+export function cvRoutes({ store, limiter, cookieSecure, stats }: AppDeps): Router {
   const router = Router();
 
   // Runs before the file is received, so a blocked user cannot make the server do that work.
@@ -48,6 +48,7 @@ export function cvRoutes({ store, limiter, cookieSecure }: AppDeps): Router {
     if (oldId) await store.delete(oldId);
 
     setSessionCookie(res, await store.create(text, jobDescription), cookieSecure);
+    stats.count("upload");
     res.status(201).json({ fileName: req.file.originalname, truncated });
   });
 

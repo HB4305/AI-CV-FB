@@ -20,3 +20,13 @@ test("writes the count the Vietnamese way", () => {
 
   expect(screen.getByText("Đã dùng 1.450 token")).toBeInTheDocument();
 });
+
+test("asks about a finished answer only", () => {
+  const { rerender } = render(<ChatTurn turn={TURN} />);
+  expect(screen.getByRole("button", { name: "Yes" })).toBeInTheDocument();
+
+  for (const status of ["streaming", "stopped", "failed"] as const) {
+    rerender(<ChatTurn turn={{ ...TURN, status }} />);
+    expect(screen.queryByRole("button", { name: "Yes" })).not.toBeInTheDocument();
+  }
+});

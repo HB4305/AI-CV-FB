@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=../.env src/index.ts",
     "build": "tsc -p tsconfig.build.json",
+    "stats": "tsx --env-file-if-exists=../.env.admin scripts/stats.ts",
     "eval:injection": "tsx --env-file-if-exists=../.env scripts/evalInjection.ts",
     "typecheck": "tsc --noEmit",
     "test:unit": "vitest run test/unit --passWithNoTests",

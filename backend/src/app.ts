@@ -4,15 +4,18 @@ import { toApiError } from "./errors.js";
 import type { RateLimiter } from "./rateLimit.js";
 import { chatRoutes, toSseEvent } from "./routes/chat.js";
 import { cvRoutes } from "./routes/cv.js";
+import { feedbackRoutes } from "./routes/feedback.js";
 import { reviewRoutes } from "./routes/review.js";
 import { sessionRoutes } from "./routes/session.js";
 import type { SessionStore } from "./session/types.js";
+import type { Stats } from "./stats.js";
 
 // External services, passed in so that tests can replace them.
 export type AppDeps = {
   store: SessionStore;
   limiter: RateLimiter;
   ai: AiGateway;
+  stats: Stats;
   cookieSecure: boolean;
   // Keeps the server running until `work` is done, even after the response has gone.
   keepAlive: (work: Promise<unknown>) => void;
@@ -31,18 +34,27 @@ export function createApp(deps: AppDeps): Express {
   app.get("/api/health", (_req, res) => {
     res.json({ status: "ok" });
   });
+  // Read by .github/workflows/watch.yml, which emails the owner when this fails.
+  app.get("/api/status", async (_req, res) => {
+    res.set("Cache-Control", "no-store");
+    const problems = await deps.stats.problems();
+    res.status(problems.length ? 503 : 200);
+    res.json({ status: problems.length ? "problem" : "ok", problems });
+  });
   app.use("/api", cvRoutes(deps));
+  app.use("/api", feedbackRoutes(deps));
   app.use("/api", sessionRoutes(deps));
   app.use("/api", reviewRoutes(deps));
   app.use("/api", chatRoutes(deps));
 
-  app.use(handleError);
+  app.use(handleError(deps.stats));
   return app;
 }
 
 // Every error from every route ends up here. Express needs all four parameters.
-const handleError: ErrorRequestHandler = (error, req, res, _next) => {
+const handleError = (stats: Stats): ErrorRequestHandler => (error, req, res, _next) => {
   const { status, body } = toApiError(error);
+  stats.error(body.code);
   // Never log the error itself: it may contain text from the CV.
   const ms = Date.now() - res.locals.startedAt;
   console.error({ code: body.code, method: req.method, path: req.path, ms });

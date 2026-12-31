@@ -6,7 +6,7 @@ Upload a CV as a PDF, get a structured review, then ask follow-up questions. The
 and a second free AI model takes over when the first one fails. A CV is not used to train AI. The page is in English or
 Vietnamese (the flag at the top right), and the answers follow it. A pasted job description
 (optional) tailors them to that role, and the review can be downloaded as a Markdown file. Under the
-review and each answer, the page says how many tokens were used.
+review and each answer, the page says how many tokens were used and asks whether it helped.
 
 **Live:** https://ai-cv-fb.vercel.app
 
@@ -68,10 +68,11 @@ reaches the browser.
 3. `POST /api/chat` sends the same texts, the review, the recent turns and the question, and streams the
    answer as Server-Sent Events.
 4. `GET /api/session` restores the screen after a reload. `DELETE /api/session` deletes everything.
+5. `POST /api/feedback` counts a yes or no. `GET /api/status` says whether users see server errors.
 
 | Folder | What is in it |
 | --- | --- |
-| `backend/src/routes` | The four routes |
+| `backend/src/routes` | The routes |
 | `backend/src/ai` | Prompts, review schema, provider adapter, gateway |
 | `backend/src/session`, `backend/src/cv` | Session stores and cookie; PDF reading |
 | `frontend/src` | `api` (requests and stream), `hooks` (state), `components` |
@@ -130,6 +131,20 @@ Measured on 2026-12-31 for one review, in neurons:
 So a day is enough for roughly 200 to 380 reviews by Gemma. Runs from a developer's machine
 (`npm run eval:injection`) use the same neurons and are not counted. Prices and free plans change:
 the prices are constants in `backend/src/ai/providers.ts`.
+
+## Watching the app
+
+**Daily totals** (`backend/src/stats.ts`), kept in Redis for 90 days: uploads, reviews, translations,
+questions, sessions with a first question, errors by code and the answers to "Was this helpful?". They
+count events, not people, and hold nothing about who or what. Days are UTC.
+
+To read them, put `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` in a file `.env.admin` (git
+ignores it) and run `npm run stats`. Or open the keys `stats:<date>` in the Upstash data browser.
+
+**Alerts.** `.github/workflows/watch.yml` asks `/api/status` once an hour. It answers 503 after 3 or
+more server errors (AI, storage, internal, daily limit) in this hour and the one before it. Then, or
+when the site does not answer, the run fails and GitHub emails the owner. GitHub can start a run late,
+and it switches the schedule off after 60 days without a commit.
 
 ## Prompt injection
 
@@ -206,6 +221,8 @@ something below changes.
   or answer.
 - Both go to Cloudflare Workers AI with each request. Cloudflare says that it
   [does not keep them or train on them](https://developers.cloudflare.com/workers-ai/platform/data-usage/).
+- What happens in the app is counted by day, without anything that points to a person
+  ([Watching the app](#watching-the-app)).
 - Your IP address is kept in Redis for up to an hour, to count requests.
 
 ## Decisions and trade-offs
@@ -280,6 +297,7 @@ with green lint, typecheck, unit, integration, build and e2e checks.
 - Each model was tried with the real service, but the switch from Gemma to Llama only in tests with a
   fake AI.
 - The daily limit has only been reached in tests, never with the real services.
+- The totals in the real Redis were not read, and no alert email has been received yet.
 - A lost connection saves the partial answer on a local server; only Stop was tried on Vercel.
 - On a real phone, I tried it only on an iPhone with Safari. Not tried with a screen reader or in
   Firefox.

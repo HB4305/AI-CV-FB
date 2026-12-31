@@ -17,6 +17,7 @@
     "test:unit": "npm run test:unit --workspaces",
     "test:integration": "npm run test:integration -w backend",
     "test:e2e": "playwright test",
+    "stats": "npm run stats -w backend",
     "eval:injection": "npm run eval:injection -w backend"
   },
   "devDependencies": {

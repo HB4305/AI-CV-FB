@@ -6,6 +6,7 @@ import { createGateway } from "../src/ai/gateway.js";
 import { ProviderError, type AiProvider } from "../src/ai/types.js";
 import { createApp } from "../src/app.js";
 import { MemoryStore } from "../src/session/memoryStore.js";
+import { MemoryTallyStore, Stats } from "../src/stats.js";
 import { VALID_REVIEW } from "./helpers/review.js";
 
 const failedOnce = new Set<string>();
@@ -55,6 +56,7 @@ const app = createApp({
   ai: createGateway({ providers: [fakeAi] }),
   cookieSecure: false, // plain http
   keepAlive: () => {},
+  stats: new Stats(new MemoryTallyStore()),
 });
 app.use(express.static(fileURLToPath(new URL("../../frontend/dist", import.meta.url))));
 

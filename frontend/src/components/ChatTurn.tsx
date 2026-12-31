@@ -3,6 +3,7 @@ import { useRef } from "react";
 import type { ChatTurnView } from "../hooks/useChat";
 import { useText } from "../i18n";
 import { ErrorNotice } from "./ErrorNotice";
+import { Feedback } from "./Feedback";
 import { Markdown } from "./Markdown";
 
 // Without onRetry, a failed turn only says what went wrong.
@@ -35,6 +36,7 @@ export function ChatTurn({ turn, onRetry }: { turn: ChatTurnView; onRetry?: () =
           </div>
         )}
         {turn.tokens && <p className="text-sm text-slate-600">{text.tokensUsed(turn.tokens)}</p>}
+        {turn.status === "done" && <Feedback target="answer" />}
         {turn.status === "waiting" && (
           <p role="status" className="animate-pulse text-slate-600">
             {text.thinking}

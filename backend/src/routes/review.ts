@@ -24,7 +24,7 @@ export function reviewRequest(session: Session, language: Language): AiRequest {
   };
 }
 
-export function reviewRoutes({ store, limiter, ai }: AppDeps): Router {
+export function reviewRoutes({ store, limiter, ai, stats }: AppDeps): Router {
   const router = Router();
 
   router.post("/review", readBody, async (req, res) => {
@@ -60,6 +60,8 @@ export function reviewRoutes({ store, limiter, ai }: AppDeps): Router {
       reviews: { ...current.reviews, [language]: counted },
     }));
     if (!saved) throw new AppError("SESSION_EXPIRED");
+    // A second language is the same review again.
+    stats.count(Object.keys(session.reviews).length ? "translation" : "review");
     res.json(counted);
   });
 
