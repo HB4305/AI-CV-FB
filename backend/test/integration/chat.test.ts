@@ -216,32 +216,32 @@ describe("POST /api/chat", () => {
     expect(gemini.calls).toHaveLength(0);
   });
 
-  it("counts AI calls for the hourly limit, but not saved answers", async () => {
+  it("counts AI calls for the daily limit, but not saved answers", async () => {
     const limiter = new MemoryRateLimiter();
     const gemini = fakeProvider("gemini", [HELLO]);
     const { agent } = testApp({ providers: [gemini], limiter });
     await upload(agent, pdf);
     const ip = "203.0.113.7";
-    for (let i = 0; i < 199; i++) await limiter.hit("ai", ip);
+    for (let i = 0; i < 79; i++) await limiter.hit("ai", ip);
     const turnId = randomUUID();
     const send = (id: string) => ask(agent, "How?", id).set("X-Forwarded-For", ip);
 
-    expect((await send(turnId)).status).toBe(200); // the 200th call
+    expect((await send(turnId)).status).toBe(200); // the 80th call
     expect((await send(turnId)).status).toBe(200); // saved: costs nothing
-    const res = await send(randomUUID()); // the 201st call
+    const res = await send(randomUUID()); // the 81st call
 
     expect(res.status).toBe(429);
-    expect(res.body.code).toBe("TOO_MANY_REQUESTS");
+    expect(res.body.code).toBe("DAILY_IP_LIMIT");
     expect(res.body.retryAfterSeconds).toBeGreaterThan(0);
     expect(gemini.calls).toHaveLength(1);
   });
 
-  it("gives each CV 30 AI calls, so that one person cannot use up the network's hour", async () => {
+  it("gives each CV 30 AI calls, so that one person cannot use up the network's day", async () => {
     const limiter = new MemoryRateLimiter();
     const gemini = fakeProvider("gemini", Array(31).fill(HELLO)); // one for each answer
     const { app, agent } = testApp({ providers: [gemini], limiter });
     const ip = "203.0.113.7";
-    for (let i = 0; i < 169; i++) await limiter.hit("ai", ip); // other people on the network
+    for (let i = 0; i < 49; i++) await limiter.hit("ai", ip); // other people on the network
     const send = (who: typeof agent) => ask(who, "How?").set("X-Forwarded-For", ip);
 
     await upload(agent, pdf);
@@ -251,7 +251,7 @@ describe("POST /api/chat", () => {
     expect(refused.body.code).toBe("TOO_MANY_REQUESTS");
     expect(refused.body.retryAfterSeconds).toBeGreaterThan(0);
 
-    // A classmate still gets the 200th call: the refused one did not count against the network.
+    // A classmate still gets the 80th call: the refused one did not count against the network.
     const classmate = request.agent(app);
     await upload(classmate, pdf);
     expect((await send(classmate)).status).toBe(200);

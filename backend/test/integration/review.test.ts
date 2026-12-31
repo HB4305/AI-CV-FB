@@ -119,23 +119,23 @@ describe("POST /api/review", () => {
     expect(cloudflare.calls).toHaveLength(1);
   });
 
-  it("allows 200 AI calls an hour from one address", async () => {
+  it("allows 80 AI calls a day from one address", async () => {
     const limiter = new MemoryRateLimiter();
     const gemini = fakeProvider("gemini", [ANSWER]);
     const { agent } = testApp({ providers: [gemini], limiter });
     const ip = "203.0.113.7";
-    for (let i = 0; i < 199; i++) await limiter.hit("ai", ip);
+    for (let i = 0; i < 79; i++) await limiter.hit("ai", ip);
     const review = () => agent.post("/api/review").set("X-Forwarded-For", ip);
 
     await upload(agent, pdf);
-    expect((await review()).status).toBe(200); // the 200th call
+    expect((await review()).status).toBe(200); // the 80th call
     expect((await review()).status).toBe(200); // a saved review costs nothing
 
     await upload(agent, pdf);
-    const res = await review(); // the 201st call
+    const res = await review(); // the 81st call
 
     expect(res.status).toBe(429);
-    expect(res.body.code).toBe("TOO_MANY_REQUESTS");
+    expect(res.body.code).toBe("DAILY_IP_LIMIT");
     expect(res.body.retryAfterSeconds).toBeGreaterThan(0);
     expect(gemini.calls).toHaveLength(1);
   });

@@ -13,6 +13,7 @@ const en = {
   retryIn: (label: string, time: string) => `${label} in ${time}`,
   tryAgainIn: (time: string) => `You can try again in ${time}.`,
   minutes: (count: number) => `${count} min`,
+  hours: (count: number) => `${count} h`,
   loading: "Loading…",
   writingReview: "Writing your review… This can take up to a minute.",
   rewritingReview: "Writing the review in English…",
@@ -86,6 +87,7 @@ const viErrors: Record<ErrorCode, string> = {
   TOO_MANY_REQUESTS: "Bạn đã hết lượt dùng trong một giờ. Vui lòng thử lại sau.",
   DAILY_LIMIT_REACHED:
     "Đã hết lượt AI miễn phí của hôm nay. Vui lòng quay lại vào ngày mai.",
+  DAILY_IP_LIMIT: "Mạng của bạn đã dùng hết lượt AI của hôm nay. Vui lòng thử lại sau.",
   AI_RATE_LIMITED: "Dịch vụ AI miễn phí đang bận. Vui lòng thử lại sau ít phút.",
   AI_UNAVAILABLE: "Dịch vụ AI không phản hồi. Vui lòng thử lại.",
   AI_INTERRUPTED: "Câu trả lời bị gián đoạn. Vui lòng thử lại.",
@@ -109,6 +111,7 @@ const vi: typeof en = {
   retryIn: (label, time) => `${label} sau ${time}`,
   tryAgainIn: (time) => `Bạn có thể thử lại sau ${time}.`,
   minutes: (count) => `${count} phút`,
+  hours: (count) => `${count} giờ`,
   loading: "Đang tải…",
   writingReview: "Đang viết nhận xét… Việc này có thể mất tới một phút.",
   rewritingReview: "Đang viết nhận xét bằng tiếng Việt…",

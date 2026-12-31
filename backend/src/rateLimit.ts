@@ -12,12 +12,15 @@ export interface RateLimiter {
 }
 
 const HOUR = 3_600;
+const DAY = 86_400;
 
 // A school or an office can put many people behind one IP address, so the limits for an address
-// are wide. The limit for one CV stops one person from using up what the whole network has.
+// are wide. The limit for one CV stops one person from using up what the whole network has. AI calls
+// are counted over a day, because the free AI quota is for a day and everybody shares it: one
+// address must not be able to use it all up.
 const LIMITS: Record<Bucket, { max: number; seconds: number }> = {
   upload: { max: 60, seconds: HOUR }, // for each IP address
-  ai: { max: 200, seconds: HOUR }, // for each IP address
+  ai: { max: 80, seconds: DAY }, // for each IP address, about a quarter of a day's quota
   cv: { max: 30, seconds: HOUR }, // AI calls for each uploaded CV
   feedback: { max: 300, seconds: HOUR }, // for each IP address
   login: { max: 10, seconds: HOUR }, // admin passwords tried from each IP address
@@ -40,12 +43,12 @@ export async function limitAiCall(
   ip: string,
 ): Promise<void> {
   const limits = [
-    ["cv", sessionId],
-    ["ai", ip],
+    ["cv", sessionId, "TOO_MANY_REQUESTS"],
+    ["ai", ip, "DAILY_IP_LIMIT"],
   ] as const;
-  for (const [bucket, who] of limits) {
+  for (const [bucket, who, code] of limits) {
     const { allowed, retryAfterSeconds } = await limiter.hit(bucket, who);
-    if (!allowed) throw new AppError("TOO_MANY_REQUESTS", { retryAfterSeconds });
+    if (!allowed) throw new AppError(code, { retryAfterSeconds });
   }
 }
 
