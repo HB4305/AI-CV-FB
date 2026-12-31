@@ -1,5 +1,5 @@
 // The words of the privacy page. Every sentence describes what the code does: change them together
-// with the session (30 minutes), the hourly limits (IP address and uploaded CV), the cookie, the logs,
+// with the session (30 minutes), the limits (an hour, or a day for an IP address's AI calls), the cookie, the logs,
 // the daily totals (backend/src/stats.ts), the history (backend/src/history) and the companies in
 // backend/src/ai/providers.ts. And change the date.
 import type { Language } from "../api/types";
@@ -31,7 +31,7 @@ const en: PrivacyText = {
         title: "What we use",
         points: [
           "The text of your CV, the job description if you add one, and your questions: to write the review and the answers. The site owner reads the saved reviews and chats to improve the answers.",
-          "Your IP address, and how many times the AI is asked about your CV: only to limit the number of requests in an hour.",
+          "Your IP address, and how many times the AI is asked about your CV: only to limit the number of requests in an hour or a day.",
           "Totals of what happens in the app: uploads, reviews, questions, errors and your answers to “Was this helpful?”. They are not linked to you and contain nothing from your CV or your chat.",
           "Two cookies, and your choice of language, saved in your browser. One cookie connects your browser to your CV. The other holds a random number for 30 days, so that the site owner sees which saved chats came from the same browser. There are no ads, and nothing follows you to other websites.",
         ],
@@ -43,7 +43,7 @@ const en: PrivacyText = {
           "The text of the CV and the job description are deleted when you press Start over, or after 30 minutes of inactivity.",
           "The review and the chat, which can quote your CV, are kept for 30 days and then deleted. Start over does not delete them. They are saved without your file name or IP address, together with a code made from the random number in your browser.",
           "The totals are kept for 90 days.",
-          "Your IP address and these counts are deleted from our database after an hour at most.",
+          "Your IP address and these counts are deleted from our database after a day at most.",
           "Our logs contain error codes and times. They never contain your CV, your questions or the answers.",
         ],
       },
@@ -106,9 +106,9 @@ const vi: PrivacyText = {
         title: "Chúng tôi dùng gì",
         points: [
           "Nội dung chữ trong CV, mô tả công việc nếu bạn thêm vào, và câu hỏi của bạn: để viết nhận xét và câu trả lời. Chủ trang đọc các nhận xét và cuộc trò chuyện được lưu để cải thiện câu trả lời.",
-          "Địa chỉ IP và số lần AI được hỏi về CV của bạn: chỉ để giới hạn số yêu cầu mỗi giờ.",
+          "Địa chỉ IP và số lần AI được hỏi về CV của bạn: chỉ để giới hạn số yêu cầu mỗi giờ hoặc mỗi ngày.",
           "Số đếm tổng về những gì xảy ra trong ứng dụng: lượt tải CV, nhận xét, câu hỏi, lỗi và câu trả lời của bạn cho “Có hữu ích không?”. Các số này không gắn với bạn và không có nội dung nào từ CV hay cuộc trò chuyện.",
-          "Một cookie để nối trình duyệt với CV của bạn, và ngôn ngữ bạn chọn, lưu trong trình duyệt. Không có quảng cáo và không theo dõi bạn.",
+          "Hai cookie, và ngôn ngữ bạn chọn, được lưu trong trình duyệt của bạn. Một cookie nối trình duyệt với CV của bạn. Cookie còn lại giữ một số ngẫu nhiên trong 30 ngày, để chủ trang biết những cuộc trò chuyện đã lưu nào đến từ cùng một trình duyệt. Không có quảng cáo, và không có gì theo dõi bạn sang trang web khác.",
         ],
       },
       {
@@ -118,7 +118,7 @@ const vi: PrivacyText = {
           "Nội dung CV và mô tả công việc được xóa khi bạn bấm Làm lại, hoặc sau 30 phút không hoạt động.",
           "Nhận xét và cuộc trò chuyện, có thể trích vài phần trong CV, được giữ 30 ngày rồi xóa. Nút Làm lại không xóa chúng. Chúng được lưu không kèm tên file hay địa chỉ IP, chỉ kèm một mã tạo từ số ngẫu nhiên trong trình duyệt của bạn.",
           "Các số đếm tổng được giữ 90 ngày.",
-          "Địa chỉ IP và các số lần này được xóa khỏi cơ sở dữ liệu của chúng tôi sau tối đa một giờ.",
+          "Địa chỉ IP và các số lần này được xóa khỏi cơ sở dữ liệu của chúng tôi sau tối đa một ngày.",
           "Nhật ký hệ thống chỉ có mã lỗi và thời gian, không bao giờ có CV, câu hỏi hay câu trả lời.",
         ],
       },

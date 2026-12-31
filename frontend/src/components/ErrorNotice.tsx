@@ -20,7 +20,8 @@ function useSecondsLeft(seconds: number): number {
 }
 
 function timeText(left: number, text: ReturnType<typeof useText>): string {
-  return left < 60 ? `${left} s` : text.minutes(Math.ceil(left / 60));
+  if (left < 60) return `${left} s`;
+  return left <= 3600 ? text.minutes(Math.ceil(left / 60)) : text.hours(Math.ceil(left / 3600));
 }
 
 // For an error without a button, such as a refused upload.

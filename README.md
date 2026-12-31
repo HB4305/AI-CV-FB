@@ -115,10 +115,12 @@ answer. Cloudflare puts it in its last piece. The adapter keeps the last number 
 interrupted answer shows none, and calls that broke off before it are not counted. A review in the
 wrong format is counted: when the next provider has to write it again, the page shows the sum of both.
 
-**Limits.** Each hour, one IP address gets 60 uploads, 200 AI calls and 300 "Was this helpful?" votes,
-and one uploaded CV gets 30 AI calls. The limits for an address are wide because a school or an office
-can put many people behind one. The limit for one CV stops one person from using up what the others
-have. A refused file counts as an upload. After the last one, the page says how long to wait.
+**Limits.** Each hour, one IP address gets 60 uploads and 300 "Was this helpful?" votes, and one
+uploaded CV gets 30 AI calls. Each day, one IP address gets 80 AI calls, about a quarter of the free
+plan when CVs are of a usual length, so that one address cannot use up what everybody shares. A school,
+an office or a mobile network can put many people behind one address: that is about 20 people with one
+review and three questions each. Someone with several addresses can still get past this. A refused file
+counts as an upload. After the last one, the page says how long to wait.
 
 **The free plan.** Cloudflare gives [10,000 neurons](https://developers.cloudflare.com/workers-ai/platform/pricing/)
 a day, for all visitors and both models together. A new day starts at 00:00 UTC. The app counts them in
@@ -173,6 +175,11 @@ To read them, put `DATABASE_URL` in `.env.admin` and run `npm run stats`. Or ope
 more server errors (AI, storage, internal, daily limit) in this hour and the one before it. Then, or
 when the site does not answer, the run fails and GitHub emails the owner. GitHub can start a run late,
 and it switches the schedule off after 60 days without a commit.
+
+Because of this, do not rely on GitHub alone: point a free uptime monitor outside this repository (for
+example UptimeRobot or cron-job.org) at `https://ai-cv-fb.vercel.app/api/status` every few minutes,
+with an email when it does not answer 200. The check reads the database, so it also counts as use and
+keeps the free Supabase project from pausing.
 
 ## Prompt injection
 
@@ -257,7 +264,7 @@ something below changes.
 - What happens in the app is counted by day, without anything that points to a person
   ([Watching the app](#watching-the-app)).
 - For up to an hour, requests are counted under a hash of your IP address, and AI calls under a hash
-  of your session id.
+  of your session id. The AI calls of an IP address are counted the same way for up to a day.
 
 ## Decisions and trade-offs
 

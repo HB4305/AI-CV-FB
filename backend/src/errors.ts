@@ -11,6 +11,7 @@ export type ErrorCode =
   | "QUESTION_TOO_LONG"
   | "TOO_MANY_REQUESTS"
   | "DAILY_LIMIT_REACHED"
+  | "DAILY_IP_LIMIT"
   | "AI_RATE_LIMITED"
   | "AI_UNAVAILABLE"
   | "AI_INTERRUPTED"
@@ -80,6 +81,11 @@ const ERRORS: Record<ErrorCode, ErrorInfo> = {
     status: 429,
     retryable: true,
     message: "Today's free AI quota is used up. Please try again tomorrow.",
+  },
+  DAILY_IP_LIMIT: {
+    status: 429,
+    retryable: true,
+    message: "Your network has used its AI requests for today. Please try again later.",
   },
   AI_RATE_LIMITED: {
     status: 429,

@@ -50,3 +50,19 @@ test("says that reviews and chats are kept for 30 days, in both languages", () =
   expect(points("en")).not.toContain("delete everything");
   expect(points("vi")).not.toContain("xóa mọi thứ");
 });
+
+const allPoints = (language: "en" | "vi") =>
+  PRIVACY[language].privacy.sections.flatMap((section) => section.points).join(" ");
+
+test("names both cookies, in both languages", () => {
+  expect(allPoints("en")).toContain("Two cookies");
+  expect(allPoints("en")).toContain("a random number for 30 days");
+  expect(allPoints("vi")).toContain("Hai cookie");
+  expect(allPoints("vi")).toContain("một số ngẫu nhiên trong 30 ngày");
+});
+
+// The limit for an address is counted over a day, so its hash stays that long.
+test("says that the IP address is kept for a day at most, in both languages", () => {
+  expect(allPoints("en")).toContain("deleted from our database after a day at most");
+  expect(allPoints("vi")).toContain("được xóa khỏi cơ sở dữ liệu của chúng tôi sau tối đa một ngày");
+});

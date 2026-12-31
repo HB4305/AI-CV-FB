@@ -34,13 +34,25 @@ describe.each<[string, () => Promise<RateLimiter>]>([
 
   it.each([
     ["upload", 60],
-    ["ai", 200],
     ["cv", 30],
     ["feedback", 300],
     ["login", 10],
   ] as const)("limits %s to %i per hour", async (bucket, limit) => {
     expect((await hitTimes(limiter, limit, bucket, "1.1.1.1")).allowed).toBe(true);
     expect((await limiter.hit(bucket, "1.1.1.1")).allowed).toBe(false);
+  });
+
+  // One address must not be able to use up the free quota that everybody shares.
+  it("limits AI calls from one address to 80 a day", async () => {
+    expect((await hitTimes(limiter, 80, "ai", "1.1.1.1")).allowed).toBe(true);
+    vi.advanceTimersByTime(60 * MINUTE);
+    expect(await limiter.hit("ai", "1.1.1.1")).toEqual({
+      allowed: false,
+      retryAfterSeconds: 23 * 3_600,
+    });
+
+    vi.advanceTimersByTime(23 * 60 * MINUTE);
+    expect((await limiter.hit("ai", "1.1.1.1")).allowed).toBe(true);
   });
 
   it("counts each IP separately", async () => {

@@ -58,3 +58,10 @@ test("without a button, says how long the wait is until it is over", () => {
   expect(screen.queryByText(/You can try again/)).not.toBeInTheDocument();
   expect(screen.getByText("Busy.")).toBeInTheDocument();
 });
+
+test("counts a wait of more than an hour in hours", () => {
+  vi.useFakeTimers();
+  render(<ErrorNotice error={busy(23 * 3600)} action={{ label: "Retry", onClick: vi.fn() }} />);
+
+  expect(screen.getByRole("button")).toHaveTextContent("Retry in 23 h");
+});
