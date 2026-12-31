@@ -81,7 +81,6 @@ test("the whole flow works with the keyboard only, and focus is always visible",
   const chip = page.getByRole("button", { name: CHIP });
   const stops = [
     page.getByRole("button", { name: "Start over" }),
-    page.getByRole("button", { name: "Close chat" }),
     conversation(page),
     page.getByRole("button", { name: "Copy" }).first(),
     page.getByRole("button", { name: "Yes" }),

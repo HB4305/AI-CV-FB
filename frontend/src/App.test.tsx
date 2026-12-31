@@ -21,7 +21,7 @@ afterEach(() => {
 });
 
 const NOTICE =
-  "Your CV is not used to train AI. We send your CV, your job description and your questions to Cloudflare, whose AI writes the answers. Cloudflare says that it does not keep them or train on them. Our server deletes your CV, the review and the chat when you start over or close the chat, or after 30 minutes of inactivity.";
+  "Your CV is not used to train AI. We send your CV, your job description and your questions to Cloudflare, whose AI writes the answers. Cloudflare says that it does not keep them or train on them. Our server deletes your CV, the review and the chat when you start over, or after 30 minutes of inactivity.";
 
 const session = (review: unknown) => () =>
   json({ reviews: review ? { en: review } : {}, turns: [] });
@@ -101,7 +101,7 @@ test("sends the job description, keeps it after a refused file and forgets it on
 
   fireEvent.change(await uploadInput(), { target: { files: [pdf()] } });
   FakeXhr.sent[1]?.respond(201, { fileName: "cv.pdf", truncated: false });
-  fireEvent.click(await button("Close chat"));
+  fireEvent.click(await button("Start over"));
   expect(await jobBox()).toHaveValue("");
 });
 
@@ -209,7 +209,7 @@ async function openChat() {
     "DELETE /api/session": noContent,
   });
   render(<App />);
-  await button("Close chat");
+  await screen.findByRole("region", { name: "Conversation" });
   // The button is on screen before React has run the effects that scroll and listen for
   // scrolling. React queues them with setImmediate, so one queued now runs after them.
   await new Promise((resolve) => setImmediate(resolve));
@@ -305,19 +305,18 @@ test("keeps the chat of an expired session and asks for a new upload", async () 
   expect(await uploadInput()).toBeInTheDocument();
 });
 
-test.each(["Start over", "Close chat"])(
-  "%s deletes the session and cancels a running answer",
-  async (name) => {
-    const { stream, count } = await openChat();
-    fireEvent.click(screen.getByRole("button", { name: CHIP }));
+test("Start over deletes the session and cancels a running answer", async () => {
+  const { stream, count } = await openChat();
+  // One button for this. Close chat did the same thing.
+  expect(screen.queryByRole("button", { name: "Close chat" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: CHIP }));
 
-    fireEvent.click(screen.getByRole("button", { name }));
+  fireEvent.click(screen.getByRole("button", { name: "Start over" }));
 
-    expect(await uploadInput()).toBeInTheDocument();
-    expect(count("DELETE /api/session")).toBe(1);
-    expect(stream.signal?.aborted).toBe(true);
-  },
-);
+  expect(await uploadInput()).toBeInTheDocument();
+  expect(count("DELETE /api/session")).toBe(1);
+  expect(stream.signal?.aborted).toBe(true);
+});
 
 // jsdom has no layout, so the test gives the conversation its sizes.
 function scrolledUp() {
@@ -430,7 +429,7 @@ test("gets the review in the other language once, and keeps both", async () => {
     },
   });
   render(<App />);
-  await button("Close chat");
+  await screen.findByRole("region", { name: "Conversation" });
 
   await choose("Tiếng Việt");
 
@@ -452,7 +451,7 @@ test("keeps the old review and offers a retry when the other language fails", as
     "POST /api/review": () => answers.shift() as Response,
   });
   render(<App />);
-  await button("Close chat");
+  await screen.findByRole("region", { name: "Conversation" });
 
   await choose("Tiếng Việt");
 

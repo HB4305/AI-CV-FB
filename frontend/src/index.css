@@ -1,8 +1,30 @@
 @import "tailwindcss";
 
+/* A CV is a document that gets marked up: warm paper, dark ink and one red pen. */
+@theme {
+  --color-desk: #e7dfce; /* around the sheet, on a wide screen */
+  --color-paper: #f8f4ea;
+  --color-sheet: #fffdf8;
+  --color-note: #efe7d6;
+  --color-mark: #fbeab8; /* highlighter */
+  --color-line: #ddd3bf;
+  --color-edge: #857a67; /* the edge of a control */
+  --color-ink: #211d17;
+  --color-muted: #5a5246;
+  --color-pen: #a8261c;
+  /* Fonts the device has already, all with the Vietnamese letters. */
+  --font-display: ui-serif, "Noto Serif", Cambria, "Times New Roman", serif;
+}
+
+/* A phone held sideways, or a small window: every row of pixels counts. */
+@custom-variant short (@media (max-height: 500px));
+
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900;
+    @apply bg-paper text-ink min-[50rem]:bg-desk;
+  }
+  h1, h2 {
+    font-family: var(--font-display);
   }
 }
 
@@ -14,13 +36,42 @@
       env(safe-area-inset-left);
   }
 
+  /* The column is a sheet of paper on a desk, once there is desk to see. */
+  .sheet {
+    @apply bg-paper min-[50rem]:border-x min-[50rem]:border-line min-[50rem]:shadow-xl;
+  }
+
+  .title {
+    @apply underline decoration-pen decoration-2 underline-offset-8;
+  }
+
   /* At least 44 px in both directions, so it is easy to tap. */
   .button {
-    @apply min-h-11 min-w-11 cursor-pointer rounded-lg border border-slate-500 px-4 font-medium hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-default disabled:opacity-60 aria-disabled:cursor-default aria-disabled:opacity-60;
+    @apply min-h-11 min-w-11 cursor-pointer rounded-md border border-edge bg-sheet px-4 font-medium hover:bg-note focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pen disabled:cursor-default disabled:opacity-60 aria-disabled:cursor-default aria-disabled:opacity-60;
+  }
+
+  /* The one main action of a screen. */
+  .button-primary {
+    @apply border-ink bg-ink text-sheet hover:bg-muted;
   }
 
   .link {
-    @apply text-blue-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700;
+    @apply text-pen underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pen;
+  }
+
+  /* The review cards slide into place, one after the other. They only move: text that fades in
+     is hard to read for a moment. */
+  .review > section {
+    @apply motion-safe:animate-[rise_0.4s_ease-out_backwards];
+  }
+  .review > section:nth-of-type(2) {
+    animation-delay: 0.07s;
+  }
+  .review > section:nth-of-type(3) {
+    animation-delay: 0.14s;
+  }
+  .review > section:nth-of-type(4) {
+    animation-delay: 0.21s;
   }
 
   /* Tailwind removes the browser's styles, so an answer's Markdown gets them back here. */
@@ -28,7 +79,7 @@
     @apply space-y-3;
 
     h1, h2, h3, h4, h5, h6 {
-      @apply font-semibold;
+      @apply font-sans font-semibold;
     }
     ul {
       @apply list-disc pl-5;
@@ -38,23 +89,29 @@
     }
     /* Only a[href]: a link that was refused stays plain text. */
     a[href] {
-      @apply text-blue-800 underline;
+      @apply text-pen underline;
     }
     pre {
       @apply whitespace-pre-wrap;
     }
     blockquote {
-      @apply border-l-4 border-slate-300 pl-3;
+      @apply border-l-4 border-line pl-3;
     }
     .table-box {
-      @apply overflow-x-auto focus-visible:outline-2 focus-visible:outline-blue-700;
+      @apply overflow-x-auto focus-visible:outline-2 focus-visible:outline-pen;
     }
     /* The least width keeps words whole: the chat may break them anywhere. */
     th, td {
-      @apply min-w-28 border border-slate-300 px-2 py-1 text-left align-top;
+      @apply min-w-28 border border-line px-2 py-1 text-left align-top;
     }
     th {
-      @apply bg-slate-100 font-semibold;
+      @apply bg-note font-semibold;
     }
+  }
+}
+
+@keyframes rise {
+  from {
+    translate: 0 0.75rem;
   }
 }

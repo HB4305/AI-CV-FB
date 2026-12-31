@@ -47,22 +47,14 @@ export function App() {
   return (
     <LanguageContext value={language}>
       {/* As tall as the screen: the header stays, and only the part below it scrolls. */}
-      <main className="safe-area mx-auto flex h-dvh max-w-3xl flex-col">
-        <header className="flex min-h-11 flex-wrap items-center gap-2 border-b border-slate-300 px-4 py-3">
-          <h1 className="mr-auto text-2xl font-semibold">{text.title}</h1>
+      <main className="safe-area sheet mx-auto flex h-dvh max-w-3xl flex-col">
+        <header className="flex min-h-11 flex-wrap items-center gap-2 border-b border-line px-4 py-3 short:py-1.5">
+          <h1 className="title mr-auto text-xl font-semibold sm:text-2xl">{text.title}</h1>
+          {/* Deletes the session. The privacy notice names this button. */}
           {hasCv && (
-            // On a phone they take a row of their own, so that the flag stays at the top right.
-            <div className="flex gap-2 max-sm:order-last max-sm:w-full">
-              <button type="button" className="button" onClick={startOver}>
-                {text.startOver}
-              </button>
-              {/* Both delete the session. The privacy notice speaks of closing the chat. */}
-              {state.phase === "ready" && (
-                <button type="button" className="button" onClick={startOver}>
-                  {text.closeChat}
-                </button>
-              )}
-            </div>
+            <button type="button" className="button px-3 text-sm sm:px-4 sm:text-base" onClick={startOver}>
+              {text.startOver}
+            </button>
           )}
           <LanguageMenu onChange={changeLanguage} />
         </header>

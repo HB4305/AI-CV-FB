@@ -32,10 +32,10 @@ export function UploadArea({ onFile, reading }: Props) {
   if (reading) {
     const { file, percent } = reading;
     return (
-      <div className="rounded-xl border border-slate-300 bg-white p-6">
+      <div className="rounded-xl border border-line bg-sheet p-6">
         <p className="font-medium wrap-anywhere">{`${file.name} · ${formatSize(file.size)}`}</p>
         <progress className="mt-3 w-full" value={percent} max={100} aria-label={text.uploadProgress} />
-        <p role="status" className="mt-2 text-slate-600">
+        <p role="status" className="mt-2 text-muted">
           {percent < 100 ? text.uploading(percent) : text.readingCv}
         </p>
       </div>
@@ -46,7 +46,7 @@ export function UploadArea({ onFile, reading }: Props) {
   // input can still be reached with the keyboard.
   return (
     <label
-      className={`flex min-h-48 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-6 text-center focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-700 ${over ? "border-blue-700 bg-blue-50" : "border-slate-500 bg-white hover:border-blue-700"}`}
+      className={`flex min-h-48 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-6 text-center short:min-h-24 short:p-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-pen ${over ? "border-pen bg-mark" : "border-edge bg-sheet hover:border-pen"}`}
       onDragEnter={(event) => {
         event.preventDefault();
         setDragCount((c) => c + 1);
@@ -61,7 +61,7 @@ export function UploadArea({ onFile, reading }: Props) {
       }}
     >
       <span className="text-lg font-medium">{text.choosePdf}</span>
-      <span className="text-sm text-slate-600">{text.uploadLimits}</span>
+      <span className="text-sm text-muted">{text.uploadLimits}</span>
       <input
         type="file"
         accept="application/pdf"

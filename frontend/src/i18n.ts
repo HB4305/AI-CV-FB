@@ -7,7 +7,6 @@ const en = {
   language: "Language",
   name: "English", // what this language calls itself
   startOver: "Start over",
-  closeChat: "Close chat",
   uploadAgain: "Upload again",
   tryDeletingAgain: "Try deleting again",
   retry: "Retry",
@@ -23,7 +22,7 @@ const en = {
   uploading: (percent: number) => `Uploading ${percent}%`,
   readingCv: "Reading your CV…",
   privacy:
-    "Your CV is not used to train AI. We send your CV, your job description and your questions to Cloudflare, whose AI writes the answers. Cloudflare says that it does not keep them or train on them. Our server deletes your CV, the review and the chat when you start over or close the chat, or after 30 minutes of inactivity.",
+    "Your CV is not used to train AI. We send your CV, your job description and your questions to Cloudflare, whose AI writes the answers. Cloudflare says that it does not keep them or train on them. Our server deletes your CV, the review and the chat when you start over, or after 30 minutes of inactivity.",
   agree: "By uploading a CV, you agree to this and to our terms.",
   privacyLink: "Privacy and terms (opens in a new tab)",
   truncated: "Your CV is long, so we only read the first 12,000 characters.",
@@ -95,8 +94,7 @@ const vi: typeof en = {
   title: "Nhận xét CV",
   language: "Ngôn ngữ",
   name: "Tiếng Việt",
-  startOver: "Làm lại từ đầu",
-  closeChat: "Đóng chat",
+  startOver: "Làm lại",
   uploadAgain: "Tải lên lại",
   tryDeletingAgain: "Thử xóa lại",
   retry: "Thử lại",
@@ -112,7 +110,7 @@ const vi: typeof en = {
   uploading: (percent) => `Đang tải lên ${percent}%`,
   readingCv: "Đang đọc CV…",
   privacy:
-    "CV của bạn không được dùng để huấn luyện AI. CV, mô tả công việc và câu hỏi của bạn được gửi tới Cloudflare để AI viết câu trả lời. Cloudflare cam kết không lưu lại và không dùng chúng để huấn luyện AI. Máy chủ của chúng tôi xóa CV, nhận xét và cuộc trò chuyện khi bạn làm lại từ đầu hoặc đóng chat, hoặc sau 30 phút không hoạt động.",
+    "CV của bạn không được dùng để huấn luyện AI. CV, mô tả công việc và câu hỏi của bạn được gửi tới Cloudflare để AI viết câu trả lời. Cloudflare cam kết không lưu lại và không dùng chúng để huấn luyện AI. Máy chủ của chúng tôi xóa CV, nhận xét và cuộc trò chuyện khi bạn bấm Làm lại, hoặc sau 30 phút không hoạt động.",
   agree: "Khi tải CV lên, bạn đồng ý với những điều này và với điều khoản của chúng tôi.",
   privacyLink: "Riêng tư và điều khoản (mở tab mới)",
   truncated: "CV của bạn dài nên chỉ 12.000 ký tự đầu được đọc.",

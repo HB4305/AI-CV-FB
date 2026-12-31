@@ -12,7 +12,7 @@ export function JobDescriptionInput({ value, onChange }: Props) {
   const atLimit = value.length >= MAX_CHARS;
   return (
     <div className="space-y-1">
-      <label htmlFor="job-description" className="block text-sm font-medium text-slate-700">
+      <label htmlFor="job-description" className="block text-sm font-medium text-muted">
         {text.addJobDescription}
       </label>
       {atLimit && (
@@ -22,7 +22,7 @@ export function JobDescriptionInput({ value, onChange }: Props) {
       )}
       <textarea
         id="job-description"
-        className="w-full rounded-lg border border-slate-500 bg-white px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+        className="w-full rounded-lg border border-edge bg-sheet px-3 py-2 short:h-16 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pen"
         rows={4}
         maxLength={MAX_CHARS}
         placeholder={text.jobDescriptionPlaceholder}

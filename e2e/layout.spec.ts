@@ -16,10 +16,11 @@ async function expectPageFits(page: Page) {
 }
 
 async function expectBigButtons(page: Page) {
+  // 43.995 and not 44: a box that is sliding into place can measure 43.99993.
   const small = await page.locator("button").evaluateAll((buttons) =>
     buttons
       .map((button) => ({ text: button.textContent, box: button.getBoundingClientRect() }))
-      .filter(({ box }) => box.width < 44 || box.height < 44)
+      .filter(({ box }) => box.width < 43.995 || box.height < 43.995)
       .map(({ text, box }) => `${text}: ${box.width} x ${box.height}`),
   );
   expect(small).toEqual([]);
@@ -37,6 +38,7 @@ async function expectAllChipsShown(page: Page, oneOfThem: string) {
 }
 
 const SIZES = [
+  { width: 320, height: 568 },
   { width: 360, height: 640 },
   { width: 768, height: 1024 },
   { width: 1440, height: 900 },
@@ -68,6 +70,41 @@ for (const size of SIZES) {
     });
   });
 }
+
+for (const [language, name] of [
+  ["en", "CV Feedback"],
+  ["vi", "Nhận xét CV"],
+]) {
+  test(`on a narrow phone the header is one row (${language})`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await openChat(page);
+    if (language === "vi") {
+      await page.getByRole("button", { name: "Language: English" }).click();
+      await page.getByRole("button", { name: "Tiếng Việt" }).click();
+    }
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+    expect((await page.locator("header").boundingBox())!.height).toBeLessThanOrEqual(72);
+    await expectPageFits(page);
+  });
+}
+
+test.describe("on a phone held sideways", () => {
+  test.use({ viewport: { width: 667, height: 375 } });
+
+  test("the file chooser is on the screen without scrolling", async ({ page }) => {
+    await page.goto("/");
+    const chooser = page.locator("label", { hasText: "Choose a PDF or drop it here" });
+    await expect(chooser).toBeInViewport({ ratio: 1 });
+  });
+
+  test("the conversation keeps half of the screen", async ({ page }) => {
+    await openChat(page);
+    await expectAllChipsShown(page, CHIP);
+    expect((await conversation(page).boundingBox())!.height).toBeGreaterThan(375 / 2);
+    await expectBigButtons(page);
+    await expectPageFits(page);
+  });
+});
 
 test("the suggested questions leave most of a phone to the conversation", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
