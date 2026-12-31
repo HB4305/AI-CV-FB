@@ -17,7 +17,9 @@ export function sessionRoutes({ store, cookieSecure }: AppDeps): Router {
       return;
     }
     // Name the fields one by one, so the CV text is never sent by accident.
-    res.json({ reviews: session.reviews, turns: session.turns });
+    const { reviews, turns, notCv } = session;
+    const warn = notCv && Object.keys(reviews).length === 0;
+    res.json({ reviews, turns, ...(warn && { looksLikeCv: false }) });
   });
 
   router.delete("/session", async (req, res) => {

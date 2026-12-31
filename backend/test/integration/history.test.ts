@@ -37,8 +37,13 @@ async function adminApp(options: Parameters<typeof testApp>[0] = {}) {
 
 const ask = (agent: TestAgent, question = "How?") =>
   agent.post("/api/chat").send({ turnId: randomUUID(), question });
+const grouped = async (admin: TestAgent) =>
+  (await admin.get("/api/admin/conversations?page=0")).body.groups as {
+    visitor: string | null;
+    conversations: { id: string; firstQuestion: string }[];
+  }[];
 const listed = async (admin: TestAgent) =>
-  (await admin.get("/api/admin/conversations?page=0")).body.items;
+  (await grouped(admin)).flatMap((group) => group.conversations);
 
 describe("the chat history", () => {
   it("keeps the review and the chat, but never the CV, the job description or the session id", async () => {
@@ -58,7 +63,7 @@ describe("the chat history", () => {
         firstQuestion: "How?",
       },
     ]);
-    const res = await admin.get(`/api/admin/conversations/${items[0].id}`);
+    const res = await admin.get(`/api/admin/conversations/${items[0]!.id}`);
     expect(res.body).toMatchObject({
       reviews: { en: { verdict: VALID_REVIEW.verdict } },
       turns: [{ question: "How?", answer: "Add numbers.", stopped: false }],
@@ -66,6 +71,32 @@ describe("the chat history", () => {
     for (const secret of [LONG_CV.slice(0, 40), "JOB-MARKER", sessionId, "secret-name"]) {
       expect(res.text).not.toContain(secret);
     }
+  });
+
+  it("shows the chats of one browser together, and never its number", async () => {
+    const ai = fakeProvider("fake", [ANSWER, ANSWER, ANSWER]);
+    const { app, admin } = await adminApp({ providers: [ai] });
+    const first = request.agent(app);
+    const second = request.agent(app);
+    const send = async (agent: TestAgent, question: string) => {
+      await agent
+        .post("/api/cv")
+        .set("X-Privacy-Notice", "history-visitor")
+        .attach("cv", Buffer.from(pdf), "cv.pdf");
+      const res = await ask(agent, question);
+      expect(res.status).toBe(200);
+    };
+    await send(first, "one?");
+    await send(second, "two?");
+    await send(first, "three?");
+
+    const groups = await grouped(admin);
+    expect(groups.map((group) => group.conversations.map((c) => c.firstQuestion))).toEqual([
+      ["three?", "one?"],
+      ["two?"],
+    ]);
+    expect(groups[0]!.visitor).toMatch(/^[0-9a-f]{32}$/);
+    expect(groups[1]!.visitor).not.toBe(groups[0]!.visitor);
   });
 
   // The promise of the old notice: a CV sent by a page that showed it is not kept.
@@ -145,7 +176,7 @@ describe("the history API", () => {
     const { admin } = await adminApp();
 
     expect((await admin.get("/api/admin/conversations")).body).toEqual({
-      items: [],
+      groups: [],
       hasMore: false,
     });
   });

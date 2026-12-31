@@ -1,9 +1,11 @@
 import { Router, type RequestHandler } from "express";
 import multer from "multer";
+import { createHash } from "node:crypto";
 import type { AppDeps } from "../app.js";
 import { extractText } from "../cv/extractText.js";
+import { looksLikeCv } from "../cv/looksLikeCv.js";
 import { AppError } from "../errors.js";
-import { readSessionId, setSessionCookie } from "../session/cookie.js";
+import { readSessionId, setSessionCookie, visitorId } from "../session/cookie.js";
 
 const MAX_FILE_BYTES = 4 * 1024 * 1024;
 
@@ -47,12 +49,21 @@ export function cvRoutes({ store, limiter, cookieSecure, stats }: AppDeps): Rout
     const oldId = readSessionId(req);
     if (oldId) await store.delete(oldId);
 
-    // Sent by a page that shows the notice about the history. A tab that was opened before the
-    // notice changed does not send it, so nothing of its CV is kept.
-    const keepHistory = req.get("X-Privacy-Notice") === "history";
-    setSessionCookie(res, await store.create(text, jobDescription, keepHistory), cookieSecure);
+    // Says which notice the page showed. A tab that was opened before the notice changed sends
+    // the old word or none, and is only treated as that notice said.
+    const notice = req.get("X-Privacy-Notice");
+    const keepHistory = notice === "history" || notice === "history-visitor";
+    // The history holds a hash, so reading it gives nobody a browser's cookie.
+    const visitor =
+      notice === "history-visitor"
+        ? createHash("sha256").update(visitorId(req, res, cookieSecure)).digest("hex").slice(0, 32)
+        : undefined;
+    const isCv = looksLikeCv(text);
+    const extra = { visitor, notCv: isCv ? undefined : true };
+    const id = await store.create(text, jobDescription, keepHistory, extra);
+    setSessionCookie(res, id, cookieSecure);
     stats.count("upload");
-    res.status(201).json({ fileName: req.file.originalname, truncated });
+    res.status(201).json({ fileName: req.file.originalname, truncated, looksLikeCv: isCv });
   });
 
   return router;
