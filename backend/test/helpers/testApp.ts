@@ -1,5 +1,6 @@
 import type { Express } from "express";
 import request, { type Response } from "supertest";
+import { MemoryAdminStore } from "../../src/admin/adminStore.js";
 import { createGateway } from "../../src/ai/gateway.js";
 import type { AiProvider } from "../../src/ai/types.js";
 import { createApp, type AppDeps } from "../../src/app.js";
@@ -36,6 +37,7 @@ export function testApp(options: Options = {}): {
     ai: options.ai ?? createGateway({ providers: options.providers ?? [] }),
     keepAlive: options.keepAlive ?? (() => {}),
     stats: options.stats ?? new Stats(new MemoryTallyStore()),
+    admins: options.admins ?? new MemoryAdminStore(),
   });
   return { app, agent: request.agent(app), store };
 }

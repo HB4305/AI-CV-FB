@@ -3,6 +3,7 @@
 import { readFile } from "node:fs/promises";
 import postgres from "postgres";
 import { beforeAll, describe, expect, it } from "vitest";
+import { PostgresAdminStore } from "../../src/admin/adminStore.js";
 import { PostgresCounter } from "../../src/dailyBudget.js";
 import { connectDb } from "../../src/db.js";
 import { PostgresRateLimiter } from "../../src/rateLimit.js";
@@ -52,5 +53,11 @@ describe.skipIf(!url)("connectDb with a real Postgres", () => {
     await tallies.increment(`stats:${who}`, "upload", 60);
     await tallies.increment(`stats:${who}`, "upload", 60);
     expect(await tallies.read(`stats:${who}`)).toEqual({ upload: 2 });
+
+    const admins = new PostgresAdminStore(db);
+    await admins.saveAccount({ username: who, passwordHash: "salt.hash", version: 1 });
+    const token = await admins.createSession(who, 1);
+    expect(await admins.getAccount(who)).toMatchObject({ passwordHash: "salt.hash", version: 1 });
+    expect(await admins.getSession(token)).toEqual({ username: who, version: 1 });
   });
 });

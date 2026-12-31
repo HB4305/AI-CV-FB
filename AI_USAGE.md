@@ -912,3 +912,14 @@ The tool was Claude Code (Claude Opus 5.6, Claude Sonnet 5.6 and Claude Sonnet 4
 - Added to the plan: the limits are counted under a hash, so the table does not hold session ids.
 
 **Not tried yet:** the real Supabase database. It needs the project that only I can create.
+
+## Postgres and admin page, step 3: admin accounts
+
+**Tool:** Claude Code (Claude Sonnet 5.6)
+
+**What the AI did**
+
+- Wrote the tests and then the accounts, the login API and `npm run admin:create`, which shows a
+  random password once. There is no sign-up.
+- Passwords are stored as salted scrypt hashes and session tokens as hashes. Ten password tries an
+  hour from one address.

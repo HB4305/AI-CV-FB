@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import type { Db } from "./db.js";
 import { AppError } from "./errors.js";
 
-export type Bucket = "upload" | "ai" | "cv" | "feedback";
+export type Bucket = "upload" | "ai" | "cv" | "feedback" | "login";
 type HitResult = { allowed: boolean; retryAfterSeconds: number };
 
 export interface RateLimiter {
@@ -20,6 +20,7 @@ const LIMITS: Record<Bucket, { max: number; seconds: number }> = {
   ai: { max: 200, seconds: HOUR }, // for each IP address
   cv: { max: 30, seconds: HOUR }, // AI calls for each uploaded CV
   feedback: { max: 300, seconds: HOUR }, // for each IP address
+  login: { max: 10, seconds: HOUR }, // admin passwords tried from each IP address
 };
 
 function keyOf(bucket: Bucket, who: string): string {
