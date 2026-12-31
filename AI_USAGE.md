@@ -838,3 +838,28 @@ The tool was Claude Code (Claude Opus 5.6, Claude Sonnet 5.6 and Claude Sonnet 4
 **Not verified yet**
 
 - The numbers are a choice, not measured with real users.
+
+## One button, small screens and a new look
+
+**Tool:** Claude Code (Claude Sonnet 5.6)
+
+**What I did**
+
+- Asked for a responsive interface guided by a design skill, and for one of Close chat and Start
+  over to go.
+
+**What the AI did**
+
+- Read Anthropic's `frontend-design` skill. Looked at screenshots from 320 to 1440 pixels wide before
+  and after the change.
+- Kept Start over, which is there in every step. Wrote the tests first, then the layout and the look.
+
+**Where it did not follow the skill**
+
+- The skill asks for distinctive fonts. No font is downloaded, so that a phone does not load more and
+  no other company sees the visitor. Headings use a serif that the device already has, so they look a
+  little different from one system to another.
+
+**Not verified yet**
+
+- Not looked at on a real phone, and not in Safari or Firefox.

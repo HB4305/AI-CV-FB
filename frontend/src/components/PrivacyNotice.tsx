@@ -3,7 +3,7 @@ import { useText } from "../i18n";
 export function PrivacyNotice() {
   const text = useText();
   return (
-    <div className="space-y-2 text-sm text-slate-600">
+    <div className="space-y-2 text-sm text-muted">
       <p>{text.privacy}</p>
       <p>
         {text.agree}{" "}

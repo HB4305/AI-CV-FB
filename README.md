@@ -217,7 +217,7 @@ something below changes.
 
 - The PDF is never written to disk. Only its text is stored, in Redis, under a random session id,
   together with the job description if there is one.
-- Both are deleted on **Start over** or **Close chat**, or after 30 minutes without activity.
+- Both are deleted on **Start over**, or after 30 minutes without activity.
 - The cookie is `HttpOnly`, `SameSite=Strict` and, in production, `Secure`.
 - Logs hold error codes, request paths, provider names, outcomes and durations. No CV text, question
   or answer.

@@ -40,7 +40,7 @@ const en: PrivacyText = {
         title: "How long we keep it",
         points: [
           "The PDF file is never saved. We read its text and drop the file.",
-          "The text of the CV, the job description, the review and the chat are deleted when you press Start over or Close chat, or after 30 minutes of inactivity.",
+          "The text of the CV, the job description, the review and the chat are deleted when you press Start over, or after 30 minutes of inactivity.",
           "The totals are kept for 90 days.",
           "Your IP address and these counts are deleted from our database after an hour at most.",
           "Our logs contain error codes and times. They never contain your CV, your questions or the answers.",
@@ -58,7 +58,7 @@ const en: PrivacyText = {
       {
         title: "Your choices",
         points: [
-          "You can delete everything yourself at any time with Start over or Close chat.",
+          "You can delete everything yourself at any time with Start over.",
           "You can remove your phone number, address or date of birth from the CV before you upload it. The review does not need them.",
           "You can ask us what we have about you, or ask us to correct or delete it. There are no accounts, so 30 minutes after your last visit there is normally nothing left to find.",
         ],
@@ -114,7 +114,7 @@ const vi: PrivacyText = {
         title: "Chúng tôi giữ trong bao lâu",
         points: [
           "File PDF không bao giờ được lưu. Chúng tôi chỉ đọc chữ trong file rồi bỏ file đi.",
-          "Nội dung CV, mô tả công việc, nhận xét và cuộc trò chuyện được xóa khi bạn bấm Làm lại từ đầu hoặc Đóng chat, hoặc sau 30 phút không hoạt động.",
+          "Nội dung CV, mô tả công việc, nhận xét và cuộc trò chuyện được xóa khi bạn bấm Làm lại, hoặc sau 30 phút không hoạt động.",
           "Các số đếm tổng được giữ 90 ngày.",
           "Địa chỉ IP và các số lần này được xóa khỏi cơ sở dữ liệu của chúng tôi sau tối đa một giờ.",
           "Nhật ký hệ thống chỉ có mã lỗi và thời gian, không bao giờ có CV, câu hỏi hay câu trả lời.",
@@ -132,7 +132,7 @@ const vi: PrivacyText = {
       {
         title: "Lựa chọn của bạn",
         points: [
-          "Bạn có thể tự xóa mọi thứ bất cứ lúc nào bằng nút Làm lại từ đầu hoặc Đóng chat.",
+          "Bạn có thể tự xóa mọi thứ bất cứ lúc nào bằng nút Làm lại.",
           "Bạn có thể bỏ số điện thoại, địa chỉ hoặc ngày sinh khỏi CV trước khi tải lên. Nhận xét không cần những thông tin này.",
           "Bạn có thể hỏi chúng tôi đang giữ gì về bạn, hoặc yêu cầu sửa hay xóa. Ứng dụng không có tài khoản, nên 30 phút sau lần dùng cuối, thường không còn gì để tìm.",
         ],

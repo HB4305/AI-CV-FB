@@ -65,7 +65,7 @@ export function ChatScreen({ review, translation, savedTurns, truncated, onUploa
           tabIndex={0} // so that the keyboard can scroll it
           // relative: the hidden "You:" labels are positioned, and without it they would
           // escape this box and make the whole page scroll.
-          className="relative h-full space-y-4 overflow-y-auto p-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-700"
+          className="relative h-full space-y-4 overflow-y-auto p-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pen"
         >
           {translation.pending && <p role="status">{text.rewritingReview}</p>}
           {translation.error && (
@@ -98,7 +98,7 @@ export function ChatScreen({ review, translation, savedTurns, truncated, onUploa
         {!atBottom && turns.length > 0 && (
           <button
             type="button"
-            className="button absolute bottom-2 left-1/2 -translate-x-1/2 bg-white shadow"
+            className="button absolute bottom-2 left-1/2 -translate-x-1/2 bg-sheet shadow"
             onClick={showLatest}
           >
             {text.jumpToLatest}
@@ -111,9 +111,9 @@ export function ChatScreen({ review, translation, savedTurns, truncated, onUploa
         </p>
       </div>
 
-      <div className="space-y-2 border-t border-slate-300 p-3">
+      <div className="space-y-2 border-t border-line p-3 short:space-y-1 short:p-2">
         {expired ? (
-          <button type="button" className="button w-full bg-white" onClick={onUploadAgain}>
+          <button type="button" className="button w-full bg-sheet" onClick={onUploadAgain}>
             {text.uploadAgain}
           </button>
         ) : (

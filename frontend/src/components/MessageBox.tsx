@@ -37,7 +37,7 @@ export function MessageBox({ busy, onSend, onStop }: Props) {
       )}
       <div className="flex items-end gap-2">
         <textarea
-          className="field-sizing-content max-h-40 min-h-11 flex-1 resize-none rounded-lg border border-slate-500 bg-white px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+          className="field-sizing-content max-h-40 min-h-11 flex-1 resize-none rounded-lg border border-edge bg-sheet px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pen"
           rows={1}
           aria-label={words.askAboutCv}
           aria-invalid={tooLong}
@@ -48,7 +48,7 @@ export function MessageBox({ busy, onSend, onStop }: Props) {
           onKeyDown={onKeyDown}
         />
         {/* One button for both, so it keeps the keyboard focus when it changes. */}
-        <button type="button" className="button bg-white" onClick={busy ? onStop : send}>
+        <button type="button" className="button button-primary" onClick={busy ? onStop : send}>
           {busy ? words.stop : words.send}
         </button>
       </div>

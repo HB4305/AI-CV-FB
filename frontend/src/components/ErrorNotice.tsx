@@ -36,7 +36,7 @@ function ActionButton({ label, onClick, wait }: NonNullable<Props["action"]> & {
   const text = useText();
 
   return (
-    <button type="button" className="button mt-3 bg-white" disabled={left > 0} onClick={onClick}>
+    <button type="button" className="button mt-3 bg-sheet" disabled={left > 0} onClick={onClick}>
       {left > 0 ? text.retryIn(label, timeText(left, text)) : label}
     </button>
   );

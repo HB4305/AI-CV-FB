@@ -27,8 +27,8 @@ The skill: `frontend-design`, from Anthropic's official Claude Code plugins.
 ## Approaches
 
 1. **Only fix the sizes.** Small, but the page stays as plain as before.
-2. **Fix the sizes and restyle with CSS (picked).** Same structure and behaviour. The look is in
-   its own commit, so it can be undone alone.
+2. **Fix the sizes and restyle with CSS (picked).** Same structure and behaviour. The colours are
+   named in `frontend/src/index.css`, so they can be changed in one place.
 3. **Two columns on a computer,** review left and chat right. Better use of width, but it changes
    how the chat scrolls and needs a second layout to test.
 
