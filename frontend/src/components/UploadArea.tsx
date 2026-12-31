@@ -4,6 +4,7 @@ import { useText } from "../i18n";
 
 type Props = {
   onFile: (file: File) => void;
+  chosen?: File; // waiting to be sent
   reading?: { file: { name: string; size: number }; percent: number };
 };
 
@@ -13,7 +14,7 @@ function formatSize(bytes: number): string {
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-export function UploadArea({ onFile, reading }: Props) {
+export function UploadArea({ onFile, chosen, reading }: Props) {
   const text = useText();
   const [dragCount, setDragCount] = useState(0);
   const over = dragCount > 0;
@@ -46,7 +47,7 @@ export function UploadArea({ onFile, reading }: Props) {
   // input can still be reached with the keyboard.
   return (
     <label
-      className={`flex min-h-48 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-6 text-center short:min-h-24 short:p-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-700 ${over ? "border-blue-700 bg-blue-50" : "border-slate-500 bg-white hover:border-blue-700"}`}
+      className={`flex ${chosen ? "min-h-24" : "min-h-48"} cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-6 text-center short:min-h-24 short:p-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-700 ${over ? "border-blue-700 bg-blue-50" : "border-slate-500 bg-white hover:border-blue-700"}`}
       onDragEnter={(event) => {
         event.preventDefault();
         setDragCount((c) => c + 1);
@@ -60,8 +61,17 @@ export function UploadArea({ onFile, reading }: Props) {
         if (file) onFile(file);
       }}
     >
-      <span className="text-lg font-medium">{text.choosePdf}</span>
-      <span className="text-sm text-slate-600">{text.uploadLimits}</span>
+      {chosen ? (
+        <>
+          <span className="text-lg font-medium wrap-anywhere">{`${chosen.name} · ${formatSize(chosen.size)}`}</span>
+          <span className="link text-sm">{text.chooseAnother}</span>
+        </>
+      ) : (
+        <>
+          <span className="text-lg font-medium">{text.choosePdf}</span>
+          <span className="text-sm text-slate-600">{text.uploadLimits}</span>
+        </>
+      )}
       <input
         type="file"
         accept="application/pdf"

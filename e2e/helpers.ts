@@ -29,6 +29,7 @@ export function conversation(page: Page): Locator {
 export async function openChat(page: Page) {
   await page.goto("/");
   await page.getByLabel("Choose a PDF or drop it here").setInputFiles(await cvFile());
+  await page.getByRole("button", { name: "Review my CV" }).click();
   await expect(page.getByRole("heading", { name: "Verdict" })).toBeVisible();
 }
 

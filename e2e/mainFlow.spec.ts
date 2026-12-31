@@ -75,6 +75,10 @@ test("the whole flow works with the keyboard only, and focus is always visible",
   const chooser = page.waitForEvent("filechooser");
   await page.keyboard.press("Enter");
   await (await chooser).setFiles(await cvFile());
+  const review = page.getByRole("button", { name: "Review my CV" });
+  await tabTo(page, review);
+  await expectVisibleFocus(page);
+  await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Verdict" })).toBeVisible();
 
   // Every stop of the Tab key on the chat screen.

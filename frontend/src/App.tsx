@@ -17,9 +17,11 @@ const DELETE_FAILED: ApiError = {
 
 export function App() {
   const [language, setLanguage] = useState(initialLanguage);
-  const { state, upload, retryReview, reset, translation } = useSession(language);
+  const { state, accepts, upload, retryReview, reset, translation } = useSession(language);
   const [deleteFailed, setDeleteFailed] = useState(false);
   const [jobDescription, setJobDescription] = useState("");
+  // Chosen and not sent yet: the job description can still be added.
+  const [file, setFile] = useState<File>();
   const text = TEXT[language];
 
   // For screen readers and the browser's own tools.
@@ -32,11 +34,16 @@ export function App() {
     setLanguage(next);
   }
 
+  function chooseFile(next: File) {
+    if (accepts(next)) setFile(next);
+  }
+
   async function startOver() {
     setDeleteFailed(false);
     try {
       await reset();
       setJobDescription(""); // deleted on the server, so it goes from the page too
+      setFile(undefined);
     } catch {
       setDeleteFailed(true);
     }
@@ -84,13 +91,23 @@ export function App() {
             {(state.phase === "upload" || state.phase === "reading") && (
               <>
                 {state.phase === "upload" && state.error && <ErrorNotice error={state.error} />}
+                <UploadArea
+                  onFile={chooseFile}
+                  chosen={file}
+                  reading={state.phase === "reading" ? state : undefined}
+                />
                 {state.phase === "upload" && (
                   <JobDescriptionInput value={jobDescription} onChange={setJobDescription} />
                 )}
-                <UploadArea
-                  onFile={(file) => upload(file, jobDescription)}
-                  reading={state.phase === "reading" ? state : undefined}
-                />
+                {state.phase === "upload" && file && (
+                  <button
+                    type="button"
+                    className="button w-full bg-white"
+                    onClick={() => upload(file, jobDescription)}
+                  >
+                    {text.reviewMyCv}
+                  </button>
+                )}
                 <PrivacyNotice />
               </>
             )}

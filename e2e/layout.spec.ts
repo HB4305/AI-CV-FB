@@ -1,7 +1,15 @@
 // Things only a real browser can check: sizes, scrolling, safe areas and contrast.
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { ask, CHIP, conversation, failingQuestion, openChat, questionBox } from "./helpers.js";
+import {
+  ask,
+  CHIP,
+  conversation,
+  cvFile,
+  failingQuestion,
+  openChat,
+  questionBox,
+} from "./helpers.js";
 
 // Nothing may stick out of the screen, and the page itself never scrolls.
 async function expectPageFits(page: Page) {
@@ -95,6 +103,13 @@ test.describe("on a phone held sideways", () => {
     await page.goto("/");
     const chooser = page.locator("label", { hasText: "Choose a PDF or drop it here" });
     await expect(chooser).toBeInViewport({ ratio: 1 });
+  });
+
+  test("the review button is on the screen once a file is chosen", async ({ page }) => {
+    await page.goto("/");
+    await page.getByLabel("Choose a PDF or drop it here").setInputFiles(await cvFile());
+    const review = page.getByRole("button", { name: "Review my CV" });
+    await expect(review).toBeInViewport({ ratio: 1 });
   });
 
   test("the conversation keeps half of the screen", async ({ page }) => {

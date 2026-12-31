@@ -120,6 +120,13 @@ export function useSession(language: Language) {
     }
   }
 
+  // Looks at a chosen file before it is kept, and says at once why it would be refused.
+  function accepts(file: File): boolean {
+    const problem = checkFile(file);
+    setState({ phase: "upload", error: problem ?? undefined });
+    return !problem;
+  }
+
   function upload(file: File, jobDescription = "") {
     const problem = checkFile(file);
     if (problem) setState({ phase: "upload", error: problem });
@@ -145,5 +152,5 @@ export function useSession(language: Language) {
     retry: () => setFailure(undefined),
   };
 
-  return { state, upload, retryReview, reset, translation };
+  return { state, accepts, upload, retryReview, reset, translation };
 }
