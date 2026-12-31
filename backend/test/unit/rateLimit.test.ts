@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MemoryRateLimiter, RedisRateLimiter, type RateLimiter } from "../../src/rateLimit.js";
+import {
+  MemoryRateLimiter,
+  RedisRateLimiter,
+  type Bucket,
+  type RateLimiter,
+} from "../../src/rateLimit.js";
 
 const MINUTE = 60_000;
 
@@ -57,7 +62,7 @@ function fakeRedis() {
   return { multi, exec, counters };
 }
 
-async function hitTimes(limiter: RateLimiter, times: number, bucket: "upload" | "ai" | "feedback", ip: string) {
+async function hitTimes(limiter: RateLimiter, times: number, bucket: Bucket, ip: string) {
   let last = await limiter.hit(bucket, ip);
   for (let i = 1; i < times; i++) last = await limiter.hit(bucket, ip);
   return last;
@@ -80,26 +85,27 @@ describe.each<[string, () => RateLimiter]>([
   });
 
   it.each([
-    ["upload", 10],
-    ["ai", 40],
-    ["feedback", 60],
+    ["upload", 60],
+    ["ai", 200],
+    ["cv", 30],
+    ["feedback", 300],
   ] as const)("limits %s to %i per hour", async (bucket, limit) => {
     expect((await hitTimes(limiter, limit, bucket, "1.1.1.1")).allowed).toBe(true);
     expect((await limiter.hit(bucket, "1.1.1.1")).allowed).toBe(false);
   });
 
   it("counts each IP separately", async () => {
-    await hitTimes(limiter, 11, "upload", "1.1.1.1");
+    await hitTimes(limiter, 61, "upload", "1.1.1.1");
     expect((await limiter.hit("upload", "2.2.2.2")).allowed).toBe(true);
   });
 
   it("counts uploads and AI calls separately", async () => {
-    await hitTimes(limiter, 11, "upload", "1.1.1.1");
+    await hitTimes(limiter, 61, "upload", "1.1.1.1");
     expect((await limiter.hit("ai", "1.1.1.1")).allowed).toBe(true);
   });
 
   it("says how many seconds are left", async () => {
-    await hitTimes(limiter, 10, "upload", "1.1.1.1");
+    await hitTimes(limiter, 60, "upload", "1.1.1.1");
     vi.advanceTimersByTime(10 * MINUTE);
 
     expect(await limiter.hit("upload", "1.1.1.1")).toEqual({
@@ -109,7 +115,7 @@ describe.each<[string, () => RateLimiter]>([
   });
 
   it("allows uploads again one hour after the first one, even if the user kept trying", async () => {
-    await hitTimes(limiter, 10, "upload", "1.1.1.1");
+    await hitTimes(limiter, 60, "upload", "1.1.1.1");
     vi.advanceTimersByTime(59 * MINUTE);
     expect((await limiter.hit("upload", "1.1.1.1")).allowed).toBe(false);
     vi.advanceTimersByTime(1 * MINUTE);

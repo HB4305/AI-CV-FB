@@ -108,8 +108,10 @@ answer. Cloudflare puts it in its last piece. The adapter keeps the last number 
 interrupted answer shows none, and calls that broke off before it are not counted. A review in the
 wrong format is counted: when the next provider has to write it again, the page shows the sum of both.
 
-**Limits.** Each IP address gets 10 uploads and 40 AI calls an hour. A refused file counts as an
-upload. After the last one, the page says how long to wait.
+**Limits.** Each hour, one IP address gets 60 uploads, 200 AI calls and 300 "Was this helpful?" votes,
+and one uploaded CV gets 30 AI calls. The limits for an address are wide because a school or an office
+can put many people behind one. The limit for one CV stops one person from using up what the others
+have. A refused file counts as an upload. After the last one, the page says how long to wait.
 
 **The free plan.** Cloudflare gives [10,000 neurons](https://developers.cloudflare.com/workers-ai/platform/pricing/)
 a day, for all visitors and both models together. A new day starts at 00:00 UTC. The app counts them in
@@ -223,7 +225,8 @@ something below changes.
   [does not keep them or train on them](https://developers.cloudflare.com/workers-ai/platform/data-usage/).
 - What happens in the app is counted by day, without anything that points to a person
   ([Watching the app](#watching-the-app)).
-- Your IP address is kept in Redis for up to an hour, to count requests.
+- Your IP address is kept in Redis for up to an hour, to count requests. So is the number of AI calls
+  made for your CV.
 
 ## Decisions and trade-offs
 
@@ -305,8 +308,7 @@ with green lint, typecheck, unit, integration, build and e2e checks.
 ## What I would do next
 
 1. Make session updates atomic (a Redis script), so that two tabs cannot lose a turn.
-2. A fairer hourly limit for people who share one address, such as a school.
-3. OCR for scanned CVs.
+2. OCR for scanned CVs.
 
 ## More
 

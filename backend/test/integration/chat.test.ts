@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import type { AddressInfo, Server } from "node:net";
-import type { Response } from "supertest";
+import request, { type Response } from "supertest";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProviderError, type AiProvider } from "../../src/ai/types.js";
 import { MemoryRateLimiter } from "../../src/rateLimit.js";
@@ -222,18 +222,40 @@ describe("POST /api/chat", () => {
     const { agent } = testApp({ providers: [gemini], limiter });
     await upload(agent, pdf);
     const ip = "203.0.113.7";
-    for (let i = 0; i < 39; i++) await limiter.hit("ai", ip);
+    for (let i = 0; i < 199; i++) await limiter.hit("ai", ip);
     const turnId = randomUUID();
     const send = (id: string) => ask(agent, "How?", id).set("X-Forwarded-For", ip);
 
-    expect((await send(turnId)).status).toBe(200); // the 40th call
+    expect((await send(turnId)).status).toBe(200); // the 200th call
     expect((await send(turnId)).status).toBe(200); // saved: costs nothing
-    const res = await send(randomUUID()); // the 41st call
+    const res = await send(randomUUID()); // the 201st call
 
     expect(res.status).toBe(429);
     expect(res.body.code).toBe("TOO_MANY_REQUESTS");
     expect(res.body.retryAfterSeconds).toBeGreaterThan(0);
     expect(gemini.calls).toHaveLength(1);
+  });
+
+  it("gives each CV 30 AI calls, so that one person cannot use up the network's hour", async () => {
+    const limiter = new MemoryRateLimiter();
+    const gemini = fakeProvider("gemini", Array(31).fill(HELLO)); // one for each answer
+    const { app, agent } = testApp({ providers: [gemini], limiter });
+    const ip = "203.0.113.7";
+    for (let i = 0; i < 169; i++) await limiter.hit("ai", ip); // other people on the network
+    const send = (who: typeof agent) => ask(who, "How?").set("X-Forwarded-For", ip);
+
+    await upload(agent, pdf);
+    for (let i = 0; i < 30; i++) expect((await send(agent)).status).toBe(200);
+    const refused = await send(agent);
+    expect(refused.status).toBe(429);
+    expect(refused.body.code).toBe("TOO_MANY_REQUESTS");
+    expect(refused.body.retryAfterSeconds).toBeGreaterThan(0);
+
+    // A classmate still gets the 200th call: the refused one did not count against the network.
+    const classmate = request.agent(app);
+    await upload(classmate, pdf);
+    expect((await send(classmate)).status).toBe(200);
+    expect(gemini.calls).toHaveLength(31);
   });
 
   it("does not bring back a session deleted during the answer", async () => {

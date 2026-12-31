@@ -816,3 +816,25 @@ The tool was Claude Code (Claude Opus 5.6, Claude Sonnet 5.6 and Claude Sonnet 4
 
 - The totals in the real Redis, and the alert email.
 - The new Vietnamese words were written by an AI and not checked by a person.
+
+## Limits for a shared network
+
+**Tool:** Claude Code (Claude Sonnet 5.6)
+
+**What I did**
+
+- Chose this as the next step.
+
+**What the AI did**
+
+- Saw that the limit on AI calls, not only the one on uploads, would stop a school.
+- Proposed wider limits for each address and a new one for each uploaded CV, so that no new cookie is
+  needed. Wrote the tests first, then the code.
+
+**Trade-off**
+
+- One address can now use most of a day's free AI quota in about an hour. Before, it took several.
+
+**Not verified yet**
+
+- The numbers are a choice, not measured with real users.

@@ -101,10 +101,10 @@ describe("POST /api/cv", () => {
     }
   });
 
-  it("allows 10 uploads per IP address in an hour", async () => {
+  it("allows 60 uploads per IP address in an hour", async () => {
     const { agent } = testApp();
     const send = (ip: string) => agent.post("/api/cv").set("X-Forwarded-For", ip);
-    for (let i = 0; i < 10; i++) expect((await send("1.1.1.1")).status).toBe(400);
+    for (let i = 0; i < 60; i++) expect((await send("1.1.1.1")).status).toBe(400);
 
     const refused = await send("1.1.1.1");
     expect(refused.status).toBe(429);

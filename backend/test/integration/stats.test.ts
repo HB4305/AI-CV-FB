@@ -107,11 +107,11 @@ describe("POST /api/feedback", () => {
     expect(await counted()).not.toHaveProperty("feedback:review:yes");
   });
 
-  it("allows 60 votes an hour from one address", async () => {
+  it("allows 300 votes an hour from one address", async () => {
     const { agent } = countedApp();
     await upload(agent, pdf);
     const vote = () => agent.post("/api/feedback").send({ target: "answer", helpful: true });
-    for (let i = 0; i < 60; i++) expect((await vote()).status).toBe(204);
+    for (let i = 0; i < 300; i++) expect((await vote()).status).toBe(204);
 
     expect((await vote()).body.code).toBe("TOO_MANY_REQUESTS");
   });

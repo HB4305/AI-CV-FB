@@ -7,6 +7,7 @@ import type { AiRequest } from "../ai/types.js";
 import type { AppDeps } from "../app.js";
 import { AppError } from "../errors.js";
 import { languageSchema, type Language } from "../language.js";
+import { limitAiCall } from "../rateLimit.js";
 import { readSessionId } from "../session/cookie.js";
 import type { Session } from "../session/types.js";
 import { readBody } from "./readBody.js";
@@ -42,8 +43,7 @@ export function reviewRoutes({ store, limiter, ai, stats }: AppDeps): Router {
       res.json(known);
       return;
     }
-    const { allowed, retryAfterSeconds } = await limiter.hit("ai", req.ip ?? "unknown");
-    if (!allowed) throw new AppError("TOO_MANY_REQUESTS", { retryAfterSeconds });
+    await limitAiCall(limiter, id, req.ip ?? "unknown");
 
     let tokens = 0; // adds up, because a rejected answer may come before the good one
     const review = await ai.generate(
