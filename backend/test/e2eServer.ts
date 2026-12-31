@@ -3,6 +3,7 @@
 import { fileURLToPath } from "node:url";
 import express from "express";
 import { MemoryAdminStore } from "../src/admin/adminStore.js";
+import { hashPassword } from "../src/admin/password.js";
 import { createGateway } from "../src/ai/gateway.js";
 import { MemoryPromptStore } from "../src/ai/promptStore.js";
 import { ProviderError, type AiProvider } from "../src/ai/types.js";
@@ -52,6 +53,14 @@ const fakeAi: AiProvider = {
   },
 };
 
+// The one admin that e2e/admin.spec.ts logs in as. This server has no real data.
+const admins = new MemoryAdminStore();
+await admins.saveAccount({
+  username: "e2e",
+  passwordHash: await hashPassword("only for the browser tests"),
+  version: 1,
+});
+
 const app = createApp({
   store: new MemoryStore(),
   // The tests upload many times from one address, so there is no hourly limit here.
@@ -60,7 +69,7 @@ const app = createApp({
   cookieSecure: false, // plain http
   keepAlive: () => {},
   stats: new Stats(new MemoryTallyStore()),
-  admins: new MemoryAdminStore(),
+  admins,
   prompts: new MemoryPromptStore(),
   history: new MemoryHistoryStore(),
 });

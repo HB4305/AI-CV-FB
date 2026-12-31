@@ -54,7 +54,7 @@ export function readAnswer<T>(status: number, text: string): T {
   throw failed(UNEXPECTED);
 }
 
-async function request<T>(
+export async function request<T>(
   method: string,
   path: string,
   signal?: AbortSignal,

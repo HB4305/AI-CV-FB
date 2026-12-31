@@ -5,8 +5,8 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: { proxy: { "/api": "http://localhost:3001" } },
-  // Two pages: the app, and /privacy/.
-  build: { rollupOptions: { input: ["index.html", "privacy/index.html"] } },
+  // Three pages: the app, /privacy/ and /admin/. Visitors of the app load nothing of the admin's.
+  build: { rollupOptions: { input: ["index.html", "privacy/index.html", "admin/index.html"] } },
   test: {
     environment: "jsdom",
     globals: true,

@@ -6,8 +6,13 @@ import { ErrorNotice } from "./ErrorNotice";
 import { Feedback } from "./Feedback";
 import { Markdown } from "./Markdown";
 
-// Without onRetry, a failed turn only says what went wrong.
-export function ChatTurn({ turn, onRetry }: { turn: ChatTurnView; onRetry?: () => void }) {
+type Props = {
+  turn: ChatTurnView;
+  onRetry?: () => void; // without it, a failed turn only says what went wrong
+  readOnly?: boolean; // for the admin, who reads it: there is nothing to vote on
+};
+
+export function ChatTurn({ turn, onRetry, readOnly }: Props) {
   const item = useRef<HTMLLIElement>(null);
   const text = useText();
 
@@ -36,7 +41,7 @@ export function ChatTurn({ turn, onRetry }: { turn: ChatTurnView; onRetry?: () =
           </div>
         )}
         {turn.tokens && <p className="text-sm text-slate-600">{text.tokensUsed(turn.tokens)}</p>}
-        {turn.status === "done" && <Feedback target="answer" />}
+        {turn.status === "done" && !readOnly && <Feedback target="answer" />}
         {turn.status === "waiting" && (
           <p role="status" className="animate-pulse text-slate-600">
             {text.thinking}
