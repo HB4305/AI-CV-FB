@@ -25,8 +25,7 @@ it("stops calling the model when the neurons of the day are used up", async () =
   vi.stubEnv("GEMINI_API_KEY", "old-key");
   vi.stubEnv("CLOUDFLARE_ACCOUNT_ID", "account");
   vi.stubEnv("CLOUDFLARE_API_TOKEN", "token");
-  vi.stubEnv("UPSTASH_REDIS_REST_URL", "");
-  vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "");
+  vi.stubEnv("DATABASE_URL", "");
   vi.stubEnv("PORT", "0");
   const { default: app } = await import("../../src/index.js");
   const agent = request.agent(app);

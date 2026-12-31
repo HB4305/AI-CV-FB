@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import type { Db } from "./db.js";
 import { AppError } from "./errors.js";
 
 export type Bucket = "upload" | "ai" | "cv" | "feedback";
@@ -65,36 +67,28 @@ export class MemoryRateLimiter implements RateLimiter {
   }
 }
 
-// The part of the Upstash client this limiter needs: commands sent and run together.
-interface Transaction {
-  incr(key: string): Transaction;
-  expire(key: string, seconds: number, option: "NX"): Transaction;
-  ttl(key: string): Transaction;
-  exec(): Promise<unknown[]>;
-}
+export class PostgresRateLimiter implements RateLimiter {
+  private readonly db: Db;
 
-export class RedisRateLimiter implements RateLimiter {
-  private readonly redis: { multi(): Transaction };
-
-  constructor(redis: { multi(): Transaction }) {
-    this.redis = redis;
+  constructor(db: Db) {
+    this.db = db;
   }
 
   async hit(bucket: Bucket, who: string): Promise<HitResult> {
-    const key = keyOf(bucket, who);
-    try {
-      // One transaction, so a counter can never be left without an expiry.
-      // NX sets the expiry only once, so trying again does not extend the wait.
-      const [count, , secondsLeft] = await this.redis
-        .multi()
-        .incr(key)
-        .expire(key, LIMITS[bucket].seconds, "NX")
-        .ttl(key)
-        .exec();
-      return toResult(bucket, Number(count), Number(secondsLeft));
-    } catch {
-      // Drop the original error: Upstash puts the whole command, with the IP, in its message.
-      throw new AppError("STORAGE_UNAVAILABLE");
-    }
+    // `who` can be a session id, which must not be readable in the table.
+    const key = keyOf(bucket, createHash("sha256").update(who).digest("hex"));
+    const now = Date.now();
+    // One statement, so two requests at the same moment are both counted. A counter whose time
+    // is over starts again; otherwise its expiry stays, so trying again does not extend the wait.
+    const rows = await this.db.query<{ count: number; expires_at: Date }>(
+      `insert into app.rate_limits as r (key, count, expires_at) values ($1, 1, $2::timestamptz)
+       on conflict (key) do update set
+         count = case when r.expires_at <= $3::timestamptz then 1 else r.count + 1 end,
+         expires_at = case when r.expires_at <= $3::timestamptz then excluded.expires_at else r.expires_at end
+       returning count, expires_at`,
+      [key, new Date(now + LIMITS[bucket].seconds * 1_000).toISOString(), new Date(now).toISOString()],
+    );
+    const { count, expires_at } = rows[0]!;
+    return toResult(bucket, count, Math.ceil((expires_at.getTime() - now) / 1_000));
   }
 }

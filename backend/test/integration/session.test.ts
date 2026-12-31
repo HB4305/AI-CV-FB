@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Response } from "supertest";
-import { RedisStore } from "../../src/session/redisStore.js";
+import { createDb } from "../../src/db.js";
+import { PostgresStore } from "../../src/session/postgresStore.js";
 import { makePdf } from "../helpers/makePdf.js";
 import { VALID_REVIEW } from "../helpers/review.js";
 import { LONG_CV, sessionIdOf, testApp, upload } from "../helpers/testApp.js";
@@ -113,10 +114,11 @@ describe("POST /api/cv", () => {
   });
 
   it("hides internal details and the CV when storage fails", async () => {
-    const fail = async () => {
-      throw new Error(`redis.internal refused: ${LONG_CV}`);
-    };
-    const store = new RedisStore({ set: fail, getex: fail, del: fail });
+    const store = new PostgresStore(
+      createDb(async () => {
+        throw new Error(`db.internal refused: ${LONG_CV}`);
+      }),
+    );
     const res = await upload(testApp({ store }).agent, pdf);
 
     expect(res.status).toBe(503);
@@ -135,12 +137,13 @@ describe("POST /api/cv", () => {
   });
 });
 
-// A store that cannot be reached, as when Redis is down.
-function brokenStore(): RedisStore {
-  const fail = async () => {
-    throw new Error("connection refused");
-  };
-  return new RedisStore({ set: fail, getex: fail, del: fail });
+// A store that cannot be reached, as when the database is down.
+function brokenStore(): PostgresStore {
+  return new PostgresStore(
+    createDb(async () => {
+      throw new Error("connection refused");
+    }),
+  );
 }
 
 describe("GET /api/session", () => {

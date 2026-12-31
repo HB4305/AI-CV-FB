@@ -8,7 +8,11 @@
       "entrypoint": "src/index.ts",
       "buildCommand": "npm run typecheck",
       "functions": {
-        "src/index.ts": { "maxDuration": 240, "supportsCancellation": true }
+        "src/index.ts": {
+          "maxDuration": 240,
+          "supportsCancellation": true,
+          "regions": ["sin1"]
+        }
       }
     }
   },
