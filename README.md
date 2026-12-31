@@ -68,7 +68,7 @@ reaches the browser.
 
 1. `POST /api/cv` checks the PDF (content, 4 MB, 10 pages), reads its text in memory and starts a
    session. A CV longer than 12,000 characters is cut, and the page says so. The job description
-   comes with the same request and is cut at 3,000.
+   comes with the same request and is cut at 10,000.
 2. `POST /api/review` asks a model for JSON, checks it against a Zod schema and saves it.
 3. `POST /api/chat` sends the same texts, the review, the recent turns and the question, and streams the
    answer as Server-Sent Events.

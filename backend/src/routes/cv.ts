@@ -7,7 +7,7 @@ import { readSessionId, setSessionCookie } from "../session/cookie.js";
 
 const MAX_FILE_BYTES = 4 * 1024 * 1024;
 
-const MAX_JOB_DESCRIPTION_CHARS = 3_000;
+const MAX_JOB_DESCRIPTION_CHARS = 10_000;
 
 const readForm = multer({
   storage: multer.memoryStorage(), // the PDF is never written to disk

@@ -1,6 +1,6 @@
 import { useText } from "../i18n";
 
-const MAX_CHARS = 3_000;
+const MAX_CHARS = 10_000;
 
 type Props = {
   value: string;
