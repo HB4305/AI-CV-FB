@@ -79,4 +79,12 @@ describe("connectionOptions", () => {
   it.each(["localhost", "127.0.0.1", "[::1]"])("does without it for a database on %s", (host) => {
     expect(connectionOptions(`postgres://postgres:postgres@${host}:5432/postgres`).ssl).toBe(false);
   });
+
+  // Behind Supabase's transaction pooler, a query sent before the previous one has answered can
+  // stay unanswered for good, and its connection is then stuck.
+  it("sends one query at a time on each connection", () => {
+    const url = "postgres://user:secret@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres";
+
+    expect(connectionOptions(url)).toMatchObject({ max_pipeline: 1 });
+  });
 });

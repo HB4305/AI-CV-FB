@@ -44,12 +44,15 @@ export function createDb(run: Run): Db {
 // Supabase accepts a connection without TLS, and then the CVs would cross the internet as they
 // are. So TLS is required for every database that is not on this machine, whatever the URL says.
 // The transaction pooler has no prepared statements, and each instance needs only a few connections.
+// The driver must also not send a query before the previous one has answered (pipelining): behind
+// the pooler such a query can stay unanswered for good, and its connection is then stuck.
 export function connectionOptions(url: string) {
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(new URL(url).hostname);
   return {
     ssl: local ? false : ("require" as const),
     prepare: false,
     max: 3,
+    max_pipeline: 1,
     idle_timeout: 20,
     connect_timeout: 3,
   };
