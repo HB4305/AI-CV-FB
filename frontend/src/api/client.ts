@@ -107,6 +107,8 @@ export function uploadCv(
     form.append("cv", file);
     if (jobDescription.trim()) form.append("jobDescription", jobDescription.trim());
     xhr.open("POST", "/api/cv");
+    // This page shows that reviews and chats are kept. The server keeps none without this.
+    xhr.setRequestHeader("X-Privacy-Notice", "history");
     xhr.send(form);
   });
 }

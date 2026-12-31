@@ -16,9 +16,9 @@ export class PostgresStore implements SessionStore {
     this.db = db;
   }
 
-  async create(cvText: string, jobDescription?: string): Promise<string> {
+  async create(cvText: string, jobDescription?: string, keepHistory?: boolean): Promise<string> {
     const id = randomUUID();
-    const session: Session = { cvText, jobDescription, reviews: {}, turns: [] };
+    const session: Session = { cvText, jobDescription, reviews: {}, turns: [], keepHistory };
     await this.db.query(
       "insert into app.sessions (id_hash, data, expires_at) values ($1, $2::text::jsonb, $3::timestamptz)",
       [hashOf(id), toJson(session), expiry()],

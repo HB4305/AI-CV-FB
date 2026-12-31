@@ -21,7 +21,17 @@ const Prompt = z.object({
     .pipe(z.string().trim().min(1).max(8_000)),
 });
 
-export function adminRoutes({ admins, limiter, prompts, cookieSecure }: AppDeps): Router {
+const PageNumber = z.string().regex(/^\d{1,5}$/).transform(Number);
+
+// Only an id in the right shape reaches the store.
+function conversationId(req: Request): string {
+  const id = req.params.id;
+  if (typeof id !== "string" || !/^[0-9a-f]{32}$/.test(id)) throw new AppError("NOT_FOUND");
+  return id;
+}
+
+export function adminRoutes(deps: AppDeps): Router {
+  const { admins, limiter, prompts, history, cookieSecure } = deps;
   const router = Router();
 
   router.use((_req, res, next) => {
@@ -99,6 +109,26 @@ export function adminRoutes({ admins, limiter, prompts, cookieSecure }: AppDeps)
   router.delete("/prompt", async (req, res) => {
     const { username } = await requireAdmin(req);
     await prompts.save(null, username);
+    res.status(204).end();
+  });
+
+  router.get("/conversations", async (req, res) => {
+    await requireAdmin(req);
+    const page = PageNumber.safeParse(req.query.page ?? "0");
+    if (!page.success) throw new AppError("INVALID_REQUEST");
+    res.json(await history.list(page.data));
+  });
+
+  router.get("/conversations/:id", async (req, res) => {
+    await requireAdmin(req);
+    const conversation = await history.get(conversationId(req));
+    if (!conversation) throw new AppError("NOT_FOUND");
+    res.json(conversation);
+  });
+
+  router.delete("/conversations/:id", async (req, res) => {
+    await requireAdmin(req);
+    await history.delete(conversationId(req));
     res.status(204).end();
   });
 

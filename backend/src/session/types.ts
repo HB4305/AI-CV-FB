@@ -15,14 +15,21 @@ export type SavedReview = Review & { tokens?: number };
 // One review for each language the user has read it in.
 export type Reviews = Partial<Record<Language, SavedReview>>;
 
-export type Session = { cvText: string; jobDescription?: string; reviews: Reviews; turns: Turn[] };
+export type Session = {
+  cvText: string;
+  jobDescription?: string;
+  reviews: Reviews;
+  turns: Turn[];
+  // The page showed the notice about the history before this CV was sent.
+  keepHistory?: boolean;
+};
 
 // A session is deleted after this many seconds without activity.
 export const SESSION_TTL_SECONDS = 1_800;
 
 export interface SessionStore {
   // Saves a new session and returns its random id.
-  create(cvText: string, jobDescription?: string): Promise<string>;
+  create(cvText: string, jobDescription?: string, keepHistory?: boolean): Promise<string>;
   // Returns null if the session is gone. Reading restarts the 30-minute timer.
   get(id: string): Promise<Session | null>;
   // Returns false if the session is gone. It must never create the session again.

@@ -936,3 +936,19 @@ The tool was Claude Code (Claude Opus 5.6, Claude Sonnet 5.6 and Claude Sonnet 4
   in the code. The date and the language are still added after it.
 - A test fixes the hash of the prompt in the code, which was the one checked with the real models.
   `npm run eval:injection -- --saved` checks a saved one.
+
+## Postgres and admin page, step 5: chat history and the new notice
+
+**Tool:** Claude Code (Claude Sonnet 5.6)
+
+**What the AI did**
+
+- Wrote the tests and then the history: reviews and chats kept 30 days, without the CV text, the
+  job description, the file name or the IP address. The admin API lists, shows and deletes them.
+- Changed the notice on the upload screen and the privacy page in the same change, and took out the
+  promises that were no longer true ("delete everything with Start over").
+- Added to the plan: the page says that it showed the new notice, and only then is a chat kept, so a
+  tab that was open with the old notice is left out.
+
+**Not checked:** whether this notice is enough consent under Vietnam's data protection law. No
+lawyer has read it.

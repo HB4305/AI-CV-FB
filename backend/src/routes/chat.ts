@@ -6,6 +6,7 @@ import { currentPrompt } from "../ai/promptStore.js";
 import type { AiRequest } from "../ai/types.js";
 import type { AppDeps } from "../app.js";
 import { AppError, type ApiError } from "../errors.js";
+import { recordHistory } from "../history/historyStore.js";
 import { languageSchema, type Language } from "../language.js";
 import { limitAiCall } from "../rateLimit.js";
 import { readSessionId } from "../session/cookie.js";
@@ -85,11 +86,12 @@ export function chatRoutes(deps: AppDeps): Router {
 }
 
 async function answer(
-  { store, limiter, ai, stats, prompts }: AppDeps,
+  deps: AppDeps,
   req: Request,
   res: Response,
   stop: AbortSignal,
 ): Promise<void> {
+  const { store, limiter, ai, stats, prompts } = deps;
   const body = Body.safeParse(req.body);
   if (!body.success) throw new AppError("INVALID_REQUEST");
   const { turnId, question, language } = body.data;
@@ -133,13 +135,15 @@ async function answer(
   if (!text) return; // stopped before the first word: there is nothing to save
 
   const turn: Turn = { id: turnId, question, answer: text, stopped: stop.aborted, tokens };
-  const saved = await store.update(id, (current) => ({
-    ...current,
+  let changed: Session | undefined;
+  const saved = await store.update(id, (current) => {
     // A turn sent twice is kept once.
-    turns: [...current.turns.filter((other) => other.id !== turnId), turn],
-  }));
+    const others = current.turns.filter((other) => other.id !== turnId);
+    return (changed = { ...current, turns: [...others, turn] });
+  });
   // False: the user deleted the session while the model was writing. Do not bring it back.
   if (!saved) throw new AppError("SESSION_EXPIRED");
+  recordHistory(deps, id, changed!);
   if (!turn.stopped) {
     stats.count("question");
     if (!session.turns.length) stats.count("first_question");

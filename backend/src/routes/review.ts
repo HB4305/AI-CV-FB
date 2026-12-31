@@ -7,6 +7,7 @@ import { parseReview, REVIEW_JSON_SCHEMA } from "../ai/reviewSchema.js";
 import type { AiRequest } from "../ai/types.js";
 import type { AppDeps } from "../app.js";
 import { AppError } from "../errors.js";
+import { recordHistory } from "../history/historyStore.js";
 import { languageSchema, type Language } from "../language.js";
 import { limitAiCall } from "../rateLimit.js";
 import { readSessionId } from "../session/cookie.js";
@@ -33,7 +34,8 @@ export function reviewRequest(session: Session, language: Language, base?: strin
   };
 }
 
-export function reviewRoutes({ store, limiter, ai, stats, prompts }: AppDeps): Router {
+export function reviewRoutes(deps: AppDeps): Router {
+  const { store, limiter, ai, stats, prompts } = deps;
   const router = Router();
 
   router.post("/review", readBody, async (req, res) => {
@@ -64,11 +66,12 @@ export function reviewRoutes({ store, limiter, ai, stats, prompts }: AppDeps): R
 
     const counted = { ...review, tokens: tokens || undefined }; // 0: the provider did not say
     // False: the user deleted the session while the model was writing. Do not bring it back.
-    const saved = await store.update(id, (current) => ({
-      ...current,
-      reviews: { ...current.reviews, [language]: counted },
-    }));
+    let changed: Session | undefined;
+    const saved = await store.update(id, (current) => {
+      return (changed = { ...current, reviews: { ...current.reviews, [language]: counted } });
+    });
     if (!saved) throw new AppError("SESSION_EXPIRED");
+    recordHistory(deps, id, changed!);
     // A second language is the same review again.
     stats.count(Object.keys(session.reviews).length ? "translation" : "review");
     res.json(counted);
