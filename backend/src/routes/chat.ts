@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { buildChatMessages } from "../ai/prompts.js";
+import { currentPrompt } from "../ai/promptStore.js";
 import type { AiRequest } from "../ai/types.js";
 import type { AppDeps } from "../app.js";
 import { AppError, type ApiError } from "../errors.js";
@@ -33,7 +34,12 @@ const STREAM_HEADERS = {
 };
 
 // What a model gets for one question. The injection check uses this too.
-export function chatRequest(session: Session, question: string, language: Language): AiRequest {
+export function chatRequest(
+  session: Session,
+  question: string,
+  language: Language,
+  base?: string,
+): AiRequest {
   const { cvText, jobDescription, reviews, turns } = session;
   // The review in the language of the page, or else the one there is.
   const review = reviews[language] ?? Object.values(reviews)[0] ?? null;
@@ -47,6 +53,7 @@ export function chatRequest(session: Session, question: string, language: Langua
       question,
       nonce,
       language,
+      base,
     }),
     maxOutputTokens: MAX_OUTPUT_TOKENS,
   };
@@ -78,7 +85,7 @@ export function chatRoutes(deps: AppDeps): Router {
 }
 
 async function answer(
-  { store, limiter, ai, stats }: AppDeps,
+  { store, limiter, ai, stats, prompts }: AppDeps,
   req: Request,
   res: Response,
   stop: AbortSignal,
@@ -105,7 +112,8 @@ async function answer(
 
   // A question asked again must not see its own earlier turn.
   const turns = session.turns.filter((turn) => turn.id !== turnId);
-  const request = chatRequest({ ...session, turns }, question, language);
+  const base = await currentPrompt(prompts);
+  const request = chatRequest({ ...session, turns }, question, language, base);
 
   let text = "";
   let tokens: number | undefined;

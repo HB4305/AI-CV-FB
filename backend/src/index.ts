@@ -2,6 +2,7 @@ import { waitUntil } from "@vercel/functions";
 import { MemoryAdminStore, PostgresAdminStore } from "./admin/adminStore.js";
 import { createAdmin } from "./admin/auth.js";
 import { createGateway } from "./ai/gateway.js";
+import { MemoryPromptStore, PostgresPromptStore } from "./ai/promptStore.js";
 import { createProviders, mostNeurons } from "./ai/providers.js";
 import { createApp } from "./app.js";
 import { loadConfig } from "./config.js";
@@ -31,6 +32,7 @@ if (!db) {
 
 const app = createApp({
   admins,
+  prompts: db ? new PostgresPromptStore(db) : new MemoryPromptStore(),
   store: db ? new PostgresStore(db) : new MemoryStore(),
   limiter: db ? new PostgresRateLimiter(db) : new MemoryRateLimiter(),
   ai: createGateway({

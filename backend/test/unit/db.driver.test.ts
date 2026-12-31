@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import postgres from "postgres";
 import { beforeAll, describe, expect, it } from "vitest";
 import { PostgresAdminStore } from "../../src/admin/adminStore.js";
+import { PostgresPromptStore } from "../../src/ai/promptStore.js";
 import { PostgresCounter } from "../../src/dailyBudget.js";
 import { connectDb } from "../../src/db.js";
 import { PostgresRateLimiter } from "../../src/rateLimit.js";
@@ -59,5 +60,10 @@ describe.skipIf(!url)("connectDb with a real Postgres", () => {
     const token = await admins.createSession(who, 1);
     expect(await admins.getAccount(who)).toMatchObject({ passwordHash: "salt.hash", version: 1 });
     expect(await admins.getSession(token)).toEqual({ username: who, version: 1 });
+
+    const prompts = new PostgresPromptStore(db);
+    await prompts.save("Be brief.", who);
+    expect(await prompts.current()).toBe("Be brief.");
+    expect((await prompts.versions())[0]).toMatchObject({ body: "Be brief.", createdBy: who });
   });
 });

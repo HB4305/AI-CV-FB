@@ -923,3 +923,16 @@ The tool was Claude Code (Claude Opus 5.6, Claude Sonnet 5.6 and Claude Sonnet 4
   random password once. There is no sign-up.
 - Passwords are stored as salted scrypt hashes and session tokens as hashes. Ten password tries an
   hour from one address.
+
+## Postgres and admin page, step 4: a prompt the admin can change
+
+**Tool:** Claude Code (Claude Sonnet 5.6)
+
+**What the AI did**
+
+- Wrote the tests and then the prompt store and the admin API: read, save and go back to the prompt
+  in the code. Each save is a new version with who and when.
+- A review and a chat read the saved prompt at each request. If it cannot be read, they use the one
+  in the code. The date and the language are still added after it.
+- A test fixes the hash of the prompt in the code, which was the one checked with the real models.
+  `npm run eval:injection -- --saved` checks a saved one.

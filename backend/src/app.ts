@@ -1,6 +1,7 @@
 import express, { type ErrorRequestHandler, type Express } from "express";
 import type { AdminStore } from "./admin/adminStore.js";
 import type { AiGateway } from "./ai/gateway.js";
+import type { PromptStore } from "./ai/promptStore.js";
 import { toApiError } from "./errors.js";
 import type { RateLimiter } from "./rateLimit.js";
 import { adminRoutes } from "./routes/admin.js";
@@ -19,6 +20,7 @@ export type AppDeps = {
   ai: AiGateway;
   stats: Stats;
   admins: AdminStore;
+  prompts: PromptStore;
   cookieSecure: boolean;
   // Keeps the server running until `work` is done, even after the response has gone.
   keepAlive: (work: Promise<unknown>) => void;

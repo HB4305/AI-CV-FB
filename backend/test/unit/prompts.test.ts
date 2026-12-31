@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildChatMessages,
@@ -34,6 +35,39 @@ describe("SYSTEM_PROMPT", () => {
 });
 
 describe("systemPrompt", () => {
+  // This text was checked with the real models. After a change, run `npm run eval:injection` and
+  // put the new hash here.
+  it("keeps the default prompt that was checked", () => {
+    expect(createHash("sha256").update(SYSTEM_PROMPT).digest("hex")).toBe(
+      "b927eda6992012d7d4611d295cca9378e56d4d37b3264f3b5ef421ebb1ef241a",
+    );
+  });
+
+  it("keeps the date and the language after a prompt of the admin", () => {
+    const text = systemPrompt("vi", new Date("2031-03-05T10:00:00Z"), "Be very brief.");
+
+    expect(text.startsWith("Be very brief.\n\nToday's date is 2031-03-05")).toBe(true);
+    expect(text).toContain("Answer in Vietnamese");
+    expect(text).not.toContain("experienced CV reviewer");
+  });
+
+  it("is what reviews and answers get", () => {
+    const review = buildReviewMessages("cv", "n", "en", undefined, undefined, "Be brief.");
+    const chat = buildChatMessages({
+      cvText: "cv",
+      review: null,
+      turns: [],
+      question: "Q",
+      nonce: "n",
+      base: "Be brief.",
+    });
+
+    for (const messages of [review, chat]) {
+      expect(messages[0]!.content).toBe(systemPrompt("en", new Date(), "Be brief."));
+      expect(messages[0]!.content.startsWith("Be brief.\n\n")).toBe(true);
+    }
+  });
+
   afterEach(() => {
     vi.useRealTimers();
   });
