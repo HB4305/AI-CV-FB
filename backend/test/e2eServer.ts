@@ -15,7 +15,7 @@ const fakeAi: AiProvider = {
   name: "fake",
   async *stream(request, signal) {
     if (request.json) {
-      request.onUsage?.(3210);
+      request.onUsage?.({ tokens: 3210 });
       yield JSON.stringify(VALID_REVIEW);
       return;
     }
@@ -42,7 +42,7 @@ const fakeAi: AiProvider = {
       return;
     }
 
-    request.onUsage?.(450);
+    request.onUsage?.({ tokens: 450 });
     yield "Here is what to do:\n\n";
     yield "- **Add numbers** to each result\n- Read [a guide](https://example.com)\n";
   },

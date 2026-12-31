@@ -47,7 +47,7 @@ export function reviewRoutes({ store, limiter, ai }: AppDeps): Router {
 
     let tokens = 0; // adds up, because a rejected answer may come before the good one
     const review = await ai.generate(
-      { ...reviewRequest(session, language), onUsage: (used) => (tokens += used) },
+      { ...reviewRequest(session, language), onUsage: (used) => (tokens += used.tokens) },
       parseReview,
       // Never aborted: a finished review is saved even if the browser has left.
       new AbortController().signal,

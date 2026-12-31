@@ -3,7 +3,6 @@ import { randomUUID } from "node:crypto";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createGateway } from "../../src/ai/gateway.js";
 import type { AiProvider } from "../../src/ai/types.js";
-import { MemoryRateLimiter, takeDailyQuota } from "../../src/rateLimit.js";
 import { fakeProvider } from "../helpers/fakeProvider.js";
 import { makePdf } from "../helpers/makePdf.js";
 import { VALID_REVIEW } from "../helpers/review.js";
@@ -86,17 +85,13 @@ describe("token usage", () => {
 });
 
 describe("the daily limit", () => {
-  // The real gateway and counter, with the day already used up.
-  async function spentApp(provider: AiProvider) {
-    const limiter = new MemoryRateLimiter();
-    while (await takeDailyQuota(limiter, "cloudflare"));
-    const allow = () => takeDailyQuota(limiter, "cloudflare");
-    return testApp({ limiter, ai: createGateway({ providers: [provider], allow }) });
-  }
+  // The real gateway, on a day with nothing left.
+  const spentApp = (provider: AiProvider) =>
+    testApp({ ai: createGateway({ providers: [provider], reserve: async () => null }) });
 
   it.each(["/api/review", "/api/chat"])("refuses %s without calling a model", async (path) => {
     const cloudflare = fakeProvider("cloudflare", []);
-    const { agent } = await spentApp(cloudflare);
+    const { agent } = spentApp(cloudflare);
     await upload(agent, pdf);
 
     const res = await agent.post(path).send({ turnId: randomUUID(), question: "How?" });

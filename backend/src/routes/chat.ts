@@ -110,7 +110,7 @@ async function answer(
   let text = "";
   let tokens: number | undefined;
   try {
-    const chunks = ai.streamText({ ...request, onUsage: (used) => (tokens = used) }, stop);
+    const chunks = ai.streamText({ ...request, onUsage: (used) => (tokens = used.tokens) }, stop);
     for await (const chunk of chunks) {
       if (stop.aborted) break;
       // The headers wait for the first word, so an earlier error can still be a normal HTTP error.

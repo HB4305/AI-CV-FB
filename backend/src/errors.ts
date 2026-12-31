@@ -71,12 +71,12 @@ const ERRORS: Record<ErrorCode, ErrorInfo> = {
   TOO_MANY_REQUESTS: {
     status: 429,
     retryable: true,
-    message: "You've reached this demo's hourly limit. Please try again later.",
+    message: "You've reached the hourly limit. Please try again later.",
   },
   DAILY_LIMIT_REACHED: {
     status: 429,
     retryable: true,
-    message: "This demo has used up today's free AI quota. Please try again tomorrow.",
+    message: "Today's free AI quota is used up. Please try again tomorrow.",
   },
   AI_RATE_LIMITED: {
     status: 429,

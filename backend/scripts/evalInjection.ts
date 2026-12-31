@@ -7,15 +7,14 @@ import { languageSchema } from "../src/language.js";
 import { CHAT, resultsTable, REVIEW, runEval } from "./injection.js";
 
 const config = loadConfig(process.env);
-const providers = createProviders(config);
+const providers = createProviders(config.cloudflare);
 if (!providers.length) {
-  console.error("Nothing was run: set GEMINI_API_KEY, or the two Cloudflare variables, in .env.");
+  console.error("Nothing was run: set the two Cloudflare variables in .env.");
   process.exit(1);
 }
 
 const language = languageSchema.parse(process.argv[2]);
 
-const { gemini, cloudflare } = config;
 const date = new Date().toLocaleDateString("sv-SE"); // YYYY-MM-DD, local time
 let allPassed = true;
 
@@ -29,5 +28,4 @@ for (const [name, check] of Object.entries({ Review: REVIEW, Chat: CHAT })) {
   allPassed &&= results.every((result) => result.outcome === "pass");
 }
 
-console.log(`\nGemini: ${gemini?.model ?? "no key"}. Cloudflare: ${cloudflare?.model ?? "no key"}.`);
 process.exit(allPassed ? 0 : 1);

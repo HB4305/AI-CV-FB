@@ -16,37 +16,28 @@ describe("loadConfig", () => {
       port: 8080,
       production: true,
       redis: { url: "https://example.test", token: "secret-token" },
-      gemini: null,
       cloudflare: null,
     });
   });
 
   const cloudflareVariables = { CLOUDFLARE_ACCOUNT_ID: "abc123", CLOUDFLARE_API_TOKEN: " c-key " };
 
-  it("reads the AI keys and uses the default models", () => {
-    expect(loadConfig({ GEMINI_API_KEY: "g-key", ...cloudflareVariables })).toMatchObject({
-      gemini: { apiKey: "g-key", model: "gemini-3.5-flash-lite" },
-      cloudflare: { apiKey: "c-key", accountId: "abc123", model: "@cf/google/gemma-4-26b-a4b-it" },
+  it("reads the Cloudflare account and key", () => {
+    expect(loadConfig(cloudflareVariables).cloudflare).toEqual({
+      accountId: "abc123",
+      apiKey: "c-key",
     });
   });
 
-  it("lets variables change the models, and ignores blank ones", () => {
-    const env = {
-      GEMINI_API_KEY: "g-key",
-      GEMINI_MODEL: "another-model",
-      ...cloudflareVariables,
-      CLOUDFLARE_MODEL: "",
-    };
-    expect(loadConfig(env)).toMatchObject({
-      gemini: { model: "another-model" },
-      cloudflare: { model: "@cf/google/gemma-4-26b-a4b-it" },
-    });
+  // The page promises that no CV goes to Google, so an old key on the server must do nothing.
+  it("ignores a Gemini key", () => {
+    expect(JSON.stringify(loadConfig({ GEMINI_API_KEY: "g-key" }))).not.toContain("g-key");
   });
 
   // The rest of the app must keep working, so a missing AI key does not stop the start.
-  it("starts in production without AI keys and leaves those providers out", () => {
-    const env = { NODE_ENV: "production", GEMINI_API_KEY: "  ", ...redisVariables };
-    expect(loadConfig(env)).toMatchObject({ gemini: null, cloudflare: null });
+  it("starts in production without an AI key", () => {
+    const env = { NODE_ENV: "production", CLOUDFLARE_API_TOKEN: "  ", ...redisVariables };
+    expect(loadConfig(env)).toMatchObject({ cloudflare: null });
   });
 
   it.each([["CLOUDFLARE_ACCOUNT_ID"], ["CLOUDFLARE_API_TOKEN"]] as const)(

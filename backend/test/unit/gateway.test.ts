@@ -60,7 +60,7 @@ describe("streamText: choosing a provider", () => {
     const b = unused();
 
     expect(await answer([a, b])).toEqual({ chunks: ["Hi"], result: "done" });
-    expect(a.calls).toEqual([REQUEST]);
+    expect(a.calls).toMatchObject([REQUEST]);
     expect(b.calls).toHaveLength(0);
   });
 
@@ -113,12 +113,12 @@ describe("streamText: choosing a provider", () => {
     expect(a.calls).toHaveLength(1);
   });
 
-  it("switches without retrying when nothing arrives for 10 seconds", async () => {
+  it("switches without retrying when nothing arrives for 20 seconds", async () => {
     const a = fakeProvider("a", [SILENT]);
     const b = answersB();
     const { chunks, result } = stream([a, b]);
 
-    await advance(9999);
+    await advance(19_999);
     expect(b.calls).toHaveLength(0);
     await advance(1);
 
@@ -321,13 +321,13 @@ describe("generate", () => {
     expect(a.calls).toHaveLength(2);
   });
 
-  it("switches when one call takes more than 30 seconds", async () => {
+  it("switches when one call takes more than 60 seconds", async () => {
     // A chunk every 5 seconds: never silent long enough, but too slow in total.
     const a = fakeProvider("a", [{ chunks: Array<string>(20).fill(" "), delayMs: 5000 }]);
     const b = fakeProvider("b", [JSON_OK]);
     const result = generate([a, b]);
 
-    await advance(29_999);
+    await advance(59_999);
     expect(b.calls).toHaveLength(0);
     await advance(1);
 
@@ -369,8 +369,8 @@ describe("log", () => {
 
   it("records a provider that was skipped because it has nothing left today", async () => {
     const log = vi.fn();
-    const allow = async (name: string) => name === "b";
-    const gateway = createGateway({ providers: [fakeProvider("a", []), answersB()], allow, log });
+    const reserve = async (name: string) => (name === "b" ? async () => {} : null);
+    const gateway = createGateway({ providers: [fakeProvider("a", []), answersB()], reserve, log });
 
     await gateway.generate(REQUEST, (text) => text, new AbortController().signal);
 
@@ -381,13 +381,14 @@ describe("log", () => {
   });
 });
 
-describe("the daily limit of each provider", () => {
+describe("the daily limit", () => {
   // Runs a whole answer. `left` is how many more requests each provider may get today.
   async function run(providers: AiProvider[], left: Record<string, number>) {
-    const allow = async (name: string) => (left[name] = left[name]! - 1) >= 0;
+    const reserve = async (name: string) =>
+      (left[name] = left[name]! - 1) >= 0 ? async () => {} : null;
     const chunks: string[] = [];
     const done = (async () => {
-      const gateway = createGateway({ providers, allow });
+      const gateway = createGateway({ providers, reserve });
       for await (const chunk of gateway.streamText(REQUEST, new AbortController().signal)) {
         chunks.push(chunk);
       }
@@ -431,5 +432,63 @@ describe("the daily limit of each provider", () => {
     const b = fakeProvider("b", [limited()]);
 
     expect((await run([a, b], { a: 0, b: 1 })).result).toMatchObject({ code: "AI_RATE_LIMITED" });
+  });
+});
+
+describe("what a request cost", () => {
+  // Runs a whole answer and returns what was settled for each request. "unknown": no number.
+  async function settled(steps: FakeStep[], stopAfterMs?: number) {
+    const costs: (number | "unknown")[] = [];
+    const reserve = vi.fn(async () => async (neurons?: number) => {
+      costs.push(neurons ?? "unknown");
+    });
+    const controller = new AbortController();
+    const gateway = createGateway({ providers: [fakeProvider("a", steps)], reserve });
+    const done = (async () => {
+      for await (const chunk of gateway.streamText(REQUEST, controller.signal)) void chunk;
+    })().catch(() => {});
+    if (stopAfterMs !== undefined) {
+      await advance(stopAfterMs);
+      controller.abort();
+    }
+    await vi.runAllTimersAsync();
+    await done;
+    expect(reserve).toHaveBeenCalledTimes(costs.length); // nothing stays open
+    return { costs, reserve };
+  }
+
+  it("is the number that the provider reports", async () => {
+    const { costs, reserve } = await settled([{ chunks: ["Hi"], tokens: 50, neurons: 2.5 }]);
+
+    expect(costs).toEqual([2.5]);
+    expect(reserve).toHaveBeenCalledWith("a", REQUEST);
+  });
+
+  it("is unknown when the provider reports none", async () => {
+    expect((await settled([{ chunks: ["Hi"], tokens: 50 }])).costs).toEqual(["unknown"]);
+  });
+
+  it("is unknown when the user stops in the middle", async () => {
+    const step = { chunks: ["Hel"], delayMs: 10_000 };
+    expect((await settled([step], 100)).costs).toEqual(["unknown"]);
+  });
+
+  it("is unknown when the answer breaks", async () => {
+    const step = { chunks: ["Hel"], error: new ProviderError("network") };
+    expect((await settled([step])).costs).toEqual(["unknown"]);
+  });
+
+  it("is nothing for each request that brought no text", async () => {
+    expect((await settled([SERVER, SERVER])).costs).toEqual([0, 0]);
+  });
+
+  it("still reaches the caller as a token count", async () => {
+    const onUsage = vi.fn();
+    const a = fakeProvider("a", [{ chunks: ["Hi"], tokens: 50, neurons: 2.5 }]);
+    const gateway = createGateway({ providers: [a] });
+
+    await gateway.generate({ ...REQUEST, onUsage }, String, new AbortController().signal);
+
+    expect(onUsage.mock.calls).toEqual([[{ tokens: 50, neurons: 2.5 }]]);
   });
 });
