@@ -41,9 +41,22 @@ export function createDb(run: Run): Db {
   };
 }
 
-// `url` is the "Transaction pooler" connection string of Supabase. That pooler has no prepared
-// statements, and each instance of the server needs only a few connections.
+// Supabase accepts a connection without TLS, and then the CVs would cross the internet as they
+// are. So TLS is required for every database that is not on this machine, whatever the URL says.
+// The transaction pooler has no prepared statements, and each instance needs only a few connections.
+export function connectionOptions(url: string) {
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(new URL(url).hostname);
+  return {
+    ssl: local ? false : ("require" as const),
+    prepare: false,
+    max: 3,
+    idle_timeout: 20,
+    connect_timeout: 3,
+  };
+}
+
+// `url` is the "Transaction pooler" connection string of Supabase.
 export function connectDb(url: string): Db {
-  const sql = postgres(url, { prepare: false, max: 3, idle_timeout: 20, connect_timeout: 3 });
+  const sql = postgres(url, connectionOptions(url));
   return createDb(async (text, params) => [...(await sql.unsafe(text, params as never[]))]);
 }

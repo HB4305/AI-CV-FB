@@ -16,7 +16,9 @@ export async function login(
   username: string,
   password: string,
 ): Promise<string | null> {
-  const account = await store.getAccount(normalizeUsername(username));
+  const name = normalizeUsername(username);
+  // A name that cannot exist is not looked up: it can hold characters the database refuses.
+  const account = USERNAME.test(name) ? await store.getAccount(name) : null;
   const right = await verifyPassword(password, account?.passwordHash ?? NOBODY);
   return account && right ? store.createSession(account.username, account.version) : null;
 }

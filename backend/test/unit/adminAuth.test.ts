@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { MemoryAdminStore } from "../../src/admin/adminStore.js";
+import { MemoryAdminStore, PostgresAdminStore } from "../../src/admin/adminStore.js";
 import { changePassword, createAdmin, currentAdmin, login } from "../../src/admin/auth.js";
+import { testDb } from "../helpers/testDb.js";
 
 let store: MemoryAdminStore;
 let password: string;
@@ -42,6 +43,14 @@ describe("login", () => {
     expect(await currentAdmin(store, undefined)).toBeNull();
     expect(await currentAdmin(store, "made-up")).toBeNull();
   });
+});
+
+// Postgres refuses a null character. That error would count as a problem of the server, and
+// enough of them email the owner.
+it("treats a name that no admin can have as unknown, without asking the database", async () => {
+  const database = new PostgresAdminStore(await testDb());
+
+  await expect(login(database, "al\u0000ex", "a password")).resolves.toBeNull();
 });
 
 describe("changePassword", () => {
