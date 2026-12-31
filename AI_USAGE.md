@@ -868,3 +868,16 @@ The tool was Claude Code (Claude Opus 5.6, Claude Sonnet 5.6 and Claude Sonnet 4
 
 - The new look (beige paper, serif headings that showed as Times New Roman) was uglier than the old
   one, and it went live before I had seen it. The colours and fonts are the old ones again.
+
+## Review when the user asks
+
+**Tool:** Claude Code (Claude Sonnet 5.6)
+
+**What I did**
+
+- Noticed that the review started before I could add a job description.
+
+**What the AI did**
+
+- Proposed a button, showed a sketch, and after my yes wrote the tests first and then the code.
+- Sent me pictures of the screen before putting it on the live app.

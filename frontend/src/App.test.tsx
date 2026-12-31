@@ -26,7 +26,19 @@ const NOTICE =
 const session = (review: unknown) => () =>
   json({ reviews: review ? { en: review } : {}, turns: [] });
 const button = (name: string) => screen.findByRole("button", { name });
-const uploadInput = () => screen.findByLabelText(/choose a pdf/i);
+// The chooser, before and after a file is chosen.
+const uploadInput = () => screen.findByLabelText(/choose (a pdf|another file)/i);
+const reviewButton = () => screen.queryByRole("button", { name: "Review my CV" });
+
+async function pick(file: File = pdf()) {
+  fireEvent.change(await uploadInput(), { target: { files: [file] } });
+}
+
+// Chooses a file and asks for the review.
+async function send() {
+  await pick();
+  fireEvent.click(await button("Review my CV"));
+}
 
 // Opens the flag menu in the header and picks a language.
 async function choose(name: string) {
@@ -49,12 +61,40 @@ test("shows the heading, the upload area and the privacy notice", async () => {
   expect(screen.queryByRole("button", { name: "Start over" })).not.toBeInTheDocument();
 });
 
+test("sends nothing until the user asks, so the job description can be added after the file", async () => {
+  stubFetch({ "GET /api/session": noContent });
+  render(<App />);
+  expect(await uploadInput()).toBeInTheDocument();
+  expect(reviewButton()).not.toBeInTheDocument(); // there is no file yet
+
+  await pick();
+  expect(screen.getByText("cv.pdf · 1 KB")).toBeInTheDocument();
+  expect(FakeXhr.sent).toHaveLength(0);
+
+  fireEvent.change(await jobBox(), { target: { value: "Backend developer" } });
+  fireEvent.click(await button("Review my CV"));
+
+  expect(FakeXhr.sent).toHaveLength(1);
+  expect(FakeXhr.sent[0]?.body?.get("jobDescription")).toBe("Backend developer");
+});
+
+test("another file takes the place of the chosen one", async () => {
+  stubFetch({ "GET /api/session": noContent });
+  render(<App />);
+  await pick();
+
+  await pick(new File(["%PDF"], "new.pdf", { type: "application/pdf" }));
+  fireEvent.click(await button("Review my CV"));
+
+  expect((FakeXhr.sent[0]?.body?.get("cv") as File).name).toBe("new.pdf");
+});
+
 test("uploads the chosen file and shows why it was refused", async () => {
   stubFetch({ "GET /api/session": noContent });
   render(<App />);
 
-  fireEvent.change(await uploadInput(), { target: { files: [pdf()] } });
-  expect(screen.getByText("cv.pdf · 1 KB")).toBeInTheDocument();
+  await send();
+  expect(screen.getByText("cv.pdf · 1 KB")).toBeInTheDocument(); // now with its progress
 
   FakeXhr.sent[0]?.respond(422, { code: "PDF_NO_TEXT", message: "No text.", retryable: false });
 
@@ -65,7 +105,7 @@ test("uploads the chosen file and shows why it was refused", async () => {
 test("says how long to wait when the uploads of this hour are used up", async () => {
   stubFetch({ "GET /api/session": noContent });
   render(<App />);
-  fireEvent.change(await uploadInput(), { target: { files: [pdf()] } });
+  await send();
 
   FakeXhr.sent[0]?.respond(429, {
     code: "TOO_MANY_REQUESTS",
@@ -76,7 +116,7 @@ test("says how long to wait when the uploads of this hour are used up", async ()
   expect(await screen.findByRole("alert")).toHaveTextContent("You can try again in 25 min.");
 
   // Another problem, found before anything is sent, has no waiting time.
-  fireEvent.change(await uploadInput(), { target: { files: [new File(["x"], "cv.docx")] } });
+  await pick(new File(["x"], "cv.docx"));
   expect(screen.getByRole("alert")).toHaveTextContent(/^This file is not a PDF/);
   expect(screen.getByRole("alert")).not.toHaveTextContent("You can try again");
 });
@@ -92,17 +132,19 @@ test("sends the job description, keeps it after a refused file and forgets it on
   render(<App />);
   fireEvent.change(await jobBox(), { target: { value: "Backend developer" } });
 
-  fireEvent.change(await uploadInput(), { target: { files: [pdf()] } });
+  await send();
   expect(FakeXhr.sent[0]?.body?.get("jobDescription")).toBe("Backend developer");
   // Too late to change it for this upload.
   expect(screen.queryByLabelText(/job description/i)).not.toBeInTheDocument();
   FakeXhr.sent[0]?.respond(422, { code: "PDF_NO_TEXT", message: "No text.", retryable: false });
   expect(await jobBox()).toHaveValue("Backend developer");
 
-  fireEvent.change(await uploadInput(), { target: { files: [pdf()] } });
+  // The file is still chosen: one press sends it again.
+  fireEvent.click(await button("Review my CV"));
   FakeXhr.sent[1]?.respond(201, { fileName: "cv.pdf", truncated: false });
   fireEvent.click(await button("Start over"));
   expect(await jobBox()).toHaveValue("");
+  expect(reviewButton()).not.toBeInTheDocument(); // the file is forgotten too
 });
 
 test("shows the review with the privacy notice", async () => {
