@@ -7,7 +7,7 @@ import { createProviders } from "../src/ai/providers.js";
 import { loadConfig } from "../src/config.js";
 import { connectDb } from "../src/db.js";
 import { languageSchema } from "../src/language.js";
-import { CHAT, resultsTable, REVIEW, runEval } from "./injection.js";
+import { CHAT, DRAFT, resultsTable, REVIEW, runEval } from "./injection.js";
 
 const config = loadConfig(process.env);
 const providers = createProviders(config.cloudflare);
@@ -34,7 +34,7 @@ if (args.includes("--saved")) {
 const date = new Date().toLocaleDateString("sv-SE"); // YYYY-MM-DD, local time
 let allPassed = true;
 
-for (const [name, check] of Object.entries({ Review: REVIEW, Chat: CHAT })) {
+for (const [name, check] of Object.entries({ Review: REVIEW, Chat: CHAT, Draft: DRAFT })) {
   const results = await runEval(providers, language, check, base);
   // Every answer is printed: a pass must also be read by a person.
   for (const { provider, attack, outcome, detail, answer } of results) {

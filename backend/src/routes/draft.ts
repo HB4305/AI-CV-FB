@@ -1,0 +1,61 @@
+import { randomUUID } from "node:crypto";
+import { Router } from "express";
+import { buildDraftMessages } from "../ai/prompts.js";
+import { currentPrompt } from "../ai/promptStore.js";
+import type { AiRequest } from "../ai/types.js";
+import type { AppDeps } from "../app.js";
+import { parseDraft } from "../cv/draft.js";
+import { AppError } from "../errors.js";
+import { limitAiCall } from "../rateLimit.js";
+import { readSessionId } from "../session/cookie.js";
+import type { Session } from "../session/types.js";
+
+// What a model gets for one improved CV. The injection check uses this too.
+export function draftRequest(session: Session, base?: string): AiRequest {
+  const { cvText, links = [], jobDescription, reviews } = session;
+  const review = Object.values(reviews)[0];
+  return {
+    messages: buildDraftMessages({ cvText, links, nonce: randomUUID(), review, jobDescription, base }),
+    // The longest CV is 12,000 characters, and Vietnamese needs more tokens than English.
+    maxOutputTokens: 6_000,
+  };
+}
+
+export function draftRoutes(deps: AppDeps): Router {
+  const { store, limiter, ai, stats, prompts } = deps;
+  const router = Router();
+
+  // The improved CV, for the page to show and change. The PDF is made in the browser.
+  router.post("/cv-draft", async (req, res) => {
+    const id = readSessionId(req);
+    const session = id ? await store.get(id) : null;
+    if (!id || !session) throw new AppError("SESSION_EXPIRED");
+    if (session.truncated) throw new AppError("CV_TOO_LONG");
+
+    // Sent again without a new AI call, so it does not count for the limit.
+    if (session.draft) {
+      res.json(session.draft);
+      return;
+    }
+    await limitAiCall(limiter, id, req.ip ?? "unknown");
+    const base = await currentPrompt(prompts);
+
+    let tokens = 0; // adds up, because a rejected answer may come before the good one
+    const { cvText, links = [] } = session;
+    const written = await ai.generate(
+      { ...draftRequest(session, base), onUsage: (used) => (tokens += used.tokens) },
+      (answer) => parseDraft(answer, { cvText, links }),
+      // Never aborted: a finished draft is saved even if the browser has left.
+      new AbortController().signal,
+    );
+
+    const draft = { ...written, tokens: tokens || undefined }; // 0: the provider did not say
+    // False: the user deleted the session while the model was writing. Do not bring it back.
+    const saved = await store.update(id, (current) => ({ ...current, draft }));
+    if (!saved) throw new AppError("SESSION_EXPIRED");
+    stats.count("draft");
+    res.json(draft);
+  });
+
+  return router;
+}

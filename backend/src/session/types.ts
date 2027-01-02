@@ -1,4 +1,6 @@
 import type { Review } from "../ai/reviewSchema.js";
+import type { CvDraft } from "../cv/draft.js";
+import type { CvLink } from "../cv/links.js";
 import type { Language } from "../language.js";
 
 export type Turn = {
@@ -26,9 +28,14 @@ export type Session = {
   visitor?: string;
   // The file did not look like a CV. The page warns until the user has it reviewed.
   notCv?: boolean;
+  // Only the start of a long CV was read.
+  truncated?: boolean;
+  links?: CvLink[];
+  // The improved CV, once the user has asked for it.
+  draft?: CvDraft;
 };
 
-export type SessionExtra = Pick<Session, "visitor" | "notCv">;
+export type SessionExtra = Pick<Session, "visitor" | "notCv" | "truncated" | "links">;
 
 // A session is deleted after this many seconds without activity.
 export const SESSION_TTL_SECONDS = 1_800;

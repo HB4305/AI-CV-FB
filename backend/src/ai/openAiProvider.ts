@@ -14,7 +14,7 @@ type Options<Name extends string> = {
 // The fields we read from one streamed chunk.
 type Chunk = {
   error?: unknown;
-  choices?: { delta?: { content?: string | null }; finish_reason?: string | null }[];
+  choices?: { delta?: { content?: string | number | null }; finish_reason?: string | null }[];
   usage?: { total_tokens?: number; neurons?: number } | null;
 };
 
@@ -70,7 +70,9 @@ export function createOpenAiProvider<Name extends string>(
             usage = { tokens: chunk.usage.total_tokens, neurons: chunk.usage.neurons };
           }
           const choice = chunk.choices?.[0];
-          if (choice?.delta?.content) yield choice.delta.content;
+          // Cloudflare sends some digits as a JSON number, so a 0 must not count as "no text".
+          const text = String(choice?.delta?.content ?? "");
+          if (text) yield text;
           if (choice?.finish_reason) finished = true;
         }
         // The connection closed before the model said it was done: the answer is cut off.
