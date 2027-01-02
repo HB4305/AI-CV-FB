@@ -4,11 +4,14 @@ import { buildDraftMessages } from "../ai/prompts.js";
 import { currentPrompt } from "../ai/promptStore.js";
 import type { AiRequest } from "../ai/types.js";
 import type { AppDeps } from "../app.js";
-import { parseDraft } from "../cv/draft.js";
+import { lostShare, parseDraft, type CvDraft } from "../cv/draft.js";
 import { AppError } from "../errors.js";
 import { limitAiCall } from "../rateLimit.js";
 import { readSessionId } from "../session/cookie.js";
 import type { Session } from "../session/types.js";
+
+// A draft that lost more of the CV than this is written again by the next model.
+const MAX_LOST = 0.15;
 
 // What a model gets for one improved CV. The injection check uses this too.
 export function draftRequest(session: Session, base?: string): AiRequest {
@@ -42,12 +45,25 @@ export function draftRoutes(deps: AppDeps): Router {
 
     let tokens = 0; // adds up, because a rejected answer may come before the good one
     const { cvText, links = [] } = session;
-    const written = await ai.generate(
-      { ...draftRequest(session, base), onUsage: (used) => (tokens += used.tokens) },
-      (answer) => parseDraft(answer, { cvText, links }),
-      // Never aborted: a finished draft is saved even if the browser has left.
-      new AbortController().signal,
-    );
+    let poor: { draft: CvDraft; lost: number } | undefined; // the best one that lost too much
+    const written = await ai
+      .generate(
+        { ...draftRequest(session, base), onUsage: (used) => (tokens += used.tokens) },
+        (answer) => {
+          const draft = parseDraft(answer, { cvText, links });
+          const lost = lostShare(cvText, draft);
+          if (lost <= MAX_LOST) return draft;
+          if (!poor || lost < poor.lost) poor = { draft, lost };
+          throw new Error("lost too much of the CV");
+        },
+        // Never aborted: a finished draft is saved even if the browser has left.
+        new AbortController().signal,
+      )
+      .catch((error: unknown) => {
+        // Better than nothing: the page lists the lines that are missing.
+        if (poor) return poor.draft;
+        throw error;
+      });
 
     const draft = { ...written, tokens: tokens || undefined }; // 0: the provider did not say
     // False: the user deleted the session while the model was writing. Do not bring it back.

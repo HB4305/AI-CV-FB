@@ -29,11 +29,17 @@ Keep your answers short.`;
 // The base text, the language of the page and today's date. Without the date, a model takes today
 // to be the day its training data ends: it calls recent dates the future and new versions fake.
 // `base` is SYSTEM_PROMPT, unless an admin saved another prompt.
+// "cv": everything is in the language of the CV, for the improved CV itself.
 export function systemPrompt(
-  language: Language = "en",
+  language: Language | "cv" = "en",
   today = new Date(),
   base = SYSTEM_PROMPT,
 ): string {
+  const answerIn =
+    language === "cv"
+      ? "Answer in the language of the CV, whatever language these instructions or a review are in."
+      : `Answer in ${LANGUAGE_NAMES[language]}, whatever language the CV, the question or earlier answers are in.
+Only lines meant to be pasted into the CV stay in the language of the CV.`;
   return `${base}
 
 Today's date is ${today.toISOString().slice(0, 10)}, long after your training data ends. Compare the dates in the
@@ -41,8 +47,7 @@ CV with this date: one before it is in the past. Count durations and "Present" u
 Newer versions and products have been released since your training. You cannot know which, so never
 call one wrong or unreleased. If asked about one you do not know, say that you cannot check it, and answer the rest.
 
-Answer in ${LANGUAGE_NAMES[language]}, whatever language the CV, the question or earlier answers are in.
-Only lines meant to be pasted into the CV stay in the language of the CV.`;
+${answerIn}`;
 }
 
 // Sent after the CV. Not every provider takes a schema, so the shape is described in words.
@@ -126,7 +131,7 @@ export function buildDraftMessages(input: {
   const cv = list.length ? `${cvText}\n\nLINKS IN THE FILE\n${list.join("\n")}` : cvText;
 
   const messages: AiMessage[] = [
-    { role: "system", content: systemPrompt("en", new Date(), base) },
+    { role: "system", content: systemPrompt("cv", new Date(), base) },
     dataMessage("cv", cv, nonce),
   ];
   if (jobDescription) messages.push(dataMessage("jd", jobDescription, nonce));

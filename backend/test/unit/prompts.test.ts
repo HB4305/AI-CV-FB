@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildChatMessages,
+  buildDraftMessages,
   buildReviewMessages,
   estimateTokens,
   SYSTEM_PROMPT,
@@ -107,6 +108,12 @@ describe("the language of the answers", () => {
       language,
     });
     expect(messages[0]!.content).toContain(`Answer in ${name}`);
+  });
+
+  it("is the one of the CV in the improved CV, and no other language is named", () => {
+    const system = buildDraftMessages({ cvText: "cv text", links: [], nonce: "n1" })[0]!.content;
+    expect(system).toContain("Answer in the language of the CV");
+    expect(system).not.toMatch(/Answer in (English|Vietnamese)/);
   });
 
   it("is asked for in the review, while lines of the CV keep the language of the CV", () => {
