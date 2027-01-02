@@ -4,6 +4,7 @@ import { ProviderError, type AiProvider } from "../../src/ai/types.js";
 import { DRAFT_ANSWER } from "../helpers/draft.js";
 import { fakeProvider } from "../helpers/fakeProvider.js";
 import { makePdf } from "../helpers/makePdf.js";
+import { VALID_REVIEW } from "../helpers/review.js";
 import { LONG_CV, sessionIdOf, testApp, upload } from "../helpers/testApp.js";
 
 const ANSWER = { chunks: [DRAFT_ANSWER] };
@@ -49,6 +50,24 @@ describe("POST /api/cv-draft", () => {
     const { agent } = testApp({ providers: [first, second] });
     await upload(agent, pdf);
     expect((await agent.post("/api/cv-draft")).body.name).toBe("ALEX EXAMPLE");
+  });
+
+  it("follows the review in the language of the page", async () => {
+    const original = "Reduced page load time by 40 percent and wrote automated tests for the checkout flow.";
+    const review = (rewritten: string) => ({
+      chunks: [JSON.stringify({ ...VALID_REVIEW, rewrittenBullets: [{ original, rewritten, reason: "r" }, ...VALID_REVIEW.rewrittenBullets.slice(1)] })],
+    });
+    const ai = fakeProvider("ai", [review("Cut load time by 40 percent."), review("Made pages 40 percent faster."), ANSWER]);
+    const { agent } = testApp({ providers: [ai] });
+    await upload(agent, pdf);
+    await agent.post("/api/review").send({ language: "en" });
+    await agent.post("/api/review").send({ language: "vi" });
+
+    const { body } = await agent.post("/api/cv-draft").send({ language: "vi" });
+    expect(body.sections[0].entries[0].bullets[1]).toMatchObject({ text: "Made pages 40 percent faster.", original });
+    const messages = ai.calls[2]!.messages;
+    expect(messages.some(({ role, content }) => role === "assistant" && content.includes("Made pages"))).toBe(true);
+    expect(messages.at(-1)!.content).toContain("rewrittenBullets");
   });
 
   describe("when a model loses a big part of the CV", () => {

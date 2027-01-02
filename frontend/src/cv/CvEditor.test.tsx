@@ -17,6 +17,7 @@ function Editor() {
   return (
     <CvEditor
       draft={DRAFT}
+      fixes={[{ title: "Add numbers", detail: "Say how many users." }]}
       edits={edits}
       onEdit={(path, text) => setEdits((now) => ({ ...now, [path]: text }))}
       onBack={() => {}}
@@ -27,6 +28,12 @@ function Editor() {
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 const box = () => screen.getByRole<HTMLTextAreaElement>("textbox");
 const type = (value: string) => fireEvent.change(box(), { target: { value } });
+
+test("lists what the review asked to fix", () => {
+  render(<Editor />);
+  fireEvent.click(screen.getByText("What the review asked to fix"));
+  expect(screen.getByText("Add numbers")).toBeVisible();
+});
 
 test("goes from one missing number to the next, then exports what the page says", async () => {
   render(<Editor />);
