@@ -87,13 +87,17 @@ export function createOpenAiProvider<Name extends string>(
   };
 }
 
-async function httpError(response: Response): Promise<ProviderError> {
-  await response.body?.cancel(); // never read: the text may repeat our request
+// Cloudflare: "you have used up your daily free allocation". It comes as a 429, like a short wait.
+const DAILY_QUOTA_USED = /"code":\s*4006\b/;
 
+async function httpError(response: Response): Promise<ProviderError> {
   if (response.status === 429) {
+    // Only searched for the code and never kept: the text may repeat our request.
+    if (DAILY_QUOTA_USED.test(await response.text().catch(() => ""))) return new ProviderError("quota");
     const seconds = Number(response.headers.get("Retry-After") || NaN);
     return new ProviderError("rate_limit", seconds >= 0 ? seconds * 1000 : undefined);
   }
+  await response.body?.cancel(); // never read, for the same reason
   return new ProviderError(response.status >= 500 ? "server" : "rejected");
 }
 

@@ -127,7 +127,8 @@ end was not read.
 | Failure after the first word of a chat answer | Keeps the text, says it was interrupted, offers Retry |
 | Every provider fails | Error in place with Retry; a countdown when the wait is known |
 | Not enough neurons left today for this model | Next provider, without calling this one |
-| Not enough for either | Says to come back tomorrow. No model is called |
+| Cloudflare says that the day's neurons are used up, also outside the app | Next provider |
+| Not enough for either | Says to come back tomorrow |
 | User presses Stop | Cancels. No retry, no fallback. The partial answer is saved |
 
 The app never switches provider in the middle of an answer: two models must not write one reply.

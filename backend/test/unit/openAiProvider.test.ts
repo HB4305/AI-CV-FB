@@ -183,6 +183,12 @@ describe("createOpenAiProvider: failures", () => {
     },
   );
 
+  it("reports the free quota of the day as used up, and not as a short wait", async () => {
+    const body = { errors: [{ message: "you have used up your daily free allocation", code: 4006 }] };
+    const response = new Response(JSON.stringify(body), { status: 429 });
+    expect((await failureOf(answers(response))).kind).toBe("quota");
+  });
+
   it.each([
     [500, "server"],
     [503, "server"],
