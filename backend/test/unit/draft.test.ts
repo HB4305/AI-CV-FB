@@ -148,3 +148,72 @@ describe("parseDraft", () => {
     },
   );
 });
+
+describe("the new lines of the review", () => {
+  const original = "Made the pages load 30% faster for 1,000 users.";
+  const rewritten = "Cut the load time of the pages by 30% for 1,000 users, measured over [X] weeks.";
+  const withRewrite = (text: string, rewrites = [{ original, rewritten }]) =>
+    parseDraft(`# A\n## PROJECTS\n### Shop\nDeveloper\n- Built the website.\n- ${text}`, { cvText, links, rewrites })
+      .sections[0]!.entries[0]!.bullets;
+
+  it.each([
+    ["in its own words", "Made all pages load 30% faster for the users."],
+    ["almost the same", rewritten.replace("weeks", "days")],
+    ["not at all", original],
+  ])("go into the CV when the model used one %s", (_, text) => {
+    const bullets = withRewrite(text);
+    expect(bullets).toHaveLength(2);
+    expect(bullets[1]).toMatchObject({ text: rewritten, changed: true });
+  });
+
+  it("keep the bold words of the model", () => {
+    const text = rewritten.replace("load time", "**load time**");
+    expect(withRewrite(text)[1]).toMatchObject({ text, changed: true });
+  });
+
+  it("do not bring in a number that the CV does not have", () => {
+    expect(withRewrite(original, [{ original, rewritten: "Cut the load time by 45%." }])[1]!.text).toBe(
+      "Cut the load time by [X%].",
+    );
+  });
+
+  it("do not replace a sentence of which the review saw only a part", () => {
+    const text = "Did the website for a shop that sells books, with a page for the cart and the payment.";
+    const part = { original: "Did the website for a shop", rewritten: "Built a shop website." };
+    expect(withRewrite(text, [part])[1]!.text).toBe(text);
+  });
+
+  it("are left out in English when the CV is in Vietnamese", () => {
+    const vietnamese = "Làm giao diện cho trang web bán sách.";
+    const draft = parseDraft(`# A\n## DỰ ÁN\n### Shop\nDev\n- ${vietnamese}`, {
+      cvText: `A\nDỰ ÁN\nShop\n• ${vietnamese}`,
+      links: [],
+      rewrites: [{ original: vietnamese, rewritten: "Built the interface of a book shop." }],
+    });
+    expect(draft.sections[0]!.entries[0]!.bullets).toEqual([{ text: vietnamese }]);
+  });
+});
+
+it("knows the old introduction when the new one shares no words with it", () => {
+  const old = "I am a hard-working person who\nloves to learn new things.";
+  const draft = parseDraft("# A\n## ABOUT ME\nWeb developer with React.\n## SKILLS\nReact", {
+    cvText: `A\nAbout me\n${old}\nSKILLS\nReact`,
+    links: [],
+  });
+  expect(draft.sections[0]!.lines[0]).toMatchObject({ changed: true, original: old.replace("\n", " ") });
+  expect(draft.missing).toEqual([]);
+});
+
+it.each(["**Shop** || 2021 - 2025", "Shop || 2021 - 2025", "**Shop 2021 - 2025**", "Shop 2021 - 2025"])(
+  "reads %s as the start of an entry",
+  (line) => {
+    const { entries, lines } = parse(`# A\n## PROJECTS\n${line}\nDeveloper\n- Did the website.`).sections[0]!;
+    expect(lines).toEqual([]);
+    expect(entries).toMatchObject([{ name: "Shop", date: "2021 - 2025", meta: { text: "Developer" } }]);
+  },
+);
+
+it("does not take the role under a name for a new entry", () => {
+  const { entries } = parse("# A\n## PROJECTS\n### Shop\nDeveloper 2021 - 2025\n- Did the website.").sections[0]!;
+  expect(entries).toMatchObject([{ name: "Shop", meta: { text: "Developer 2021 - 2025" } }]);
+});

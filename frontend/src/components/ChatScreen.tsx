@@ -27,9 +27,10 @@ type Props = {
 
 export function ChatScreen({ review, translation, savedTurns, truncated, onUploadAgain }: Props) {
   const text = useText();
-  const { turns, busy, send, stop, retry } = useChat(savedTurns, useLanguage());
+  const language = useLanguage();
+  const { turns, busy, send, stop, retry } = useChat(savedTurns, language);
   const { containerRef, atBottom, jumpToLatest } = useAutoScroll(turns);
-  const cv = useCvDraft();
+  const cv = useCvDraft(language);
   const exportButton = useRef<HTMLButtonElement>(null);
 
   // Back from the CV, to the button that opened it.
@@ -66,7 +67,7 @@ export function ChatScreen({ review, translation, savedTurns, truncated, onUploa
   return (
     <>
       {cv.draft && (
-        <CvEditor draft={cv.draft} edits={cv.edits} onEdit={cv.edit} onBack={cv.close} />
+        <CvEditor draft={cv.draft} fixes={review.fixes} edits={cv.edits} onEdit={cv.edit} onBack={cv.close} />
       )}
       {/* Only hidden, so that an answer goes on while the CV is open. */}
       <div className={showsCv ? "hidden" : "contents"}>

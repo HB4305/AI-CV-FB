@@ -98,6 +98,9 @@ Llama broke nested JSON in both tries. `backend/src/cv/draft.ts` reads the lines
 - **Links.** The text of a PDF says "GitHub" without the address, so `cv/links.ts` matches the links to the
   words under them by position. The model gets numbers and writes `link:3`, so it cannot invent an address.
 - **Numbers.** One that is not in the CV becomes `[X]` or `[X%]`. The page does not export while one is left.
+- **The review.** The user has read it and expects to find it in the CV, so the prompt asks for its fixes and
+  its rewritten lines. The code puts a rewritten line in if the model did not. What only the user knows is
+  not made up: the page lists the fixes next to the CV.
 - **Changes.** The code compares each line with the CV, marks what is worded differently and finds the old
   sentence. It also lists lines of the CV that seem to be gone. Both are guesses from shared words: an added
   word such as "proven" is marked as a change, but nothing says that it is untrue. The user has to read it.

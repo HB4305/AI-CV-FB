@@ -18,6 +18,7 @@ export type CvDraft = {
 };
 
 const EDUCATION = /educat|academic|học vấn|đào tạo|học tập/i;
+const ABOUT = /about|profile|summary|objective|giới thiệu|tóm tắt|mục tiêu|bản thân/i;
 const EMAIL = /^[\w.+-]+@[\w-]+(\.[\w-]+)+$/;
 // The most lines of a PDF that one bullet can take.
 const MAX_WRAP = 6;
@@ -30,10 +31,20 @@ const DATES_AT_END = new RegExp(
   `^([^|]*?[^|\\s])\\s+(${MONTH}\\d{4}\\s*[–—-]\\s*(?:${MONTH}\\d{4}|\\p{L}+(?: \\p{L}+)?))$`,
   "iu",
 );
+// How much of a line must be in the "original" of the review before the new line replaces it.
+const COVERED = 0.7;
+// The model changed a word or two of the new line of the review.
+const NEARLY_SAME = 0.8;
 const BULLET = /^\s*[•●▪◦‣*-]\s/;
 
-// Throws if the answer is not a CV.
-export function parseDraft(answer: string, cv: { cvText: string; links: CvLink[] }): CvDraft {
+type Rewrite = { original: string; rewritten: string };
+
+// Throws if the answer is not a CV. `rewrites`: the new lines of the review, which the user expects
+// to find in the CV.
+export function parseDraft(
+  answer: string,
+  cv: { cvText: string; links: CvLink[]; rewrites?: Rewrite[] },
+): CvDraft {
   const check = checker(cv.cvText, cv.links);
   const draft: CvDraft = { name: "", headline: { text: "" }, contact: [], sections: [], missing: [] };
   let section: Section | undefined;
@@ -43,7 +54,11 @@ export function parseDraft(answer: string, cv: { cvText: string; links: CvLink[]
     const line = raw.trim();
     if (!line || line.startsWith("```") || /^-{3,}$/.test(line)) continue;
 
-    const heading = /^(#{1,3})\s+(.+)$/.exec(line);
+    const marked = /^(#{1,3})\s+(.+)$/.exec(line);
+    // "Shop || 2021 - 2025" and "**Shop** 2021 - 2025": the models sometimes forget the "###".
+    // Under a name that has no line of facts yet, it is that line: "Developer 2021 - 2025".
+    const wantsFacts = entry && !entry.meta.text && !entry.bullets.length;
+    const heading = marked ?? (section && !wantsFacts && isEntry(line) ? [line, "###", plain(line)] : null);
     if (heading) {
       const text = heading[2]!;
       if (heading[1] === "#") draft.name ||= capitals(check.clean(text));
@@ -83,9 +98,14 @@ export function parseDraft(answer: string, cv: { cvText: string; links: CvLink[]
 
   draft.sections = draft.sections.filter(({ lines, entries }) => lines.length || entries.length);
   if (!draft.name || !draft.sections.length) throw new Error("not a CV");
+  for (const rewrite of cv.rewrites ?? []) putIn(draft, rewrite, check.sentence);
+  findOldIntroduction(draft, cv.cvText);
   draft.missing = missingLines(cv.cvText, draft).slice(0, MAX_MISSING);
   return draft;
 }
+
+const isEntry = (line: string) =>
+  !/^[-*•]\s/.test(line) && (/^[^|]+\|\|[^|]+$/.test(line) || DATES_AT_END.test(plain(line)));
 
 const splitContact = (text: string) =>
   text.split("|").map((part) => part.trim()).filter(Boolean);
@@ -103,6 +123,20 @@ const capitals = (text: string) => plain(text).toLocaleUpperCase("vi");
 // Only letters and digits. A PDF breaks lines and words where it likes.
 const bare = (text: string) => plain(text).toLowerCase().replace(/[^\p{L}\p{N}+#%]/gu, "");
 const wordsOf = (text: string) => plain(text).toLowerCase().match(/[\p{L}\p{N}+#]+/gu) ?? [];
+
+const sharedWords = (a: Set<string>, b: Set<string>) => [...a].filter((word) => b.has(word)).length;
+
+// How much of the words of `text` are in `other`, from 0 to 1.
+function covered(text: string, other: string): number {
+  const words = new Set(wordsOf(text));
+  return sharedWords(words, new Set(wordsOf(other))) / words.size;
+}
+
+// How much two texts share, from 0 to 1.
+function alike(one: string, other: string): number {
+  const [a, b] = [new Set(wordsOf(one)), new Set(wordsOf(other))];
+  return (2 * sharedWords(a, b)) / (a.size + b.size);
+}
 
 // "1,000" and "1.000" are the same number, and so are "3,5" and "3.5".
 const normalNumber = (text: string) =>
@@ -169,6 +203,49 @@ function checker(cvText: string, links: CvLink[]) {
       return EMAIL.test(text) ? `[${text}](mailto:${text})` : text;
     },
   };
+}
+
+const VIETNAMESE = /[ăđơư\u1ea0-\u1ef9]/i;
+
+// Puts a new line of the review into the draft, if the model wrote that line in its own words.
+function putIn(draft: CvDraft, { original, rewritten }: Rewrite, sentence: (raw: string) => Line) {
+  // A model sometimes rewrites a Vietnamese line in English. That one has no place in the CV.
+  if (VIETNAMESE.test(original) && !VIETNAMESE.test(rewritten)) return;
+  const line = sentence(rewritten.replace(BULLET, ""));
+  const lists = draft.sections.flatMap(({ lines, entries }) => [lines, ...entries.map(({ bullets }) => bullets)]);
+  const wanted = bare(line.text);
+  const there = lists.flat().find(({ text }) => bare(text).includes(wanted) || alike(text, line.text) > NEARLY_SAME);
+  if (there) {
+    if (!bare(there.text).includes(wanted) && !there.text.includes("](")) there.text = line.text;
+    if (there.changed) there.original ??= original;
+    return;
+  }
+
+  // The line of the draft that came from the same words of the CV.
+  let best: { score: number; list: Line[]; index: number; before: string } | undefined;
+  for (const list of lists) {
+    for (const [index, { text, original: before = text }] of list.entries()) {
+      // The review may have looked at a part of a sentence only. Replacing it would lose the rest,
+      // and so would replacing a line with a link.
+      if (covered(before, original) < COVERED || text.includes("](")) continue;
+      const score = alike(before, original);
+      if (score >= ALIKE && score > (best?.score ?? 0)) best = { score, list, index, before };
+    }
+  }
+  if (best) best.list[best.index] = line.changed ? { ...line, original: best.before } : line;
+}
+
+// A new introduction shares few words with the old one, so a search finds nothing or something else.
+// The old one is the text under the same title.
+function findOldIntroduction({ sections }: CvDraft, cvText: string) {
+  const about = sections.find(({ title }) => ABOUT.test(title));
+  const line = about?.lines[0];
+  if (!about || !line?.changed || about.lines.length > 1 || about.entries.length) return;
+  const titles = new Set(sections.map(({ title }) => bare(title)));
+  const lines = cvText.split("\n");
+  const start = lines.findIndex((text) => bare(text) === bare(about.title)) + 1;
+  const length = lines.slice(start).findIndex((text) => titles.has(bare(text)));
+  if (start && length > 0 && length <= MAX_WRAP) line.original = lines.slice(start, start + length).join(" ");
 }
 
 // Finds what the CV says for a rewritten sentence: the lines next to each other that share the

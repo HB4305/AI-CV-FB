@@ -119,8 +119,9 @@ export function fetchReview(language: Language, signal: AbortSignal): Promise<Re
 }
 
 // The improved CV. The server keeps it, so asking again does not cost another AI call.
-export function fetchDraft(): Promise<CvDraft> {
-  return request<CvDraft>("POST", "/api/cv-draft");
+// It follows the review in this language, the one the user is looking at.
+export function fetchDraft(language: Language): Promise<CvDraft> {
+  return request<CvDraft>("POST", "/api/cv-draft", undefined, { language });
 }
 
 type SavedSession = {

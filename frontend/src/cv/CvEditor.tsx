@@ -1,7 +1,7 @@
 // The improved CV, as it will look in the PDF. Every line can be changed by clicking on it.
 import "computer-modern/cmu-serif.css";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import type { CvDraft, Line } from "../api/types";
+import type { CvDraft, Line, Review } from "../api/types";
 import { useText } from "../i18n";
 import { saveFile } from "../utils/saveFile";
 import { EditableLine } from "./EditableLine";
@@ -10,6 +10,7 @@ import { GAP, MARGIN, SIZE } from "./layout";
 
 type Props = {
   draft: CvDraft;
+  fixes: Review["fixes"];
   edits: Edits;
   onEdit: (path: string, text: string) => void;
   onBack: () => void;
@@ -21,7 +22,7 @@ const size = ([font, line]: readonly [number, number]): CSSProperties => ({
   lineHeight: line / font,
 });
 
-export function CvEditor({ draft, edits, onEdit, onBack }: Props) {
+export function CvEditor({ draft, fixes, edits, onEdit, onBack }: Props) {
   const text = useText();
   const [editing, setEditing] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -91,6 +92,17 @@ export function CvEditor({ draft, edits, onEdit, onBack }: Props) {
             {text.cvLegendGap}
           </li>
         </ul>
+        <details className="rounded-xl border border-slate-300 bg-white p-4 text-sm wrap-anywhere">
+          <summary className="cursor-pointer font-medium">{text.cvFixes}</summary>
+          <p className="mt-2">{text.cvFixesHelp}</p>
+          <ul className="mt-2 list-disc space-y-1 pl-5">
+            {fixes.map(({ title, detail }, index) => (
+              <li key={index}>
+                <span className="font-medium">{title}</span>: {detail}
+              </li>
+            ))}
+          </ul>
+        </details>
         {draft.missing.length > 0 && (
           <div className="rounded-xl bg-amber-100 p-4 text-sm wrap-anywhere text-amber-950">
             <p className="font-medium">{text.cvMissing}</p>

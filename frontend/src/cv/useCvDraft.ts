@@ -1,10 +1,10 @@
 // The improved CV: asked for once, then changed by the user in this tab only.
 import { useEffect, useState } from "react";
 import { fetchDraft, toApiError } from "../api/client";
-import type { ApiError, CvDraft } from "../api/types";
+import type { ApiError, CvDraft, Language } from "../api/types";
 import type { Edits } from "./edits";
 
-export function useCvDraft() {
+export function useCvDraft(language: Language) {
   const [draft, setDraft] = useState<CvDraft>();
   const [edits, setEdits] = useState<Edits>({});
   const [open, setOpen] = useState(false);
@@ -28,7 +28,7 @@ export function useCvDraft() {
     setError(undefined);
     setWriting(true);
     try {
-      setDraft(await fetchDraft());
+      setDraft(await fetchDraft(language));
       setOpen(true);
     } catch (caught) {
       setError(toApiError(caught));

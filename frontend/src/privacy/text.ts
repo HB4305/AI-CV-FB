@@ -106,7 +106,7 @@ const vi: PrivacyText = {
       {
         title: "Chúng tôi dùng gì",
         points: [
-          "Nội dung chữ trong CV, mô tả công việc nếu bạn thêm vào, và câu hỏi của bạn: để viết nhận xét, câu trả lời và, nếu bạn bấm Export CV, một CV đã cải thiện. Chủ trang đọc các nhận xét và cuộc trò chuyện được lưu để cải thiện câu trả lời.",
+          "Nội dung chữ trong CV, mô tả công việc nếu bạn thêm vào, và câu hỏi của bạn: để viết nhận xét, câu trả lời và, nếu bạn bấm Xuất CV, một CV đã cải thiện. Chủ trang đọc các nhận xét và cuộc trò chuyện được lưu để cải thiện câu trả lời.",
           "Địa chỉ IP và số lần AI được hỏi về CV của bạn: chỉ để giới hạn số yêu cầu mỗi giờ hoặc mỗi ngày.",
           "Số đếm tổng về những gì xảy ra trong ứng dụng: lượt tải CV, nhận xét, câu hỏi, lỗi và câu trả lời của bạn cho “Có hữu ích không?”. Các số này không gắn với bạn và không có nội dung nào từ CV hay cuộc trò chuyện.",
           "Hai cookie, và ngôn ngữ bạn chọn, được lưu trong trình duyệt của bạn. Một cookie nối trình duyệt với CV của bạn. Cookie còn lại giữ một số ngẫu nhiên trong 30 ngày, để chủ trang biết những cuộc trò chuyện đã lưu nào đến từ cùng một trình duyệt. Không có quảng cáo, và không có gì theo dõi bạn sang trang web khác.",
