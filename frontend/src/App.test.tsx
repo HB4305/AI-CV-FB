@@ -22,7 +22,7 @@ afterEach(() => {
 });
 
 const NOTICE =
-  "Your CV is not used to train AI. We send your CV, your job description and your questions to Cloudflare, whose AI writes the answers. Cloudflare says that it does not keep them or train on them. Our server deletes your CV text and job description when you start over, or after 30 minutes of inactivity. The review and the chat, which can quote your CV, are kept for 30 days so that the site owner can read them, grouped by browser, and improve the answers.";
+  "Your CV is not used to train AI. We send your CV, your job description and your questions to Cloudflare, whose AI writes the answers. When Cloudflare cannot answer, we send them through Vercel to the AI of Parasail. All three say that they do not keep them or train on them. Our server deletes your CV text and job description when you start over, or after 30 minutes of inactivity. The review and the chat, which can quote your CV, are kept for 30 days so that the site owner can read them, grouped by browser, and improve the answers.";
 
 const session = (review: unknown) => () =>
   json({ reviews: review ? { en: review } : {}, turns: [] });

@@ -1,5 +1,6 @@
 export type Config = {
-  cloudflare: { accountId: string; apiKey: string } | null; // null: no key, there is no AI
+  cloudflare: { accountId: string; apiKey: string } | null; // null: no key
+  vercel: boolean; // the AI of Vercel, used when Cloudflare cannot answer
   port: number;
   production: boolean;
   databaseUrl: string | null; // null: keep data in memory
@@ -13,7 +14,9 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
   const accountId = env.CLOUDFLARE_ACCOUNT_ID?.trim();
   const apiKey = env.CLOUDFLARE_API_TOKEN?.trim();
   const cloudflare = accountId && apiKey ? { accountId, apiKey } : null;
-  const settings = { port, production, cloudflare };
+  // No key: what runs on Vercel gets a token. `vercel env pull` gets one for a developer's machine.
+  const vercel = env.VERCEL !== undefined || Boolean(env.VERCEL_OIDC_TOKEN);
+  const settings = { port, production, cloudflare, vercel };
 
   // The "Transaction pooler" connection string of Supabase. Optional on a developer's machine.
   const databaseUrl = env.DATABASE_URL?.trim() || null;

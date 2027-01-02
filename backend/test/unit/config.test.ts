@@ -14,7 +14,15 @@ describe("loadConfig", () => {
       production: true,
       databaseUrl: database.DATABASE_URL,
       cloudflare: null,
+      vercel: false,
     });
+  });
+
+  // Vercel gives a token to what runs there, and `vercel env pull` puts one in a file.
+  it("uses the AI of Vercel only where there is a token for it", () => {
+    expect(loadConfig({}).vercel).toBe(false);
+    expect(loadConfig({ VERCEL: "1", ...database }).vercel).toBe(true);
+    expect(loadConfig({ VERCEL_OIDC_TOKEN: "token" }).vercel).toBe(true);
   });
 
   const cloudflareVariables = { CLOUDFLARE_ACCOUNT_ID: "abc123", CLOUDFLARE_API_TOKEN: " c-key " };

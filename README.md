@@ -33,7 +33,7 @@ Open http://localhost:5173. The API runs on port 3001.
 Put a Cloudflare account ID and an API token for Workers AI in `.env`
 ([how to get them](https://developers.cloudflare.com/workers-ai/get-started/rest-api/)), then restart. Without a
 key, upload works but the review says that the AI service is not responding. A database is not needed
-locally: data is kept in memory.
+locally: data is kept in memory. The fallback on Vercel needs no key: see step 4 below.
 
 ### Environment variables
 
@@ -43,6 +43,7 @@ locally: data is kept in memory.
 | `CLOUDFLARE_API_TOKEN` | for AI features | Same |
 | `DATABASE_URL` | in production | Supabase Postgres: sessions, limits, neuron counter and daily totals |
 | `PORT` | no | API port, default 3001. The dev server expects 3001 |
+| `VERCEL_OIDC_TOKEN` | no | Only to try the fallback locally. `vercel env pull` writes one that lasts 12 hours. On Vercel the app gets a token by itself |
 
 To deploy:
 
@@ -53,6 +54,9 @@ To deploy:
    again before deploying a version that changes `backend/db/`.
 3. Import the repository into Vercel (`vercel.json` defines the two services), add the keys and
    `DATABASE_URL`, and redeploy. After that, every merge to `main` deploys.
+4. For the fallback, add a card in Vercel: only then does the team get the free credit of
+   [AI Gateway](https://vercel.com/docs/ai-gateway/pricing). Do not buy credit, which ends the free one,
+   and leave auto top-up off. OIDC federation must be on in the project's **Security** settings.
 
 ## Architecture
 
@@ -62,10 +66,11 @@ flowchart LR
   E --> R[("Supabase Postgres<br/>session, 30 min")]
   E --> G["AI gateway<br/>timeouts, retry, fallback"]
   G -- first --> A["Gemma 4<br/>Cloudflare Workers AI"]
-  G -- fallback --> F["Llama 4 Scout<br/>Cloudflare Workers AI"]
+  G -- second --> F["Llama 4 Scout<br/>Cloudflare Workers AI"]
+  G -- third --> V["Gemma 4<br/>Parasail, through Vercel AI Gateway"]
 ```
 
-Frontend and API are on the same domain. Only the server talks to Cloudflare, so no key
+Frontend and API are on the same domain. Only the server talks to the AI, so no key
 reaches the browser.
 
 1. `POST /api/cv` checks the PDF (content, 4 MB, 10 pages), reads its text in memory and starts a
@@ -87,8 +92,8 @@ reaches the browser.
 | `frontend/src` | `api` (requests and stream), `hooks` (state), `components` |
 | `e2e` | Browser tests |
 
-One adapter (`ai/openAiProvider.ts`) serves both models, because Workers AI offers an OpenAI-style API.
-In the code and below, "provider" means one of the two models.
+One adapter (`ai/openAiProvider.ts`) serves all three, because both companies offer an OpenAI-style API.
+In the code and below, "provider" means one of the three: a model at a company.
 
 ## Export CV
 
@@ -128,7 +133,8 @@ end was not read.
 | Every provider fails | Error in place with Retry; a countdown when the wait is known |
 | Not enough neurons left today for this model | Next provider, without calling this one |
 | Cloudflare says that the day's neurons are used up, also outside the app | Next provider |
-| Not enough for either | Says to come back tomorrow |
+| No credit left at Vercel, or no card there | Counts as used up too |
+| All of them used up | Says to come back tomorrow |
 | User presses Stop | Cancels. No retry, no fallback. The partial answer is saved |
 
 The app never switches provider in the middle of an answer: two models must not write one reply.
@@ -169,6 +175,11 @@ Measured on 2026-12-31 for one review, in neurons:
 So a day is enough for roughly 200 to 380 reviews by Gemma. Runs from a developer's machine
 (`npm run eval:injection`) use the same neurons and are not counted. Prices and free plans change:
 the prices are constants in `backend/src/ai/providers.ts`.
+
+**When the neurons are used up**, Vercel AI Gateway takes over with the same Gemma. Vercel gives $5 of
+credit a month to an account that has a card and has never bought credit. At Parasail's price ($0.13 for
+a million input tokens, $0.40 for output, checked on 2027-01-02), 10,000 tokens cost less than half a
+cent. Vercel counts this credit, not the app: when it is gone, Vercel refuses and nothing is charged.
 
 ## The admin page
 
@@ -291,6 +302,10 @@ something below changes.
   or answer.
 - Both go to Cloudflare Workers AI with each request. Cloudflare says that it
   [does not keep them or train on them](https://developers.cloudflare.com/workers-ai/platform/data-usage/).
+- Only when Cloudflare cannot answer, they go to Parasail through Vercel AI Gateway. Vercel
+  [does not keep them](https://vercel.com/docs/ai-gateway/security-and-compliance/zdr), and Parasail
+  [does not keep them or train on them](https://www.parasail.io/legal/privacy-policy). Each request names
+  Parasail as the only host allowed and forbids training (`backend/src/ai/providers.ts`).
 - What happens in the app is counted by day, without anything that points to a person
   ([Watching the app](#watching-the-app)).
 - For up to an hour, requests are counted under a hash of your IP address, and AI calls under a hash
@@ -314,11 +329,15 @@ something below changes.
   characters against 17 in one test), so after a reload a stopped answer can be longer than it was.
 - **A closed tab leaves the CV for up to 30 minutes.** A browser cannot reliably tell closing from
   reloading, and a reload should keep the chat.
-- **Cloudflare only, no Gemini.** Gemini was the first provider until 2026-12-31. Its free plan says not
+- **Cloudflare first, no Gemini.** Gemini was the first provider until 2026-12-31. Its free plan says not
   to send personal information and lets Google use the content, and a CV is personal. Cloudflare says
-  that it neither keeps nor trains on it. The price: fewer answers a day, slower ones (a review took 8
-  to 33 s in tests), and no second company when Cloudflare is down.
+  that it neither keeps nor trains on it. The price: fewer answers a day, and slower ones (a review took 8
+  to 33 s in tests).
   [How the models were compared](docs/superpowers/specs/2026-12-31-cloudflare-only-design.md).
+- **A second company only as the last resort.** One day of testing used up all neurons, and nobody got an
+  answer. Vercel's free credit covers such days. It comes after both models on Cloudflare, so that on a
+  normal day one company less sees the CV. Google offers the same model there and is shut out, to keep
+  the list of companies short.
 - **No JSON mode.** Workers AI cannot stream in JSON mode, so the models are only asked for JSON in the
   prompt, and a bad answer is rejected.
 - **Two tabs share one session.** A change is saved only if nobody else has saved since it was read,

@@ -10,9 +10,9 @@ import { languageSchema } from "../src/language.js";
 import { CHAT, DRAFT, resultsTable, REVIEW, runEval } from "./injection.js";
 
 const config = loadConfig(process.env);
-const providers = createProviders(config.cloudflare);
+const providers = createProviders(config);
 if (!providers.length) {
-  console.error("Nothing was run: set the two Cloudflare variables in .env.");
+  console.error("Nothing was run: set the two Cloudflare variables (or VERCEL_OIDC_TOKEN) in .env.");
   process.exit(1);
 }
 

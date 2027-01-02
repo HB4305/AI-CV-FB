@@ -75,6 +75,30 @@ describe("createOpenAiProvider: the request", () => {
     });
   });
 
+  it("asks for the key again for each request when the key changes", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => sse("data: [DONE]"));
+    let number = 0;
+    const provider = providerWith(fetch, { apiKey: async () => `key-${++number}` });
+
+    await collect(provider.stream(request, new AbortController().signal));
+    await collect(provider.stream(request, new AbortController().signal));
+
+    const sent = fetch.mock.calls.map(([, init]) => new Headers(init?.headers).get("Authorization"));
+    expect(sent).toEqual(["Bearer key-1", "Bearer key-2"]);
+  });
+
+  it("is rejected, without a request, when there is no key to get", async () => {
+    const fetch = answers(sse("data: [DONE]"));
+    const provider = providerWith(fetch, {
+      apiKey: () => Promise.reject(new Error("no token here")),
+    });
+
+    const error = await failure(collect(provider.stream(request, new AbortController().signal)));
+
+    expect(error).toMatchObject({ kind: "rejected" });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it("accepts a base URL that ends with a slash", async () => {
     const fetch = answers(sse("data: [DONE]"));
 
@@ -186,6 +210,17 @@ describe("createOpenAiProvider: failures", () => {
   it("reports the free quota of the day as used up, and not as a short wait", async () => {
     const body = { errors: [{ message: "you have used up your daily free allocation", code: 4006 }] };
     const response = new Response(JSON.stringify(body), { status: 429 });
+    expect((await failureOf(answers(response))).kind).toBe("quota");
+  });
+
+  it("reports a 402, no credit left, as used up", async () => {
+    expect((await failureOf(status(402))).kind).toBe("quota");
+  });
+
+  // Vercel gives the free credit only to an account with a card.
+  it("reports credit that was never unlocked as used up", async () => {
+    const body = { error: { message: "Add a card", type: "customer_verification_required" } };
+    const response = new Response(JSON.stringify(body), { status: 403 });
     expect((await failureOf(answers(response))).kind).toBe("quota");
   });
 

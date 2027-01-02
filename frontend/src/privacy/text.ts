@@ -52,6 +52,7 @@ const en: PrivacyText = {
         title: "Who else gets it",
         points: [
           "Cloudflare runs the AI that writes the answers. It says that it does not keep what we send and does not train AI on it.",
+          "When Cloudflare cannot answer, for example because its free requests of the day are used up, we send the same things through Vercel to Parasail, a company in the United States that runs the AI instead. Both say that they do not keep what we send, and Parasail says that it does not train AI on it.",
           "Supabase stores the text until it is deleted. Vercel runs the website, and as any web host it sees your IP address.",
           "These companies can process data outside Vietnam, for example in the United States.",
           "We do not sell your data or give it to anyone else, such as employers.",
@@ -85,7 +86,7 @@ const en: PrivacyText = {
           "The review is advice. It does not promise an interview or a job.",
           "The app is free and comes without any guarantee. It has a daily limit, and it can change, be interrupted or end.",
           "Your CV stays yours, and you may use the review and the answers as you like.",
-          "The AI models are Gemma by Google and Llama by Meta, both run by Cloudflare. Built with Llama.",
+          "The AI models are Gemma by Google and Llama by Meta, run by Cloudflare. Parasail runs Gemma too. Built with Llama.",
         ],
       },
     ],
@@ -128,6 +129,7 @@ const vi: PrivacyText = {
         title: "Ai khác nhận được dữ liệu",
         points: [
           "Cloudflare chạy AI viết câu trả lời. Công ty này cam kết không giữ lại nội dung chúng tôi gửi và không dùng nó để huấn luyện AI.",
+          "Khi Cloudflare không trả lời được, ví dụ vì đã hết lượt miễn phí trong ngày, chúng tôi gửi cùng nội dung đó qua Vercel tới Parasail, một công ty ở Hoa Kỳ chạy AI thay thế. Cả hai cam kết không giữ lại nội dung chúng tôi gửi, và Parasail cam kết không dùng nó để huấn luyện AI.",
           "Supabase lưu nội dung cho đến khi được xóa. Vercel chạy trang web và, như mọi dịch vụ web, thấy địa chỉ IP của bạn.",
           "Các công ty này có thể xử lý dữ liệu bên ngoài Việt Nam, ví dụ tại Hoa Kỳ.",
           "Chúng tôi không bán dữ liệu và không đưa cho ai khác, chẳng hạn nhà tuyển dụng.",
@@ -161,7 +163,7 @@ const vi: PrivacyText = {
           "Nhận xét chỉ là lời khuyên, không hứa hẹn bạn sẽ được phỏng vấn hay có việc làm.",
           "Ứng dụng miễn phí và không kèm bảo đảm nào. Ứng dụng có giới hạn mỗi ngày, và có thể thay đổi, gián đoạn hoặc ngừng hoạt động.",
           "CV vẫn là của bạn, và bạn được dùng nhận xét cùng câu trả lời theo ý mình.",
-          "Các mô hình AI là Gemma của Google và Llama của Meta, đều do Cloudflare vận hành. Built with Llama.",
+          "Các mô hình AI là Gemma của Google và Llama của Meta, do Cloudflare vận hành. Parasail cũng vận hành Gemma. Built with Llama.",
         ],
       },
     ],

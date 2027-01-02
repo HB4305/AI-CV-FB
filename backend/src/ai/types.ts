@@ -11,8 +11,9 @@ export type AiRequest = {
 // Tokens: input and output. Neurons: what Cloudflare counts against the free plan.
 export type Usage = { tokens: number; neurons?: number };
 
-// The real providers. Each one needs a price, see providers.ts.
-export type ProviderName = "gemma" | "llama";
+// The real providers. The two on Cloudflare share its daily neurons and need a price, see providers.ts.
+export type CloudflareModel = "gemma" | "llama";
+export type ProviderName = CloudflareModel | "vercel";
 
 // Tests use other names, so any name is allowed unless the caller asks for less.
 export interface AiProvider<Name extends string = string> {
@@ -22,7 +23,7 @@ export interface AiProvider<Name extends string = string> {
 }
 
 // What went wrong decides what the gateway does next: retry, switch provider or give up.
-// "quota" is our own daily limit: the request was never sent.
+// "quota": nothing free is left, by our own count (the request was never sent) or the provider's.
 export type ProviderErrorKind =
   | "rate_limit"
   | "server"
