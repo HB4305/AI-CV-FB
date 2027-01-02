@@ -319,7 +319,8 @@ something below changes.
   project after a week without use (the hourly status check counts as use).
 - **Own gateway over `fetch`, no AI SDK.** Retry and fallback are the hard part, and I want to be
   able to explain and change them. The price is parsing the stream myself.
-- **The model is told today's date** (in UTC). Without it, both models took the present to be 2024:
+- **The model is told today's date** (in UTC), and which years of the CV are over: once, in January 2027,
+  it knew the date and still called projects of 2026 the future. Without the date, both models took the present to be 2024:
   they called dates in 2025 "the future" and newer versions non-existent, and told the candidate to
   correct them.
 - **The page's language decides the answers**, whatever language the CV or the question is in. Lines

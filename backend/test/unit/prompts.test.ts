@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   buildChatMessages,
   buildDraftMessages,
@@ -91,6 +91,36 @@ describe("systemPrompt", () => {
     vi.setSystemTime(new Date("2031-03-05T10:00:00Z"));
     expect(buildReviewMessages("cv text", "n1")[0]!.content).toContain("2031-03-05");
     expect(chat([])[0]!.content).toContain("2031-03-05");
+  });
+});
+
+// In January 2027 a model called projects of 2026 the future, although it was told the date.
+describe("the years of the CV that are over", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2027-01-02T10:00:00Z"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const cvText = "Library 05/2026 - 08/2026\nUniversity 2023-2027\nPhone 0912026555";
+  const over = "These years in the CV are over: 2023, 2026.";
+
+  it("are named in the review, the chat and the improved CV, after the CV", () => {
+    for (const messages of [
+      buildReviewMessages(cvText, "n1"),
+      buildChatMessages({ cvText, review: null, turns: [], question: "Hi", nonce: "n1" }),
+      buildDraftMessages({ cvText, links: [], nonce: "n1" }),
+    ]) {
+      expect(messages[1]!.content.split("</cv_n1>")[1]).toContain(over);
+      expect(messages[0]!.content).toContain("The year is 2027, so 2026 and all");
+    }
+  });
+
+  it("are left out when the CV has none", () => {
+    const content = buildReviewMessages("Starts in 2027", "n1")[1]!.content;
+    expect(content).not.toContain("are over");
   });
 });
 
