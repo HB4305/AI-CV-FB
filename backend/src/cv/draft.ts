@@ -23,6 +23,12 @@ const EMAIL = /^[\w.+-]+@[\w-]+(\.[\w-]+)+$/;
 const MAX_WRAP = 6;
 // How much two texts must share to be the same sentence in other words. 1 is everything.
 const ALIKE = 0.4;
+// "Shop Nov 2025 – Jan 2026" and "Shop 2021 - now": the fallback model forgets the "||".
+const MONTH = "(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\\p{L}*\\.? |\\d{1,2}/)?";
+const DATES_AT_END = new RegExp(
+  `^([^|]*?[^|\\s])\\s+(${MONTH}\\d{4}\\s*[–—-]\\s*(?:${MONTH}\\d{4}|\\p{L}+(?: \\p{L}+)?))$`,
+  "iu",
+);
 const BULLET = /^\s*[•●▪◦‣*-]\s/;
 
 // Throws if the answer is not a CV.
@@ -47,7 +53,7 @@ export function parseDraft(answer: string, cv: { cvText: string; links: CvLink[]
         draft.sections.push(section);
         entry = undefined;
       } else if (section) {
-        const [name = "", date = ""] = text.split("||").map((part) => plain(check.clean(part)));
+        const [name = "", date = ""] = text.replace(DATES_AT_END, "$1 || $2").split("||").map((part) => plain(check.clean(part)));
         entry = { name, date, meta: { text: "" }, bullets: [] };
         section.entries.push(entry);
       }
@@ -204,16 +210,24 @@ function originalFinder(cvText: string) {
   };
 }
 
-// Lines of the CV of which most words are nowhere in the draft, as it is or as an original.
+// Lines of the CV of which most words, or two in a row, are nowhere in the draft: not in its text
+// and not in an original.
 function missingLines(cvText: string, draft: CvDraft): string[] {
-  const kept = new Set(wordsOf(JSON.stringify(draft)));
+  const all = JSON.stringify(draft);
+  const kept = new Set(wordsOf(all));
+  const digits = all.replace(/\D/g, ""); // a phone number may have other spaces now
   return cvText
     .split("\n")
     .map((line) => line.replace(BULLET, "").trim())
     .filter((line) => {
       const words = wordsOf(line).filter((word) => word.length > 1);
-      const gone = words.filter((word) => !kept.has(word)).length;
-      return words.length >= 3 && gone / words.length > 0.5;
+      const gone = words.map(
+        (word) => !kept.has(word) && !(/^\+?\d+$/.test(word) && digits.includes(word.replace("+", ""))),
+      );
+      const share = gone.filter(Boolean).length / words.length;
+      const inARow = gone.some((isGone, index) => isGone && gone[index + 1]);
+      // A word or two of filler in a long sentence are no loss.
+      return words.length >= 3 && (share > 0.5 || (inARow && share > 0.2));
     })
     .slice(0, 20);
 }

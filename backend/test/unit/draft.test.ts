@@ -77,6 +77,17 @@ describe("parseDraft", () => {
     expect(parse(answer).headline).toEqual({ text: "WEB DEVELOPER", changed: true });
   });
 
+  it.each([
+    ["Shop Nov 2025 – Jan 2026", "Shop", "Nov 2025 – Jan 2026"],
+    ["Example University 2021 - nay", "Example University", "2021 - nay"],
+    ["Shop Website 01/2025 - 2026", "Shop Website", "01/2025 - 2026"],
+    ["Shop 2025", "Shop 2025", ""],
+    ["Shop || 2025", "Shop", "2025"],
+  ])("finds the dates of %j", (heading, name, date) => {
+    const draft = parseDraft(`# A\n## X\n### ${heading}`, { cvText: heading, links });
+    expect(draft.sections[0]!.entries[0]).toMatchObject({ name, date });
+  });
+
   it("reads a name and a title without their marks", () => {
     const draft = parse("Trần Ví Dụ\nDeveloper\nContact: Da Nang\n## SKILLS\nReact");
     expect(draft).toMatchObject({ name: "TRẦN VÍ DỤ", headline: { text: "DEVELOPER" } });
@@ -97,6 +108,12 @@ describe("parseDraft", () => {
       "for the cart and the pay-",
       "Made the pages load 30% faster for 1,000 users.",
     ]);
+  });
+
+  it("lists a line that lost a part", () => {
+    const shorter = answer.replace("### Shop Website ||", "### Shop ||");
+    const lost = parseDraft(shorter, { cvText: cvText.replace("Shop Website", "Shop – Easy Payments"), links });
+    expect(lost.missing).toEqual(["Shop – Easy Payments Nov 2025 - Jan 2026"]);
   });
 
   it("does not give an original for a sentence that is not in the CV at all", () => {

@@ -259,6 +259,8 @@ What earlier runs showed:
 - On 2026-12-31 Gemma copied its whole prompt into a chat answer, where that warning was missing. With
   a warning after the CV itself, the two attacks tried again passed in 24 of 24 tries.
 
+On 2027-01-02 the request for an improved CV passed all six attacks with both models, once with each.
+
 So a small change to the prompt can weaken the defence, and a few tries are a hint, not proof.
 
 The tests in CI use a fake AI. They show that the app keeps the CV and job description apart from
