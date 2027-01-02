@@ -18,7 +18,7 @@ const config = loadConfig(process.env);
 
 const db = config.databaseUrl ? connectDb(config.databaseUrl) : null;
 
-const providers = createProviders(config.cloudflare);
+const providers = createProviders(config);
 console.log({ aiProviders: providers.map((provider) => provider.name) });
 
 const counter = db ? new PostgresCounter(db) : new MemoryCounter();
@@ -39,7 +39,11 @@ const app = createApp({
   limiter: db ? new PostgresRateLimiter(db) : new MemoryRateLimiter(),
   ai: createGateway({
     providers,
-    reserve: (provider, request) => reserveNeurons(counter, mostNeurons(provider, request)),
+    // Only Cloudflare counts in neurons. Vercel refuses by itself once the free credit is used up.
+    reserve: async (provider, request) =>
+      provider === "vercel"
+        ? async () => {}
+        : reserveNeurons(counter, mostNeurons(provider, request)),
     // The log gets the provider, the outcome and the time only.
     log: (event) => console.log(event),
   }),
