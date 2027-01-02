@@ -21,6 +21,7 @@ const EDUCATION = /educat|academic|học vấn|đào tạo|học tập/i;
 const EMAIL = /^[\w.+-]+@[\w-]+(\.[\w-]+)+$/;
 // The most lines of a PDF that one bullet can take.
 const MAX_WRAP = 6;
+const MAX_MISSING = 20;
 // How much two texts must share to be the same sentence in other words. 1 is everything.
 const ALIKE = 0.4;
 // "Shop Nov 2025 – Jan 2026" and "Shop 2021 - now": the fallback model forgets the "||".
@@ -82,7 +83,7 @@ export function parseDraft(answer: string, cv: { cvText: string; links: CvLink[]
 
   draft.sections = draft.sections.filter(({ lines, entries }) => lines.length || entries.length);
   if (!draft.name || !draft.sections.length) throw new Error("not a CV");
-  draft.missing = missingLines(cv.cvText, draft);
+  draft.missing = missingLines(cv.cvText, draft).slice(0, MAX_MISSING);
   return draft;
 }
 
@@ -213,7 +214,7 @@ function originalFinder(cvText: string) {
 // Lines of the CV of which most words, or two in a row, are nowhere in the draft: not in its text
 // and not in an original.
 function missingLines(cvText: string, draft: CvDraft): string[] {
-  const all = JSON.stringify(draft);
+  const all = JSON.stringify({ ...draft, missing: [] }); // that list itself keeps nothing
   const kept = new Set(wordsOf(all));
   const digits = all.replace(/\D/g, ""); // a phone number may have other spaces now
   return cvText
@@ -228,6 +229,10 @@ function missingLines(cvText: string, draft: CvDraft): string[] {
       const inARow = gone.some((isGone, index) => isGone && gone[index + 1]);
       // A word or two of filler in a long sentence are no loss.
       return words.length >= 3 && (share > 0.5 || (inARow && share > 0.2));
-    })
-    .slice(0, 20);
+    });
 }
+
+// How much of the CV is in lines that seem to be gone, from 0 to 1. It is high when a model left
+// sentences out, and also when it wrote them in another language.
+export const lostShare = (cvText: string, draft: CvDraft): number =>
+  wordsOf(missingLines(cvText, draft).join("\n")).length / wordsOf(cvText).length;

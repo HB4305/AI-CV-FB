@@ -51,6 +51,38 @@ describe("POST /api/cv-draft", () => {
     expect((await agent.post("/api/cv-draft")).body.name).toBe("ALEX EXAMPLE");
   });
 
+  describe("when a model loses a big part of the CV", () => {
+    const WITHOUT_BULLETS = DRAFT_ANSWER.replace(/^- .*\n/gm, "");
+    const IN_VIETNAMESE = DRAFT_ANSWER.replace(/^- Built.*$/m, "- Xây dựng công cụ nội bộ cho công ty.").replace(
+      /^- Reduced.*$/m,
+      "- Giảm thời gian tải trang và viết kiểm thử tự động.",
+    );
+
+    it.each([
+      ["leaves sentences out", WITHOUT_BULLETS],
+      ["writes them in another language", IN_VIETNAMESE],
+    ])("uses the next model when the first %s", async (_, answer) => {
+      const first = fakeProvider("first", [{ chunks: [answer], tokens: 500 }]);
+      const second = fakeProvider("second", [{ ...ANSWER, tokens: 900 }]);
+      const { agent } = testApp({ providers: [first, second] });
+      await upload(agent, pdf);
+      const { body } = await agent.post("/api/cv-draft");
+      expect(body.sections[0].entries[0].bullets[0].text).toContain("internal web tools");
+      expect(body).toMatchObject({ missing: [], tokens: 1400 });
+    });
+
+    it("returns the fullest one, with the lines that are gone, when no model does better", async () => {
+      const worse = WITHOUT_BULLETS.replace(/## EDUCATION[^]*/, "");
+      const providers = [worse, WITHOUT_BULLETS].map((text, i) => fakeProvider(`ai${i}`, [{ chunks: [text] }]));
+      const { agent } = testApp({ providers });
+      await upload(agent, pdf);
+      const { status, body } = await agent.post("/api/cv-draft");
+      expect(status).toBe(200);
+      expect(body.sections).toHaveLength(2);
+      expect(body.missing.length).toBeGreaterThan(0);
+    });
+  });
+
   it("can be asked for again after the AI failed", async () => {
     const ai = fakeProvider("ai", [{ error: new ProviderError("rejected") }, ANSWER]);
     const { agent } = testApp({ providers: [ai] });
