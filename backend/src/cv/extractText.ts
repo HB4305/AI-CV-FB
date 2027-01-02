@@ -1,5 +1,6 @@
 import { extractText as readPages, getDocumentProxy } from "unpdf";
 import { AppError } from "../errors.js";
+import { readLinks, type CvLink } from "./links.js";
 
 const HEADER_SEARCH_BYTES = 1_024;
 const MAX_PAGES = 10;
@@ -7,13 +8,15 @@ const MIN_TEXT_LENGTH = 200;
 const MAX_TEXT_LENGTH = 12_000;
 
 type CvText = { text: string; truncated: boolean };
+type Cv = CvText & { links: CvLink[] };
 
-export async function extractText(file: Uint8Array): Promise<CvText> {
+export async function extractText(file: Uint8Array): Promise<Cv> {
   if (!hasPdfHeader(file)) throw new AppError("NOT_PDF");
 
-  const cv = cleanText(await readPdf(file));
+  const { raw, links } = await readPdf(file);
+  const cv = cleanText(raw);
   if (cv.text.length < MIN_TEXT_LENGTH) throw new AppError("PDF_NO_TEXT");
-  return cv;
+  return { ...cv, links };
 }
 
 // Checks the content, because a file name can end in .pdf without being a PDF.
@@ -22,7 +25,7 @@ function hasPdfHeader(file: Uint8Array): boolean {
   return start.includes("%PDF-");
 }
 
-async function readPdf(file: Uint8Array): Promise<string> {
+async function readPdf(file: Uint8Array): Promise<{ raw: string; links: CvLink[] }> {
   try {
     // unpdf empties the array it receives, so give it a copy.
     // verbosity 0 stops the library from writing its own warnings to the logs.
@@ -30,7 +33,8 @@ async function readPdf(file: Uint8Array): Promise<string> {
     try {
       if (pdf.numPages > MAX_PAGES) throw new AppError("TOO_MANY_PAGES");
       const { text } = await readPages(pdf, { mergePages: true });
-      return text;
+      // A PDF with strange links is still a CV that can be read.
+      return { raw: text, links: await readLinks(pdf).catch(() => []) };
     } finally {
       await pdf.loadingTask.destroy();
     }

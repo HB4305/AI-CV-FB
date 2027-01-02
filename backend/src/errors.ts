@@ -6,6 +6,7 @@ export type ErrorCode =
   | "PDF_PASSWORD"
   | "PDF_CORRUPT"
   | "PDF_NO_TEXT"
+  | "CV_TOO_LONG"
   | "SESSION_EXPIRED"
   | "INVALID_REQUEST"
   | "QUESTION_TOO_LONG"
@@ -56,6 +57,12 @@ const ERRORS: Record<ErrorCode, ErrorInfo> = {
     retryable: false,
     message:
       "We couldn't find readable text. Your CV may be a scanned image; export it as a text PDF.",
+  },
+  CV_TOO_LONG: {
+    status: 422,
+    retryable: false,
+    message:
+      "Your CV is too long to export: we only read its first 12,000 characters, so the end would be missing.",
   },
   SESSION_EXPIRED: {
     status: 410,

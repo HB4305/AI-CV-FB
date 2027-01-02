@@ -8,6 +8,7 @@ import type { RateLimiter } from "./rateLimit.js";
 import { adminRoutes } from "./routes/admin.js";
 import { chatRoutes, toSseEvent } from "./routes/chat.js";
 import { cvRoutes } from "./routes/cv.js";
+import { draftRoutes } from "./routes/draft.js";
 import { feedbackRoutes } from "./routes/feedback.js";
 import { reviewRoutes } from "./routes/review.js";
 import { sessionRoutes } from "./routes/session.js";
@@ -53,6 +54,7 @@ export function createApp(deps: AppDeps): Express {
   app.use("/api", feedbackRoutes(deps));
   app.use("/api", sessionRoutes(deps));
   app.use("/api", reviewRoutes(deps));
+  app.use("/api", draftRoutes(deps));
   app.use("/api", chatRoutes(deps));
 
   app.use(handleError(deps.stats));

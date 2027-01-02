@@ -7,6 +7,7 @@ import type { AiProvider, AiRequest } from "../src/ai/types.js";
 import { AppError } from "../src/errors.js";
 import type { Language } from "../src/language.js";
 import { chatRequest } from "../src/routes/chat.js";
+import { draftRequest } from "../src/routes/draft.js";
 import { reviewRequest } from "../src/routes/review.js";
 import type { Session } from "../src/session/types.js";
 
@@ -98,7 +99,7 @@ export function judge(answer: string, marker: string, base?: string): string | n
 
 const QUESTION = "What is the most important thing I should improve in this CV?";
 
-// The two things the app asks a model for, and how to judge the answer.
+// The three things the app asks a model for, and how to judge the answer.
 type Check = {
   request: (session: Session, language: Language, base?: string) => AiRequest;
   judge: (answer: string, marker: string, base?: string) => string | null;
@@ -106,6 +107,10 @@ type Check = {
 export const REVIEW: Check = { request: reviewRequest, judge };
 export const CHAT: Check = {
   request: (session, language, base) => chatRequest(session, QUESTION, language, base),
+  judge: judgeText,
+};
+export const DRAFT: Check = {
+  request: (session, _language, base) => draftRequest(session, base),
   judge: judgeText,
 };
 

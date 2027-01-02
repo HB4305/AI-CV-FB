@@ -11,6 +11,7 @@ import { createApp } from "../src/app.js";
 import { MemoryHistoryStore } from "../src/history/historyStore.js";
 import { MemoryStore } from "../src/session/memoryStore.js";
 import { MemoryTallyStore, Stats } from "../src/stats.js";
+import { DRAFT_ANSWER } from "./helpers/draft.js";
 import { VALID_REVIEW } from "./helpers/review.js";
 
 const failedOnce = new Set<string>();
@@ -25,6 +26,13 @@ const fakeAi: AiProvider = {
       return;
     }
     const question = request.messages.at(-1)?.content ?? "";
+
+    // The request for the improved CV, not one of the user's questions.
+    if (question.startsWith("Write an improved version of the CV")) {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      yield DRAFT_ANSWER;
+      return;
+    }
 
     // "rejected" is not retried by the gateway, so the user sees the error.
     if (question.includes("[fail]") && !failedOnce.has(question)) {

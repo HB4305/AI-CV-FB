@@ -4,7 +4,7 @@ import type { Db } from "./db.js";
 import type { ErrorCode } from "./errors.js";
 
 export type Vote = `feedback:${"review" | "answer"}:${"yes" | "no"}`;
-type Counted = "upload" | "review" | "translation" | "question" | "first_question" | Vote;
+type Counted = "upload" | "review" | "translation" | "question" | "first_question" | "draft" | Vote;
 
 const DAY = 86_400;
 const HOUR_MS = 3_600_000;

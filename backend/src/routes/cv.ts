@@ -38,7 +38,7 @@ export function cvRoutes({ store, limiter, cookieSecure, stats }: AppDeps): Rout
 
   router.post("/cv", limitUploads, receiveFile, async (req, res) => {
     if (!req.file) throw new AppError("NO_FILE");
-    const { text, truncated } = await extractText(req.file.buffer);
+    const { text, truncated, links } = await extractText(req.file.buffer);
 
     // Optional. The page has the same limit and tells the user, so a longer text is just cut.
     const sent: unknown = req.body.jobDescription;
@@ -59,7 +59,7 @@ export function cvRoutes({ store, limiter, cookieSecure, stats }: AppDeps): Rout
         ? createHash("sha256").update(visitorId(req, res, cookieSecure)).digest("hex").slice(0, 32)
         : undefined;
     const isCv = looksLikeCv(text);
-    const extra = { visitor, notCv: isCv ? undefined : true };
+    const extra = { visitor, notCv: isCv ? undefined : true, truncated: truncated || undefined, links };
     const id = await store.create(text, jobDescription, keepHistory, extra);
     setSessionCookie(res, id, cookieSecure);
     stats.count("upload");

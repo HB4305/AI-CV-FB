@@ -69,14 +69,16 @@ export function useSession(language: Language) {
     fetchSession().then(
       (session) => {
         if (left) return;
-        if (!session) setState({ phase: "upload" });
-        else if (session.looksLikeCv === false) setState({ phase: "notCv", truncated: false });
-        else if (Object.keys(session.reviews).length === 0) {
-          void runReview(firstLanguage.current, false, start());
+        if (!session) {
+          setState({ phase: "upload" });
+          return;
+        }
+        const { reviews, turns, truncated = false } = session;
+        if (session.looksLikeCv === false) setState({ phase: "notCv", truncated });
+        else if (Object.keys(reviews).length === 0) {
+          void runReview(firstLanguage.current, truncated, start());
         } else {
-          const { reviews, turns } = session;
-          // The server does not keep "truncated", so that note is gone after a reload.
-          setState({ phase: "ready", reviews, turns, truncated: false });
+          setState({ phase: "ready", reviews, turns, truncated });
         }
       },
       (error: unknown) => {

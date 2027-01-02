@@ -22,6 +22,34 @@
     @apply min-h-11 min-w-11 cursor-pointer rounded-lg border border-slate-500 px-4 font-medium hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-default disabled:opacity-60 aria-disabled:cursor-default aria-disabled:opacity-60;
   }
 
+  /* The improved CV. One point of the page is var(--pt): on a wide screen the sheet is a small
+     picture of the A4 page, and on a phone the letters stay big enough to read and tap. */
+  .cv-sheet {
+    container-type: inline-size;
+    @apply border border-slate-300 bg-white text-black;
+    font-family: "CMU Serif", "Times New Roman", serif;
+
+    .cv-page {
+      --pt: max(1.45px, calc(100cqw / 595.28));
+      @apply wrap-anywhere;
+    }
+    .cv-line {
+      @apply block w-full cursor-pointer rounded-sm text-inherit hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-700;
+      text-align: inherit;
+      white-space: pre-wrap;
+    }
+    .cv-line:is([data-changed]) {
+      @apply bg-sky-50 hover:bg-sky-100;
+      @apply rounded-none;
+      box-shadow: -2px 0 0 var(--color-sky-50), -5px 0 0 var(--color-sky-600);
+    }
+    @media (pointer: coarse) {
+      .cv-line {
+        @apply min-h-6;
+      }
+    }
+  }
+
   .link {
     @apply text-blue-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700;
   }

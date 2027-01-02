@@ -1,6 +1,6 @@
 // Every request to the API. A request that fails throws a RequestError with a message
 // that can be shown to the user as it is.
-import type { ApiError, Language, Review, Reviews, Turn } from "./types";
+import type { ApiError, CvDraft, Language, Review, Reviews, Turn } from "./types";
 
 export class RequestError extends Error {
   constructor(readonly error: ApiError) {
@@ -118,7 +118,17 @@ export function fetchReview(language: Language, signal: AbortSignal): Promise<Re
   return request<Review>("POST", "/api/review", signal, { language });
 }
 
-type SavedSession = { reviews: Reviews; turns: Turn[]; looksLikeCv?: boolean };
+// The improved CV. The server keeps it, so asking again does not cost another AI call.
+export function fetchDraft(): Promise<CvDraft> {
+  return request<CvDraft>("POST", "/api/cv-draft");
+}
+
+type SavedSession = {
+  reviews: Reviews;
+  turns: Turn[];
+  looksLikeCv?: boolean;
+  truncated?: boolean;
+};
 
 export async function fetchSession(): Promise<SavedSession | null> {
   return (await request<SavedSession | undefined>("GET", "/api/session")) ?? null;

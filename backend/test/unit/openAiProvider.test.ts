@@ -124,6 +124,14 @@ describe("createOpenAiProvider: the answer", () => {
     expect(await run(fetch)).toEqual(["Hel", "lo"]);
   });
 
+  it("keeps digits that arrive as numbers, 0 too", async () => {
+    const pieces = ["090", 0, " ", 4, ".", 0].map((content) =>
+      `data: ${JSON.stringify({ choices: [{ delta: { content } }] })}`,
+    );
+    const chunks = await run(answers(sse(...pieces, "data: [DONE]")));
+    expect(chunks.join("")).toBe("0900 4.0");
+  });
+
   it("skips chunks without text", async () => {
     const fetch = answers(
       sse(

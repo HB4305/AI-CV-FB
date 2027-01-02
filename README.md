@@ -5,7 +5,8 @@
 Upload a CV as a PDF, get a structured review, then ask follow-up questions. The answers stream in,
 and a second free AI model takes over when the first one fails. A CV is not used to train AI. The page is in English or
 Vietnamese (the flag at the top right), and the answers follow it. A pasted job description
-(optional) tailors them to that role, and the review can be downloaded as a Markdown file. Under the
+(optional) tailors them to that role, and the review can be downloaded as a Markdown file. **Export CV** writes an improved
+version of the CV, which can be changed on the page and saved as a PDF. Under the
 review and each answer, the page says how many tokens were used and asks whether it helped.
 
 **Live:** https://ai-cv-fb.vercel.app
@@ -74,8 +75,9 @@ reaches the browser.
 2. `POST /api/review` asks a model for JSON, checks it against a Zod schema and saves it.
 3. `POST /api/chat` sends the same texts, the review, the recent turns and the question, and streams the
    answer as Server-Sent Events.
-4. `GET /api/session` restores the screen after a reload. `DELETE /api/session` deletes everything.
-5. `POST /api/feedback` counts a yes or no. `GET /api/status` says whether users see server errors.
+4. `POST /api/cv-draft` asks for an improved CV, see [below](#export-cv), and keeps it in the session.
+5. `GET /api/session` restores the screen after a reload. `DELETE /api/session` deletes everything.
+6. `POST /api/feedback` counts a yes or no. `GET /api/status` says whether users see server errors.
 
 | Folder | What is in it |
 | --- | --- |
@@ -87,6 +89,27 @@ reaches the browser.
 
 One adapter (`ai/openAiProvider.ts`) serves both models, because Workers AI offers an OpenAI-style API.
 In the code and below, "provider" means one of the two models.
+
+## Export CV
+
+The model writes the CV again as plain lines (`## SECTION`, `### Name || dates`, `- bullet`), not as JSON:
+Llama broke nested JSON in both tries. `backend/src/cv/draft.ts` reads the lines and does not trust them:
+
+- **Links.** The text of a PDF says "GitHub" without the address, so `cv/links.ts` matches the links to the
+  words under them by position. The model gets numbers and writes `link:3`, so it cannot invent an address.
+- **Numbers.** One that is not in the CV becomes `[X]` or `[X%]`. The page does not export while one is left.
+- **Changes.** The code compares each line with the CV, marks what is worded differently and finds the old
+  sentence. It also lists lines of the CV that seem to be gone. Both are guesses from shared words: an added
+  word such as "proven" is marked as a change, but nothing says that it is untrue. The user has to read it.
+
+The preview is a web page, and the PDF is made in the browser with `@react-pdf/renderer`, which is loaded on
+the first export (about 0.5 MB compressed, and three or four fonts). Both take their measures from
+`frontend/src/cv/layout.ts`. Changes of the user stay in the tab. The fonts are Computer Modern Unicode
+([licence](frontend/public/licenses/computer-modern-font.txt)).
+
+Measured on 2027-01-02 with invented CVs of one page: 2 to 5 seconds and 15 to 35 neurons with Gemma, 3 to 8
+seconds and 37 to 93 neurons with Llama. A CV longer than 12,000 characters cannot be exported, because its
+end was not read.
 
 ## When the AI fails
 
@@ -236,6 +259,8 @@ What earlier runs showed:
 - On 2026-12-31 Gemma copied its whole prompt into a chat answer, where that warning was missing. With
   a warning after the CV itself, the two attacks tried again passed in 24 of 24 tries.
 
+On 2027-01-02 the request for an improved CV passed all six attacks with both models, once with each.
+
 So a small change to the prompt can weaken the defence, and a few tries are a hint, not proof.
 
 The tests in CI use a fake AI. They show that the app keeps the CV and job description apart from
@@ -252,7 +277,7 @@ something below changes.
 - The PDF is never written to disk. Only its text is stored, in Postgres, with the job description
   if there is one. The row is found by a hash of the session id, so reading the table opens nobody's
   session. The tables are not offered by Supabase's public API.
-- Both are deleted on **Start over**, or after 30 minutes without activity.
+- Both, and the improved CV, are deleted on **Start over**, or after 30 minutes without activity.
 - The review and the chat, which can quote the CV, are also kept for 30 days so that the admin can
   read them (`backend/src/history`). They have no file name or IP address, and **Start over** does
   not delete them. A second cookie holds a random number for 30 days; the history keeps its hash,

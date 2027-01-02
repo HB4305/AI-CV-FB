@@ -12,6 +12,7 @@ import {
   stubFetch,
   stubXhr,
 } from "./test/fakeServer";
+import { DRAFT } from "./test/draft";
 
 beforeEach(stubXhr);
 afterEach(() => {
@@ -25,7 +26,7 @@ const NOTICE =
 
 const session = (review: unknown) => () =>
   json({ reviews: review ? { en: review } : {}, turns: [] });
-const button = (name: string) => screen.findByRole("button", { name });
+const button = (name: string | RegExp) => screen.findByRole("button", { name });
 // The chooser, before and after a file is chosen.
 const uploadInput = () => screen.findByLabelText(/choose (a pdf|another file)/i);
 const reviewButton = () => screen.queryByRole("button", { name: "Review my CV" });
@@ -201,10 +202,34 @@ test("frees the memory of the Markdown file after the download", async () => {
   const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
   render(<App />);
 
-  fireEvent.click(await button("Download Markdown"));
+  fireEvent.click(await button("Download the review"));
 
   expect(click).toHaveBeenCalledOnce();
   expect(revoke).toHaveBeenCalledExactlyOnceWith("blob:review");
+});
+
+test("says why the improved CV could not be written, and can try again", async () => {
+  const answers = [apiError("AI_UNAVAILABLE", 503, true), json(DRAFT)];
+  stubFetch({
+    "GET /api/session": session(REVIEW),
+    "POST /api/cv-draft": () => answers.shift() as Response,
+  });
+  render(<App />);
+
+  fireEvent.click(await button("Export CV"));
+  fireEvent.click(await button("Retry"));
+
+  expect(await button(/ALEX EXAMPLE/)).toBeInTheDocument();
+});
+
+test("does not offer to export a CV of which only the start was read", async () => {
+  stubFetch({
+    "GET /api/session": () => json({ reviews: { en: REVIEW }, turns: [], truncated: true }),
+  });
+  render(<App />);
+
+  expect(await screen.findByText(/too long to export/)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Export CV" })).not.toBeInTheDocument();
 });
 
 test("starts over", async () => {

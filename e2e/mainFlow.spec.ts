@@ -177,7 +177,7 @@ test("downloads the review as a Markdown file", async ({ page }) => {
 
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByRole("button", { name: "Download Markdown" }).click(),
+    page.getByRole("button", { name: "Download the review" }).click(),
   ]);
 
   expect(download.suggestedFilename()).toBe("cv-review.md");
